@@ -38,5 +38,6 @@ interface HomeTheme {
 fun themeFor(id: ThemeId): HomeTheme = when (id) {
     ThemeId.GLASS -> io.shah.spaceslauncher.ui.theme.glass.GlassTheme
     ThemeId.BLACK -> io.shah.spaceslauncher.ui.theme.black.BlackTheme
-    else -> PlainTheme
+    ThemeId.MONO -> io.shah.spaceslauncher.ui.theme.mono.MonoTheme
+    ThemeId.ART -> io.shah.spaceslauncher.ui.theme.art.ArtTheme
 }
