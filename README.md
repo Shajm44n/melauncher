@@ -26,9 +26,9 @@ lock) and, for Focus and Sleep, Do Not Disturb. The aim is a phone that looks th
 |---|
 | ![Seven ways to open apps](docs/screenshots/app-access.jpg) |
 
-| Glass | Double-tap to lock | Sound that needs access says so |
-|---|---|---|
-| ![Glass](docs/screenshots/access_glass.jpg) | ![Lock disclosure](docs/screenshots/lock_disclosure.jpg) | ![Sound access](docs/screenshots/sound_access.jpg) |
+| Frosted home (Lounge) | Glass app screen | Double-tap to lock | Sound that needs access says so |
+|---|---|---|---|
+| ![Frosted](docs/screenshots/frost_home.jpg) | ![Glass](docs/screenshots/access_glass.jpg) | ![Lock disclosure](docs/screenshots/lock_disclosure.jpg) | ![Sound access](docs/screenshots/sound_access.jpg) |
 
 ## New: a different way into your apps in every Space
 
@@ -41,6 +41,8 @@ Swipe up on home and each Space opens its apps in a style that suits it. You can
 - **Wheel** (Sleep, Workout): one big name at a time; flick to turn, tap to open.
 - **Big tiles** (Drive): two large tiles per row, easy to hit.
 - **Glass** (Travel): frosted, translucent cards float over your blurred home screen (the blur needs Android 12 or later).
+
+**Frosted** (new look, used by the new **Lounge** Space in the gallery): a dashboard of frosted cards over a warm, lamp-lit blur. It shows the time, how much of the day has gone, the next alarm, waiting notifications, favourites and the dock. Any Space can use it under Look.
 
 **Double-tap to lock** (Settings > Gestures, off by default): double-tap empty space on home to lock the phone. Android only lets a home screen do this through an Accessibility service, so Spaces includes one whose only job is to lock the screen. It reads nothing, and fingerprint and face unlock keep working.
 
@@ -76,6 +78,10 @@ Swipe up on home and each Space opens its apps in a style that suits it. You can
 - **Backup:** export and import everything, photos included, as one file.
 
 What a launcher can't change: the notification shade, system settings and the keyboard stay the phone's own. Pauses apply to apps opened from Spaces, not from notifications.
+
+## Testing
+
+The full UAT checklist is in [docs/uat.md](docs/uat.md).
 
 ## Install
 
