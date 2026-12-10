@@ -1,0 +1,84 @@
+package io.shah.spaceslauncher.data
+
+import io.shah.spaceslauncher.model.ConfigJson
+import io.shah.spaceslauncher.model.LauncherConfig
+import io.shah.spaceslauncher.model.WallpaperSpec
+import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
+
+sealed class BackupError(message: String) : Exception(message) {
+    class NotABackup : BackupError("That file isn't a Spaces backup.")
+    class NewerVersion : BackupError("This backup was made by a newer version of Spaces. Update the app first.")
+    class Invalid(why: String) : BackupError("This backup is damaged: $why.")
+}
+
+/** A backup is a zip: `config.json` plus `photos/<name>` for every photo wallpaper. */
+object Backup {
+    private const val CONFIG = "config.json"
+    private const val PHOTOS = "photos/"
+
+    fun export(config: LauncherConfig, photos: File, out: OutputStream) {
+        ZipOutputStream(out).use { zip ->
+            zip.putNextEntry(ZipEntry(CONFIG))
+            zip.write(ConfigJson.format.encodeToString(LauncherConfig.serializer(), config).encodeToByteArray())
+            zip.closeEntry()
+            photoNames(config).map { File(photos, it) }.filter { it.isFile }.forEach { f ->
+                zip.putNextEntry(ZipEntry(PHOTOS + f.name))
+                f.inputStream().use { it.copyTo(zip) }
+                zip.closeEntry()
+            }
+        }
+    }
+
+    /** Validates fully before touching [photos]; on failure nothing is written. */
+    fun import(input: InputStream, photos: File): Result<LauncherConfig> = runCatching {
+        var configText: String? = null
+        val staged = mutableMapOf<String, ByteArray>()
+        try {
+            ZipInputStream(input).use { zip ->
+                while (true) {
+                    val e = zip.nextEntry ?: break
+                    when {
+                        e.name == CONFIG -> configText = zip.readBytes().decodeToString()
+                        e.name.startsWith(PHOTOS) && !e.isDirectory -> {
+                            val name = e.name.removePrefix(PHOTOS)
+                            if (safeName(name)) staged[name] = zip.readBytes()
+                        }
+                    }
+                }
+            }
+        } catch (e: java.util.zip.ZipException) {
+            throw BackupError.NotABackup()
+        }
+        val text = configText ?: throw BackupError.NotABackup()
+        val schema = Regex("\"schema\"\\s*:\\s*(\\d+)").find(text)?.groupValues?.get(1)?.toIntOrNull()
+        if (schema != null && schema > LauncherConfig.SCHEMA) throw BackupError.NewerVersion()
+        val config = try {
+            ConfigJson.format.decodeFromString(LauncherConfig.serializer(), text)
+        } catch (e: Exception) {
+            throw BackupError.NotABackup()
+        }
+        validate(config)
+        photos.mkdirs()
+        photoNames(config).forEach { name -> staged[name]?.let { File(photos, name).writeBytes(it) } }
+        config
+    }
+
+    private fun validate(c: LauncherConfig) {
+        if (c.spaces.isEmpty()) throw BackupError.Invalid("it has no Spaces")
+        val ids = c.spaces.map { it.id }
+        if (ids.toSet().size != ids.size) throw BackupError.Invalid("two Spaces share an id")
+        if (c.currentId !in ids) throw BackupError.Invalid("the current Space is missing")
+        if (c.homeSpaceId !in ids) throw BackupError.Invalid("the home Space is missing")
+    }
+
+    private fun safeName(name: String) =
+        name.isNotEmpty() && !name.contains('/') && !name.contains('\\') && name != "." && name != ".."
+
+    private fun photoNames(c: LauncherConfig) =
+        c.spaces.mapNotNull { (it.wallpaper as? WallpaperSpec.Photo)?.fileName }.filter(::safeName).toSet()
+}
