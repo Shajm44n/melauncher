@@ -27,7 +27,7 @@ Mark each row **Pass**, **Fail** or **Blocked**, and note anything odd in the la
 
 | # | Steps | Expected | Result | Notes |
 |---|---|---|---|---|
-| 2.1 | Tap the Space name at the top. | The Space picker opens: one card per Space, each with **Edit**, plus Settings. | | |
+| 2.1 | Tap the Space name at the top. | The Space picker opens as a two-column gallery: each card shows its Space's moving background, the current one is marked **Now**, every card has a pencil to edit it, plus a **Settings** pill. | | |
 | 2.2 | Pick another Space. | Home changes look, apps, wallpaper (home and lock) and dock. | | |
 | 2.3 | Swipe with three fingers left / right on home. | Moves to the next / previous Space. (Settings › Gestures can turn this off.) | | |
 | 2.4 | Long-press the Space name. | That Space's settings (editor) open. | | |

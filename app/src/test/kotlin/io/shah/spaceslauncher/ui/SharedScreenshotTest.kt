@@ -5,6 +5,7 @@ import androidx.compose.ui.test.onRoot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performTouchInput
@@ -166,5 +167,18 @@ class SharedScreenshotTest {
         val many = (1..12).map { base.space.copy(id = "s$it", name = "Space $it") }
         show(base.copy(spaces = many, pickerOpen = true))
         compose.onNodeWithText("Settings").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun pickerEditsAnySpaceAndMarksTheCurrentOne() {
+        var edited: String? = null
+        val actions = object : HomeActions by NoActions { override fun onEditSpace(id: String) { edited = id } }
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(io.shah.spaceslauncher.ui.common.LocalIconLoader provides Sample.icons, io.shah.spaceslauncher.ui.common.LocalNow provides FIXED_NOW) {
+                HomeHost(Sample.state("work").copy(pickerOpen = true), actions)
+            }
+        }
+        assertEquals(1, compose.onAllNodesWithText("Now").fetchSemanticsNodes().size)
+        compose.onNodeWithContentDescription("Edit Daily routine").performClick()
+        assertEquals("routine", edited)
     }
 }
