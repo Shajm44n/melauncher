@@ -106,6 +106,7 @@ class HomeActivity : ComponentActivity() {
                     nextAlarm = { getSystemService(android.app.AlarmManager::class.java)?.nextAlarmClock?.triggerTime },
                     suggestionCount = container.suggestions.state.map { it?.list?.size ?: 0 },
                     notes = container.notes.notes, openNote = container.notes::open,
+                    track = container.analytics::track,
                 )
             }
         }
@@ -134,6 +135,7 @@ class HomeActivity : ComponentActivity() {
 
     private var writeSettings by mutableStateOf(true)
     private var lockAccess by mutableStateOf(false)
+    private var sharingOn by mutableStateOf(false)
 
     private fun openWriteSettings() {
         runCatching { startActivity(Intent(android.provider.Settings.ACTION_MANAGE_WRITE_SETTINGS, android.net.Uri.parse("package:$packageName"))) }
@@ -236,6 +238,12 @@ class HomeActivity : ComponentActivity() {
                         onAllowNotes = { runCatching { startActivity(io.shah.spaceslauncher.notify.SpacesNotificationListener.requestAccessIntent()) } },
                         is24Hour = android.text.format.DateFormat.is24HourFormat(this@HomeActivity),
                         lockAccess = lockAccess,
+                        sensitiveServices = BuildConfig.SENSITIVE_SERVICES,
+                        sharing = io.shah.spaceslauncher.ui.settings.Sharing(
+                            sharingOn, container.analytics.configured, pending = container.analytics::pending,
+                            setOn = { on -> container.analytics.consent = on; sharingOn = on },
+                            resetId = container.analytics::resetId,
+                        ),
                         onAllowLock = { runCatching { startActivity(io.shah.spaceslauncher.lock.LockService.settingsIntent()) } },
                         ruleNote = { r ->
                             settingsVm.config.value?.let { c ->
@@ -264,6 +272,8 @@ class HomeActivity : ComponentActivity() {
         quietAccess = container.quiet.hasAccess()
         writeSettings = android.provider.Settings.System.canWrite(this)
         lockAccess = io.shah.spaceslauncher.lock.LockService.isOn(this)
+        sharingOn = container.analytics.consent
+        container.shareUsage()
         notesAccess = io.shah.spaceslauncher.notify.SpacesNotificationListener.hasAccess(this)
         refreshRuleAccess()
         // Look at app use again now and then (at most every six hours), off the main thread.
@@ -324,6 +334,7 @@ class HomeActivity : ComponentActivity() {
             is HomeViewModel.Nav.EditSpace -> Screen.Editor(nav.id)
             HomeViewModel.Nav.Settings -> Screen.Settings
             HomeViewModel.Nav.Lock -> {
+                container.analytics.track(io.shah.spaceslauncher.analytics.Event("lock_used"))
                 if (!io.shah.spaceslauncher.lock.LockService.lock()) {
                     android.widget.Toast.makeText(this, "Turn on “Spaces: double-tap to lock” in Accessibility", android.widget.Toast.LENGTH_LONG).show()
                     runCatching { startActivity(io.shah.spaceslauncher.lock.LockService.settingsIntent()) }

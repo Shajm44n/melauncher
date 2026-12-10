@@ -9,6 +9,8 @@
         android:protectionLevel="signature" />
 
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <!-- Only for opt-in usage stats (Settings › Help improve Spaces); nothing is sent unless the user turns it on. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- Only when a Space has its own ringtone; asked for then. -->
     <uses-permission android:name="android.permission.WRITE_SETTINGS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />

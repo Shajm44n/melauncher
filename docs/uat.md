@@ -10,7 +10,7 @@ Mark each row **Pass**, **Fail** or **Blocked**, and note anything odd in the la
 
 | # | Steps | Expected | Result | Notes |
 |---|---|---|---|---|
-| 0.1 | Install the APK (allow "Install unknown apps" for your file manager). | Spaces is installed; its icon is three frosted cards fanned out, the front one amber. *(phone)* | | |
+| 0.1 | Install `spaces-direct.apk` from Files (allow "Install unknown apps" for your file manager). The full APK installs with `adb install`; from Files, Play Protect blocks it. | Spaces is installed; its icon is three frosted cards fanned out, the front one amber. *(phone)* | | |
 | 0.2 | Long-press the Spaces icon with themed icons on (Android 13+). | The themed icon shows the same three cards in your theme colour. *(phone)* | | |
 | 0.3 | Open Spaces; tap **Make Spaces your Home** and choose Spaces as the default home app. | Pressing Home now opens Spaces. *(phone)* | | |
 
@@ -134,6 +134,17 @@ a Space) › **Open apps as**. Pick a style; the line below the chips says what 
 | 10.2 | Reboot the phone. | Rules, alarms and Bluetooth state come back; no crash. *(phone)* | | |
 | 10.3 | Turn on large font / display size. | Text stays readable; nothing important is cut off. *(phone)* | | |
 | 10.4 | Use the phone a full day across Spaces. | No crashes, no unexpected switches, battery normal. *(phone)* | | |
+
+## 11. Usage stats (new)
+
+| # | Steps | Expected | Result | Notes |
+|---|---|---|---|---|
+| 11.1 | Settings › Help improve Spaces › turn on **Share anonymous usage stats**. | A screen first lists what's sent and what's never sent; **Not now** leaves it off. | | |
+| 11.2 | Tap **Share**, use the phone a bit, then **See what's waiting to be sent**. | Events like `app_opened · surface=home, style=list`; no app names anywhere. | | |
+| 11.3 | Tap **Reset my analytics ID**. | The waiting list is empty. | | |
+| 11.4 | Turn sharing off, then on again. | What was waiting is gone. | | |
+| 11.5 | In this build (no key). | "Sending isn't set up in this build · Nothing leaves your phone". | | |
+| 11.6 | Direct build: Settings › Gestures. | Says double-tap lock and notifications on home are in the Play Store version; no Notifications on home section. | | |
 
 ## Known limits (by design)
 

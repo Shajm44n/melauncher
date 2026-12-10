@@ -17,8 +17,26 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
+        // Usage stats go to PostHog only in builds given a project key; without one nothing leaves the phone.
+        // Set it in ~/.gradle/gradle.properties (spaces.analytics.key=phc_...) or the SPACES_ANALYTICS_KEY variable.
+        val analyticsKey = (providers.gradleProperty("spaces.analytics.key").orNull ?: System.getenv("SPACES_ANALYTICS_KEY") ?: "").trim()
+        val analyticsHost = providers.gradleProperty("spaces.analytics.host").orNull ?: "https://eu.i.posthog.com"
+        buildConfigField("String", "ANALYTICS_KEY", "\"$analyticsKey\"")
+        buildConfigField("String", "ANALYTICS_HOST", "\"$analyticsHost\"")
     }
-    buildFeatures { compose = true }
+    buildTypes {
+        // For installing the APK straight from a file. Play Protect blocks such installs when an app declares
+        // Accessibility or notification-listener services, so this build leaves both out (see src/direct/).
+        create("direct") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ""
+            matchingFallbacks += "debug"
+            buildConfigField("boolean", "SENSITIVE_SERVICES", "false")
+        }
+        getByName("debug") { buildConfigField("boolean", "SENSITIVE_SERVICES", "true") }
+        getByName("release") { buildConfigField("boolean", "SENSITIVE_SERVICES", "true") }
+    }
+    buildFeatures { compose = true; buildConfig = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21

@@ -8,6 +8,7 @@ import io.shah.spaceslauncher.system.SpaceShortcuts
 import io.shah.spaceslauncher.system.SpaceTileService
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import io.shah.spaceslauncher.control.SpaceController
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -77,6 +78,33 @@ class AppContainer(context: Context) {
         prefs.getString("shortcutToken", null) ?: java.util.UUID.randomUUID().toString().also { prefs.edit().putString("shortcutToken", it).apply() }
     }
     val controller = SpaceController(store, effects)
+
+    /** Opt-in usage stats; see analytics.Privacy for what can be recorded. */
+    val analytics = io.shah.spaceslauncher.analytics.Analytics(
+        app.filesDir, BuildConfig.ANALYTICS_KEY, BuildConfig.ANALYTICS_HOST, BuildConfig.VERSION_NAME, android.os.Build.VERSION.SDK_INT,
+        send = io.shah.spaceslauncher.analytics.HttpTransport(BuildConfig.ANALYTICS_HOST),
+    )
+
+    private val watching = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /** Feature use, read off config changes (Space switches, themes, styles, rules), counted only when sharing is on. */
+    private fun watchConfig() {
+        if (!watching.compareAndSet(false, true)) return
+        scope.launch {
+            var previous: io.shah.spaceslauncher.model.LauncherConfig? = null
+            store.config.filterNotNull().collect { c ->
+                previous?.takeIf { it.firstRunDone }?.let { p -> io.shah.spaceslauncher.analytics.ConfigEvents.diff(p, c).forEach(analytics::track) }
+                previous = c
+            }
+        }
+    }
+
+    /** The daily setup summary, then a send if a batch is ready. Network: runs on IO. */
+    fun shareUsage() = scope.launch(Dispatchers.IO) {
+        watchConfig()
+        store.config.first()?.takeIf { it.firstRunDone }?.let(analytics::snapshot)
+        analytics.flush()
+    }
 
     val usage = io.shah.spaceslauncher.apps.UsageReader(app)
 

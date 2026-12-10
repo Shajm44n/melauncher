@@ -50,6 +50,9 @@ fun SettingsScreen(
     /** The lock service is on in Accessibility settings. */
     lockAccess: Boolean = false,
     onAllowLock: () -> Unit = {},
+    sharing: Sharing? = null,
+    /** False in the direct-install build, which leaves out the Accessibility and notification services. */
+    sensitiveServices: Boolean = true,
 ) {
     val config by vm.config.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
@@ -133,16 +136,17 @@ fun SettingsScreen(
             SectionTitle("Gestures")
             FormCard {
                 SwitchRow("Three-finger swipe changes Space", c.threeFingerSwipe, onChange = vm::setThreeFingerSwipe)
-                SwitchRow("Double-tap to lock", c.doubleTapLock, "Double-tap empty space on home to lock the phone") { on ->
+                if (!sensitiveServices) FormRow("Double-tap to lock and notifications on home", "In the Play Store version. Android blocks them in apps installed from a file.")
+                if (sensitiveServices) SwitchRow("Double-tap to lock", c.doubleTapLock, "Double-tap empty space on home to lock the phone") { on ->
                     // Google Play asks for a clear disclosure before sending anyone to turn on an Accessibility service.
                     if (on && !lockAccess) lockDisclosure = true else vm.setDoubleTapLock(on)
                 }
-                if (c.doubleTapLock && !lockAccess) {
+                if (sensitiveServices && c.doubleTapLock && !lockAccess) {
                     FormRow("Needs Accessibility access · turn on “Spaces: double-tap to lock”", color = Form.Accent, onClick = { lockDisclosure = true })
                 }
             }
         }
-        item {
+        if (sensitiveServices) item {
             SectionTitle("Notifications on home")
             FormCard {
                 SwitchRow("Show notifications and badges", c.notesOnHome, onChange = { on -> vm.setNotesOnHome(on); if (on && !notesAccess) onAllowNotes() })
@@ -156,6 +160,7 @@ fun SettingsScreen(
                 else FormRow("Allow Do Not Disturb access", "Needed for Focus and Sleep to be quiet", color = Form.Accent, onClick = onAllowQuiet)
             }
         }
+        if (sharing != null) item { UsageSharingSection(sharing) }
         item {
             SectionTitle("Backup")
             FormCard {

@@ -11,6 +11,7 @@ import io.shah.spaceslauncher.effects.SpaceEffects
 import io.shah.spaceslauncher.model.AppFilter
 import io.shah.spaceslauncher.model.LauncherConfig
 import io.shah.spaceslauncher.model.Space
+import io.shah.spaceslauncher.model.access
 import io.shah.spaceslauncher.model.effectiveDock
 import io.shah.spaceslauncher.switching.SpaceSwitcher
 import kotlinx.coroutines.Job
@@ -43,6 +44,8 @@ class HomeViewModel(
     private val notes: kotlinx.coroutines.flow.Flow<List<io.shah.spaceslauncher.notify.Note>> = kotlinx.coroutines.flow.flowOf(emptyList()),
     /** Opens what a notification opens; false if it can't. */
     private val openNote: (String) -> Boolean = { false },
+    /** Opt-in usage stats (see analytics.Privacy): which surface and style, never which app. */
+    private val track: (io.shah.spaceslauncher.analytics.Event) -> Unit = {},
 ) : ViewModel(), HomeActions {
 
     companion object {
@@ -181,9 +184,15 @@ class HomeViewModel(
     private fun isPauseApp(app: InstalledApp, space: Space) =
         app.ref in space.pauseApps || space.pauseRoles.any { app.ref.pkg in roles.packagesFor(it) }
 
+    private fun styleCode() = state.value?.space?.access?.name?.lowercase() ?: "unknown"
+    private fun event(name: String, vararg props: Pair<String, Any>) = track(io.shah.spaceslauncher.analytics.Event(name, mapOf(*props)))
+
     override fun onAppTap(app: InstalledApp) {
         val space = state.value?.space ?: return
+        val e = eph.value
+        val surface = if (e.query.isNotBlank()) "search" else if (e.drawerOpen) "list" else "home"
         if (!isPauseApp(app, space)) {
+            event("app_opened", "surface" to surface, "style" to styleCode())
             eph.update { it.copy(drawerOpen = false, query = "") }
             if (!catalog.launch(app)) eph.update { it.copy(hint = "Couldn't open ${app.label}") }
             return
@@ -199,6 +208,7 @@ class HomeViewModel(
     }
 
     override fun onPauseCancel() {
+        if (eph.value.pause != null) event("pause_shown", "outcome" to "cancelled")
         pauseJob?.cancel()
         eph.update { it.copy(pause = null) }
     }
@@ -206,6 +216,7 @@ class HomeViewModel(
     override fun onPauseOpenNow() {
         val p = eph.value.pause ?: return
         if (p.secondsLeft > 0) return
+        event("pause_shown", "outcome" to "opened")
         eph.update { it.copy(pause = null, drawerOpen = false, query = "") }
         if (!catalog.launch(p.app)) eph.update { it.copy(hint = "Couldn't open ${p.app.label}") }
     }
@@ -221,7 +232,10 @@ class HomeViewModel(
     }
 
     override fun onOpenPicker() = eph.update { it.copy(pickerOpen = true) }
-    override fun onOpenDrawer() = eph.update { it.copy(drawerOpen = true) }
+    override fun onOpenDrawer() {
+        if (!eph.value.drawerOpen) event("app_list_opened", "style" to styleCode())
+        eph.update { it.copy(drawerOpen = true) }
+    }
     override fun onClosePicker() = eph.update { it.copy(pickerOpen = false) }
     override fun onDismissHeld() = eph.update { it.copy(held = null) }
     override fun onDismissHint() {
@@ -239,6 +253,7 @@ class HomeViewModel(
     override fun onChooseApps() { state.value?.space?.id?.let { navigate(Nav.EditSpace(it)) } }
     override fun onEditSpace(id: String) { eph.update { it.copy(pickerOpen = false) }; navigate(Nav.EditSpace(id)) }
     override fun onWebSearch(query: String) {
+        event("search_used", "target" to "web")
         eph.update { it.copy(drawerOpen = false, query = "") }
         val browser = state.value?.space?.roleApps?.get(io.shah.spaceslauncher.model.Role.BROWSER)?.pkg
         if (!catalog.searchWeb(query, browser)) eph.update { it.copy(hint = "No app on this phone can search the web") }

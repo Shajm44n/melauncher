@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Direct-install build: without these two services Play Protect lets the APK be installed from a file. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <service android:name=".notify.SpacesNotificationListener" tools:node="remove" />
+        <service android:name=".lock.LockService" tools:node="remove" />
+    </application>
+</manifest>

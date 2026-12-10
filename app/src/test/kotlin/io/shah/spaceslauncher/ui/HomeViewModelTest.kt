@@ -4,6 +4,7 @@ import io.shah.spaceslauncher.apps.AppCatalog
 import io.shah.spaceslauncher.apps.FakeAppSource
 import io.shah.spaceslauncher.apps.FakeAppSource.Companion.app
 import io.shah.spaceslauncher.model.Presets
+import io.shah.spaceslauncher.model.access
 import io.shah.spaceslauncher.model.Role
 import io.shah.spaceslauncher.model.RoleGroup
 import io.shah.spaceslauncher.model.ThemeId
@@ -48,6 +49,7 @@ class HomeViewModelTest {
 
     private lateinit var store: FakeConfigRepository
     private val navs = mutableListOf<HomeViewModel.Nav>()
+    private val tracked = mutableListOf<io.shah.spaceslauncher.analytics.Event>()
 
     private fun TestScope.vm(
         current: String = "work", vararg ids: String = arrayOf("work", "family", "routine", "focus", "sleep"),
@@ -68,6 +70,7 @@ class HomeViewModelTest {
             suggestionCount = tipCount,
             notes = notes,
             navigate = { navs += it },
+            track = { tracked += it },
         )
         runCurrent()
         return vm
@@ -358,5 +361,37 @@ class HomeViewModelTest {
         source.webResult = false
         vm.onWebSearch("weather"); runCurrent()
         assertEquals("No app on this phone can search the web", vm.state.value!!.hint)
+    }
+
+    @Test fun usageEventsNameTheSurfaceNeverTheApp() = runTest(dispatcher) {
+        val vm = vm(current = "work")
+        vm.onAppTap(mail); runCurrent()
+        vm.onOpenDrawer()
+        vm.onAppTap(mail); runCurrent()
+        vm.onQuery("gm")
+        vm.onAppTap(mail); runCurrent()
+        vm.onWebSearch("weather"); runCurrent()
+        val style = vm.state.value!!.space.access.name.lowercase()
+        assertEquals(
+            listOf(
+                io.shah.spaceslauncher.analytics.Event("app_opened", mapOf("surface" to "home", "style" to style)),
+                io.shah.spaceslauncher.analytics.Event("app_list_opened", mapOf("style" to style)),
+                io.shah.spaceslauncher.analytics.Event("app_opened", mapOf("surface" to "list", "style" to style)),
+                io.shah.spaceslauncher.analytics.Event("app_opened", mapOf("surface" to "search", "style" to style)),
+                io.shah.spaceslauncher.analytics.Event("search_used", mapOf("target" to "web")),
+            ),
+            tracked,
+        )
+        assertTrue(tracked.all(io.shah.spaceslauncher.analytics.Privacy::allows))
+    }
+
+    @Test fun pauseOutcomeIsTracked() = runTest(dispatcher) {
+        val vm = vm(current = "sleep")
+        vm.onAppTap(insta); runCurrent()
+        vm.onPauseCancel(); runCurrent()
+        vm.onAppTap(insta); runCurrent()
+        advanceTimeBy(5_001)
+        vm.onPauseOpenNow(); runCurrent()
+        assertEquals(listOf("cancelled", "opened"), tracked.filter { it.name == "pause_shown" }.map { it.props["outcome"] })
     }
 }

@@ -79,13 +79,22 @@ Swipe up on home and each Space opens its apps in a style that suits it. You can
 
 What a launcher can't change: the notification shade, system settings and the keyboard stay the phone's own. Pauses apply to apps opened from Spaces, not from notifications.
 
+## Usage stats (opt-in)
+
+Off until the user turns it on in Settings › Help improve Spaces. Sends which features and styles get used, never
+which apps, names or anything typed; anonymous, through PostHog (EU). Details and Play Data safety answers:
+[docs/analytics.md](docs/analytics.md).
+
 ## Testing
 
 The full UAT checklist is in [docs/uat.md](docs/uat.md).
 
 ## Install
 
-Download `app-debug.apk`, open it on the phone, allow the install, then press Home and choose **Spaces**.
+Download `app-direct.apk`, open it on the phone, allow the install, then press Home and choose **Spaces**.
+Google Play Protect blocks `app-debug.apk` when opened from a file, because it declares Accessibility (double-tap
+lock) and notification access; the direct build leaves those two out. Install `app-debug.apk` with `adb install`
+for everything.
 Building it yourself, the on-phone checklist and the screenshots: see [docs/BUILDING.md](docs/BUILDING.md).
 
 Design: [docs/superpowers/specs/2026-12-10-spaces-launcher-design.md](docs/superpowers/specs/2026-12-10-spaces-launcher-design.md).
