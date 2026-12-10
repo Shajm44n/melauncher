@@ -3,6 +3,7 @@ package io.shah.spaceslauncher.ui.editor
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasText
@@ -61,5 +62,13 @@ class FormsScreenshotTest {
         compose.setContent { FormTheme { SettingsScreen(vm, apps, { null }, quietAccess = false, onAllowQuiet = {}, onEditSpace = {}, onExport = {}, onImport = {}, onClose = {}) } }
         compose.onNodeWithText("Add a Space").assertExists()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings.png")
+    }
+
+    @Test fun settingsAboutNamesDeveloper() {
+        val vm = SettingsViewModel(store, tmp.root)
+        compose.setContent { FormTheme { SettingsScreen(vm, apps, { null }, quietAccess = false, onAllowQuiet = {}, onEditSpace = {}, onExport = {}, onImport = {}, onClose = {}) } }
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Shajmaan Sharafudheen"))
+        compose.onNodeWithText("Shajmaan Sharafudheen").assertIsDisplayed()
+        compose.onNodeWithText("Developer").assertIsDisplayed()
     }
 }

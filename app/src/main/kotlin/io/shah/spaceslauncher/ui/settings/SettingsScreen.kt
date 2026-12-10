@@ -87,6 +87,17 @@ fun SettingsScreen(
                 FormRow("Export backup", "Spaces, dock and wallpaper photos in one file", onClick = onExport)
                 FormRow("Import backup", "Replaces your current setup", onClick = { confirmImport = true })
             }
+        }
+        item {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val version = remember {
+                runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "dev"
+            }
+            SectionTitle("About")
+            FormCard {
+                FormRow("Spaces", "Version $version")
+                FormRow("Developer", DEVELOPER)
+            }
             androidx.compose.foundation.layout.Spacer(Modifier.padding(24.dp))
         }
     }
@@ -112,3 +123,6 @@ fun SettingsScreen(
         )
     }
 }
+
+/** Shown in Settings › About. */
+const val DEVELOPER = "Shajmaan Sharafudheen"
