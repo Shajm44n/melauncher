@@ -1,4 +1,4 @@
-# melauncher: a "Spaces" launcher for Android
+# Spaces: a launcher for Android (repo: melauncher)
 
 Date: 2026-12-10 · Status: revised after user review, awaiting approval
 
@@ -14,6 +14,8 @@ There are two reasons for it:
 The central idea is **Spaces**: a different home for every part of your day (Work, Family, Sleep and so on), each with its own look, apps, wallpaper, icons and notification rules.
 
 **Priority rule:** when "feeling different" and "pulling at you less" conflict, **pulling less wins**.
+
+**App name:** Spaces. **Application ID:** `io.shah.spaceslauncher`, which is permanent once it is on the Play Store.
 
 **Promise to users:** "a different home for every part of your day". Not "a different phone": the notification shade, settings, keyboard and the apps themselves stay as they are, and we say so.
 
@@ -70,7 +72,7 @@ Platform: minSdk 29 (Android 10), targetSdk = latest stable. Blur uses `RenderEf
 
 ### 5.1 First run (under 60 seconds)
 
-1. "Set melauncher as Home" (the system dialog).
+1. "Set Spaces as Home" (the system dialog).
 2. **Pick your Spaces:** Work, Family, Daily routine, Focus and Sleep are pre-ticked, and the user can untick any.
 3. **Pick a look:** four large previews of the themes, one tap. It applies to all Spaces, and each can be changed later.
 4. Done. **No other permission prompts at first run.**

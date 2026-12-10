@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- minSdk 29, targetSdk 36, compileSdk 36. applicationId `io.github.shajm44n.melauncher`. The package root is the same.
+- minSdk 29, targetSdk 36, compileSdk 36. applicationId `io.shah.spaceslauncher`. The package root is the same. The app name (launcher label) is **Spaces**: `app_name = "Spaces"`. The repository stays `melauncher`.
 - No permission prompts at first run, apart from the system "default Home" role dialog.
 - Manifest permissions allowed in stage 1: `SET_WALLPAPER`, `ACCESS_NOTIFICATION_POLICY`, `QUERY_ALL_PACKAGES`, `VIBRATE`. No others. No `CALL_PHONE`, usage-stats, contacts or location permission.
 - Built-in Spaces: Work, Family, Daily routine, Focus, Sleep. Home Space: Daily routine.
@@ -67,7 +67,7 @@ app/src/main/
 ### Task 1: Project skeleton that builds
 
 **Files:**
-- Create: `settings.gradle.kts`, `build.gradle.kts`, `gradle/libs.versions.toml`, the Gradle wrapper (9.9.3), `core/model/build.gradle.kts`, `engine/switching/build.gradle.kts`, `app/build.gradle.kts`, `app/src/main/AndroidManifest.xml`, `app/src/main/kotlin/io/github/shajm44n/melauncher/HomeActivity.kt`, `docs/BUILDING.md`, `.gitignore`
+- Create: `settings.gradle.kts`, `build.gradle.kts`, `gradle/libs.versions.toml`, the Gradle wrapper (9.9.3), `core/model/build.gradle.kts`, `engine/switching/build.gradle.kts`, `app/build.gradle.kts`, `app/src/main/AndroidManifest.xml`, `app/src/main/kotlin/io/shah/spaceslauncher/HomeActivity.kt`, `docs/BUILDING.md`, `.gitignore`
 - Test: `app/src/test/kotlin/.../HomeActivityTest.kt`
 
 **Interfaces:**
@@ -76,14 +76,14 @@ app/src/main/
 - [ ] **Step 1: Install the Android SDK in the container.** Download cmdline-tools from dl.google.com into `$HOME/android-sdk`, then run `sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"`. Write the same commands to `docs/BUILDING.md`, along with "install on phone: `adb install app/build/outputs/apk/debug/app-debug.apk`, or copy the APK to the phone and open it". Expected: `sdkmanager --list_installed` shows all three.
 - [ ] **Step 2: Write the failing test** `homeActivityIsResolvedAsHome` (Robolectric). It queries `PackageManager.queryIntentActivities(Intent(ACTION_MAIN).addCategory(CATEGORY_HOME), 0)` and asserts a result whose `activityInfo.name` ends with `HomeActivity`.
 - [ ] **Step 3: Run** `./gradlew :app:testDebugUnitTest`. Expected: a FAIL, or a compile error before the scaffold exists.
-- [ ] **Step 4: Create the modules, version catalog and manifest.** `HomeActivity` shows `Text("melauncher")` for now. The JVM modules use `kotlin("jvm")` + serialization. `:app` depends on both.
+- [ ] **Step 4: Create the modules, version catalog and manifest.** `HomeActivity` shows `Text("Spaces")` for now. The JVM modules use `kotlin("jvm")` + serialization. `:app` depends on both.
 - [ ] **Step 5: Run** `./gradlew test assembleDebug`. Expected: BUILD SUCCESSFUL, and `app/build/outputs/apk/debug/app-debug.apk` exists.
 - [ ] **Step 6: Commit** "Scaffold launcher project".
 
 ### Task 2: Config model, presets and app filtering (`:core:model`)
 
 **Files:**
-- Create: `core/model/src/main/kotlin/io/github/shajm44n/melauncher/model/LauncherConfig.kt`, `Presets.kt`, `AppFilter.kt`
+- Create: `core/model/src/main/kotlin/io/shah/spaceslauncher/model/LauncherConfig.kt`, `Presets.kt`, `AppFilter.kt`
 - Test: `core/model/src/test/kotlin/.../PresetsTest.kt`, `AppFilterTest.kt`, `ConfigJsonTest.kt`
 
 **Interfaces:**
@@ -123,7 +123,7 @@ app/src/main/
 ### Task 3: Space switching engine (`:engine:switching`)
 
 **Files:**
-- Create: `engine/switching/src/main/kotlin/io/github/shajm44n/melauncher/switching/SpaceSwitcher.kt`
+- Create: `engine/switching/src/main/kotlin/io/shah/spaceslauncher/switching/SpaceSwitcher.kt`
 - Test: `engine/switching/src/test/kotlin/.../SpaceSwitcherTest.kt`
 
 **Interfaces:**
@@ -291,7 +291,7 @@ app/src/main/
 **Interfaces:**
 - Produces:
   - `fun Modifier.threeFingerSwipe(enabled: Boolean, onLeft: () -> Unit, onRight: () -> Unit): Modifier`. It fires when exactly 3 pointers are down and their mean horizontal travel is ≥ 80dp, with horizontal travel more than twice the vertical. On a fire it calls `HapticFeedbackType.LongPress`. Left = next, right = previous.
-  - The intent action `io.github.shajm44n.melauncher.action.SWITCH_SPACE` with extra `space_id: String`, handled by `SwitchSpaceReceiver` (exported, guarded by a signature-level custom permission in stage 1; opened up for the Samsung bridge in stage 4). It's also handled by `HomeActivity` for shortcuts.
+  - The intent action `io.shah.spaceslauncher.action.SWITCH_SPACE` with extra `space_id: String`, handled by `SwitchSpaceReceiver` (exported, guarded by a signature-level custom permission in stage 1; opened up for the Samsung bridge in stage 4). It's also handled by `HomeActivity` for shortcuts.
   - `SpaceShortcuts.publish(context, spaces)` publishes one dynamic shortcut per Space (max 4, current first), each using the intent above. It's called whenever the config's Spaces change.
   - `SpaceTileService`: the label is "Space" and the subtitle is the current Space name. A tap calls `SpaceSwitcher.next`; a long press opens `HomeActivity` with `open_picker=true`.
   - The Space name at the top of each theme is a `SpaceName` composable; tapping it opens the `SpacePicker` sheet, which shows a card per Space with its theme tokens.
@@ -312,7 +312,7 @@ app/src/main/
 **Interfaces:**
 - Consumes: `Presets.initialConfig` (Task 2), `ConfigStore.replace` (Task 4), `themeFor` tokens (Task 7).
 - Shown when `ConfigStore.config` emits null. There are three steps:
-  1. "Make melauncher your Home". The button calls `RoleManager.createRequestRoleIntent(ROLE_HOME)`, and "Skip" is allowed.
+  1. "Make Spaces your Home". The button calls `RoleManager.createRequestRoleIntent(ROLE_HOME)`, and "Skip" is allowed.
   2. "Pick your Spaces": five checkboxes, all ticked. "Next" is disabled when none are ticked.
   3. "Pick a look": four preview cards, each rendering that theme's `Home` at a small scale with fake data. Tapping one saves `initialConfig(chosen, theme)` with `firstRunDone = true`.
 - No permission requests appear in this flow.
