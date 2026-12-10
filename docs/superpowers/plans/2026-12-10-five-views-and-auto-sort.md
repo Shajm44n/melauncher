@@ -114,5 +114,13 @@ Copy: "24:12" + "left · ends 11:30"; "Notifications are held. Everything else i
 - [ ] Step 1: tests — `monoShowsPauseChip` ("Social apps pause 3 s"); `glassShowsHiddenMailChip` ("Work mail hidden"); `glassTilesShowPinned` ("Photos" displayed).
 - [ ] Step 2–4: FAIL → implement → PASS; re-record all shots and look at each. Step 5: commit.
 
+### Task 7b: Usage learner and suggestions
+
+**Files:** Create `core/model/.../UsageLearner.kt`; Modify `LauncherConfig.kt` (`visits: List<SpaceVisit> = emptyList()`, `dismissedTips: Set<String> = emptySet()`), `SpaceController.kt` (append a visit on switch, prune to 14 days / 300), `apps/UsageReader.kt` (`spans(apps): List<UsageSpan>`), `ui/settings/SettingsViewModel.kt` + `SettingsScreen.kt` (Suggestions section), `ui/common/Overlays.kt` SpacePicker (`suggestions: Int` line), `HomeUiState` (`suggestionCount`); Tests `core/model/.../UsageLearnerTest.kt`, `UsageReaderTest` (spans), `SettingsViewModelTest` (apply/dismiss), a screenshot of Settings with suggestions.
+
+**Interfaces:** `data class SpaceVisit(spaceId: String, atMs: Long)`; `data class UsageSpan(app: AppRef, kind: AppKind, startMs: Long, endMs: Long)`; `enum class TipKind { PIN, UNPIN, PAUSE }`; `data class Suggestion(kind, spaceId, spaceName, app: AppRef, appLabel, title, detail) { val id = "${kind.name.lowercase()}:$spaceId:${app.pkg}" }`; `UsageLearner.suggest(config, spans, labels: (AppRef) -> String, resolve: (Slot) -> AppRef?, now, zone): List<Suggestion>`; `UsageLearner.apply(config, s): LauncherConfig`.
+
+Tests: pinSuggestedForFrequentApp, noPinWhenSeldom, noPinWhenFull, unpinSuggestedForUnusedPin, noUnpinWithoutEnoughTimeInSpace, pauseSuggestedForHeavySocial, dismissedNeverReturns, spanCountsForSpaceOnScreen, fallbackToTimeSlotBeforeFirstVisit, applyPinAddsFixedSlot, applyUnpinRemovesSlot, applyPauseAddsPauseApp, atMostFive; controller logsVisitOnSwitch, visitsPrunedTo14Days.
+
 ### Task 8: Ship
 - [ ] `./gradlew test :app:recordRoborazziDebug assembleDebug lint` → BUILD SUCCESSFUL, 0 lint errors; update README screenshots; push; send the APK and screenshots.

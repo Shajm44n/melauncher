@@ -52,3 +52,20 @@ Focus timer length: Space.focusMinutes (Focus preset 50; 0 = no timer).
   own look" preview step is dropped to keep setup short (the sorted step names each Space).
 - Setup copy says "Change them any time in each Space's settings" (no long-press-to-move yet).
 - End of Focus does not switch by itself (that is automatic switching, stage 3).
+
+## Addendum: usage learner and suggestions (user request, 2026-12-10)
+
+"Create a module to learn the app usage based on time and events of the user and suggest updates."
+
+**Learns from two event streams, both on the phone, nothing leaves it:**
+- app use: Android's usage events (with the Usage access already asked for in first run), as spans of foreground time per app over the last 7 days;
+- Space switches: the launcher logs each switch (`SpaceVisit(spaceId, atMs)`, last 14 days, at most 300), so each span of app use is counted for the Space that was on screen. A span before the first logged visit falls back to the time slot of the preset Space (Work = weekday daytime, Family = evening/weekend, Daily routine = morning, Sleep = night).
+
+**Suggests three kinds of update, one tap to apply, one to dismiss for good:**
+- **Pin**: an app opened on at least 3 days and at least 4 times while in a Space, not on its home screen, not paused or hidden there, and the Space has room (under 8 pinned). "Pin Slack to Work" / "Opened 12 times here this week".
+- **Unpin**: a pinned app not opened while in that Space although the Space was on screen for at least 5 hours over at least 3 days. "Unpin Notes from Work" / "Not opened here in a week".
+- **Pause**: a social, video or game app used at least 45 minutes in a week while in a Space that already pauses some apps or is quiet, and that app isn't paused there. "Add a pause before Instagram in Work" / "2 h 10 min here this week".
+
+At most 5 suggestions, strongest first. Dismissed ones never come back (stored by id `kind:space:package`). Where: a "Suggestions" section at the top of Settings, and one quiet line "N suggestions for your Spaces" at the top of the Space picker, which opens Settings. No notifications. Without Usage access the section offers "Allow usage access" instead.
+
+Time-based switching suggestions ("you open Sleep around 22:40 most nights") need the stage-3 schedule triggers and come with them.
