@@ -12,7 +12,7 @@ import kotlinx.coroutines.sync.withLock
 import java.time.ZoneId
 
 /** What the phone senses: connected Bluetooth devices and the Wi-Fi network's name. */
-data class Sensors(val bluetooth: Set<String> = emptySet(), val wifi: String? = null)
+data class Sensors(val bluetooth: Set<String> = emptySet(), val wifi: String? = null, val wifiKnown: Boolean = true)
 
 /**
  * Runs the rule engine against the phone and switches Space through [controller]. Called on every trigger event
@@ -42,7 +42,7 @@ class AutoSwitcher(
         }
         val s = sensors()
         val cur = store.config.first() ?: return@withLock
-        val d = RuleEngine.evaluate(cur, RuleContext(now, zone(), s.bluetooth, s.wifi))
+        val d = RuleEngine.evaluate(cur, RuleContext(now, zone(), s.bluetooth, s.wifi, s.wifiKnown))
         d.switchTo?.let { controller.select(it) }
         store.update { latest ->
             val switched = d.switchTo != null && latest.currentId == d.switchTo

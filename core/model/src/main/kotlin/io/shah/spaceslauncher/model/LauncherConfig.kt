@@ -154,7 +154,7 @@ data class LauncherConfig(
     val skips: List<RuleSkip> = emptyList(),
     val lastAuto: AutoSwitch? = null,
 ) {
-    companion object { const val SCHEMA = 1 }
+    companion object { const val SCHEMA = 2 }
 }
 
 /** The Space's dock: its override or the shared dock, with Phone always in slot 1. */

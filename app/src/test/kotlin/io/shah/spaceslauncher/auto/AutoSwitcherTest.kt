@@ -57,4 +57,15 @@ class AutoSwitcherTest {
         assertEquals("work", c.currentId)
         assertEquals(AutoSwitch("work", "focus", AutoSwitch.FOCUS_DONE, mon(10, 50)), c.lastAuto)
     }
+
+    @Test fun coldStartKeepsAWifiRule() = runTest {
+        var sensors = Sensors(wifi = "Home")
+        val wifiAuto = AutoSwitcher(store, SpaceController(store, FakeEffects()) { now }, clock = { now }, zone = { ZoneOffset.UTC }, sensors = { sensors })
+        store.update { it.copy(rules = listOf(io.shah.spaceslauncher.model.Rule("home", "work", io.shah.spaceslauncher.model.Trigger.Wifi("Home"), enabled = true))) }
+        now = mon(20); wifiAuto.check()
+        assertEquals("work", store.config.value!!.currentId)
+        sensors = Sensors(wifi = null, wifiKnown = false) // process restarted; the network isn't reported yet
+        wifiAuto.check()
+        assertEquals("work", store.config.value!!.currentId)
+    }
 }

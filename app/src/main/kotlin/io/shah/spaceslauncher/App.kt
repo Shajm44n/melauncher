@@ -9,5 +9,7 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        // Learn the Wi-Fi network early, so a process started by an alarm or Bluetooth knows it too.
+        container.startWifi()
     }
 }

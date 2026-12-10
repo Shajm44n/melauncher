@@ -15,15 +15,26 @@ class HeadsUp(context: Context) {
     private val app = context.applicationContext
     private val nm = app.getSystemService(NotificationManager::class.java)
 
-    fun show(c: LauncherConfig, ruleId: String, minutes: Int) {
+    fun is24(): Boolean = android.text.format.DateFormat.is24HourFormat(app)
+
+    /**
+     * "Switching to Work at 9:00 · In 5 min". Works out the time left now (alarms can be late), and says nothing once
+     * the start has passed or when the user is already in that Space.
+     */
+    fun show(c: LauncherConfig, ruleId: String, nowMs: Long, zone: java.time.ZoneId, is24: Boolean) {
         val rule = c.rules.firstOrNull { it.id == ruleId } ?: return
         val space = c.spaces.firstOrNull { it.id == rule.spaceId } ?: return
+        if (c.currentId == space.id) return
+        val (next, start) = RuleEngine.nextStart(c, nowMs, zone)?.takeIf { it.first.id == ruleId } ?: return
+        val minutes = ((start - nowMs + 59_999) / 60_000).toInt()
+        if (minutes <= 0 || minutes > maxOf(c.headsUpMinutes, 1)) return
+        val at = java.time.Instant.ofEpochMilli(start).atZone(zone)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "Space switches", NotificationManager.IMPORTANCE_LOW))
         val n = Notification.Builder(app, CHANNEL)
             .setSmallIcon(R.drawable.ic_space)
-            .setContentTitle("${space.name} in $minutes min")
-            .setContentText(RuleEngine.describe(rule))
-            .setTimeoutAfter(minutes * 60_000L + 60_000L)
+            .setContentTitle("Switching to ${space.name} at ${io.shah.spaceslauncher.ui.common.timeText(at.hour * 60 + at.minute, is24)}")
+            .setContentText("In $minutes min · ${RuleEngine.describe(next)}")
+            .setTimeoutAfter(start - nowMs + 60_000L)
             .addAction(action("Skip today", RuleReceiver.ACTION_SKIP, ruleId, 10))
             .addAction(action("Later (${RuleEngine.LATER_MINUTES} min)", RuleReceiver.ACTION_LATER, ruleId, 11))
             .build()

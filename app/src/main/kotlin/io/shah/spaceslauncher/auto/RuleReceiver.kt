@@ -32,9 +32,9 @@ open class RuleReceiver : BroadcastReceiver() {
             when (intent.action) {
                 BluetoothDevice.ACTION_ACL_CONNECTED -> { device(intent)?.let(devices::add); auto.check() }
                 BluetoothDevice.ACTION_ACL_DISCONNECTED -> { device(intent)?.let(devices::remove); auto.check() }
-                Intent.ACTION_BOOT_COMPLETED -> { devices.clear(); auto.check() }
+                Intent.ACTION_BOOT_COMPLETED -> { devices.refresh(); auto.check() }
                 ACTION_CHECK, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_MY_PACKAGE_REPLACED -> auto.check()
-                ACTION_HEADS_UP -> { val c = auto.config() ?: return; if (rule != null && c.headsUpMinutes > 0) headsUp.show(c, rule, c.headsUpMinutes) }
+                ACTION_HEADS_UP -> { val c = auto.config() ?: return; if (rule != null && c.headsUpMinutes > 0) headsUp.show(c, rule, System.currentTimeMillis(), java.time.ZoneId.systemDefault(), headsUp.is24()) }
                 ACTION_SKIP -> { headsUp.cancel(); rule?.let { auto.skipToday(it) } }
                 ACTION_LATER -> { headsUp.cancel(); rule?.let { auto.later(it) } }
             }

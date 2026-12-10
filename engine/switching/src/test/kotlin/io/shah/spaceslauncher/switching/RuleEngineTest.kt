@@ -113,4 +113,43 @@ class RuleEngineTest {
         assertEquals(at(14, 9), ms)
         assertEquals("weekday schedule", RuleEngine.describe(rule))
     }
+
+    @Test fun daylightSavingDaysKeepClockTime() {
+        val berlin = java.time.ZoneId.of("Europe/Berlin")
+        // 2027-03-28 and 2027-10-31 are the clock-change Sundays; a daily 9:00 start stays 9:00 local.
+        val c = cfg(listOf(work.copy(trigger = Trigger.Schedule((1..7).toSet(), 9 * 60, 17 * 60))))
+        listOf(28 to 3, 31 to 10).forEach { (d, m) ->
+            val start = LocalDateTime.of(2027, m, d, 9, 0).atZone(berlin).toInstant().toEpochMilli()
+            val before = LocalDateTime.of(2027, m, d, 4, 0).atZone(berlin).toInstant().toEpochMilli()
+            assertEquals("month $m", start, RuleEngine.nextChange(c, before, berlin))
+        }
+    }
+
+    @Test fun equalStartAndEndRunsAFullDay() {
+        val r = work.copy(trigger = Trigger.Schedule(setOf(1), 8 * 60, 8 * 60))
+        assertEquals(listOf(r), RuleEngine.active(cfg(listOf(r)), ctx(at(15, 7, 59))))
+        assertEquals(emptyList<Rule>(), RuleEngine.active(cfg(listOf(r)), ctx(at(15, 8))))
+    }
+
+    @Test fun ruleEndingWhileAnotherHoldsKeepsAManualMove() {
+        // Family won at 17:00; the user went back to Work; Work's schedule ends at 17:30: stay.
+        val d = RuleEngine.evaluate(cfg(listOf(family, work), current = "a", state = RuleState(listOf("r-fam", "r-work"), "c")), ctx(at(14, 17, 30)))
+        assertNull(d.switchTo)
+        assertEquals(listOf("r-fam"), d.state.activeIds)
+    }
+
+    @Test fun turningARuleOffDoesNotMoveYou() {
+        val off = RuleEngine.evaluate(cfg(listOf(work.copy(enabled = false)), current = "a", state = RuleState(listOf("r-work"), "d")), ctx(at(14, 10)))
+        assertNull(off.switchTo)
+        assertEquals(RuleState(), off.state)
+        val gone = RuleEngine.evaluate(cfg(emptyList(), current = "a", state = RuleState(listOf("r-work"), "d")), ctx(at(14, 10)))
+        assertNull(gone.switchTo)
+    }
+
+    @Test fun unknownWifiKeepsAWifiRuleAsItWas() {
+        val home = Rule("r-home", "b", Trigger.Wifi("Home"), enabled = true)
+        val held = cfg(listOf(home), current = "b", state = RuleState(listOf("r-home"), "c"))
+        assertNull(RuleEngine.evaluate(held, RuleContext(at(14, 10), zone, wifi = null, wifiKnown = false)).switchTo)
+        assertEquals("c", RuleEngine.evaluate(held, RuleContext(at(14, 10), zone, wifi = null, wifiKnown = true)).switchTo)
+    }
 }

@@ -63,7 +63,9 @@ object Backup {
             ConfigJson.format.decodeFromString(LauncherConfig.serializer(), text)
         } catch (e: Exception) {
             throw BackupError.NotABackup()
-        }
+        }.let { io.shah.spaceslauncher.model.Migrations.upgrade(it) }
+            // Switching state belongs to the phone it was saved on, not to this one.
+            .copy(ruleState = io.shah.spaceslauncher.model.RuleState(), skips = emptyList(), lastAuto = null)
         validate(config)
         photos.mkdirs()
         photoNames(config).forEach { name -> staged[name]?.let { File(photos, name).writeBytes(it) } }

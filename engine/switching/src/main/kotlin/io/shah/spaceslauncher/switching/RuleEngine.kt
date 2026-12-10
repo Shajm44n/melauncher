@@ -9,7 +9,8 @@ import java.time.Instant
 import java.time.ZoneId
 
 /** What the phone knows right now. */
-data class RuleContext(val nowMs: Long, val zone: ZoneId, val bluetooth: Set<String> = emptySet(), val wifi: String? = null)
+/** [wifiKnown] false: the Wi-Fi name isn't known yet (the process just started), so Wi-Fi rules stay as they were. */
+data class RuleContext(val nowMs: Long, val zone: ZoneId, val bluetooth: Set<String> = emptySet(), val wifi: String? = null, val wifiKnown: Boolean = true)
 
 /** The outcome of a check: the new rule state, and where to switch (null = stay). */
 data class Decision(val state: RuleState, val switchTo: String?, val reason: String?)
@@ -24,7 +25,8 @@ object RuleEngine {
 
     fun active(c: LauncherConfig, ctx: RuleContext): List<Rule> = c.rules.filter { r ->
         r.enabled && c.spaces.any { it.id == r.spaceId } &&
-            c.skips.none { it.ruleId == r.id && it.untilMs > ctx.nowMs } && holds(r.trigger, ctx)
+            c.skips.none { it.ruleId == r.id && it.untilMs > ctx.nowMs } &&
+            (if (r.trigger is Trigger.Wifi && !ctx.wifiKnown) r.id in c.ruleState.activeIds else holds(r.trigger, ctx))
     }
 
     private fun holds(t: Trigger, ctx: RuleContext): Boolean = when (t) {
@@ -39,14 +41,18 @@ object RuleEngine {
         val old = c.ruleState
         if (ids.toSet() == old.activeIds.toSet()) return Decision(old.copy(activeIds = ids), null, null)
         if (now.isEmpty()) {
-            val ended = c.rules.filter { it.id in old.activeIds }
+            // A rule turned off or deleted didn't end: leave the user where they are.
+            val ended = c.rules.filter { it.id in old.activeIds && it.enabled }
+            if (ended.isEmpty()) return Decision(RuleState(), null, null)
             val stillThere = ended.any { it.spaceId == c.currentId }
             val back = old.returnTo?.takeIf { r -> c.spaces.any { it.id == r } } ?: c.homeSpaceId
             val to = back.takeIf { stillThere && it != c.currentId }
             return Decision(RuleState(), to, ended.firstOrNull()?.let { describe(it) + " ended" })
         }
-        val winner = now.first()
         val returnTo = if (old.activeIds.isEmpty()) c.currentId else old.returnTo
+        // Only a rule starting moves the user; one ending while others hold keeps a manual move.
+        if (ids.none { it !in old.activeIds }) return Decision(RuleState(ids, returnTo), null, null)
+        val winner = now.first()
         val to = winner.spaceId.takeIf { it != c.currentId }
         return Decision(RuleState(ids, returnTo), to, describe(winner))
     }
@@ -57,9 +63,10 @@ object RuleEngine {
         return (-1..daysAhead).mapNotNull { off ->
             val day = today.plusDays(off.toLong())
             if (day.dayOfWeek.value !in t.days) return@mapNotNull null
-            val start = day.atStartOfDay(zone).plusMinutes(t.startMinute.toLong())
+            // Clock time, not elapsed time, so a 9:00 start stays 9:00 on daylight-saving days.
+            val start = day.atTime(java.time.LocalTime.ofSecondOfDay(t.startMinute * 60L)).atZone(zone)
             val endDay = if (t.endMinute <= t.startMinute) day.plusDays(1) else day
-            val end = if (t.endMinute == t.startMinute) endDay.atStartOfDay(zone) else endDay.atStartOfDay(zone).plusMinutes(t.endMinute.toLong())
+            val end = endDay.atTime(java.time.LocalTime.ofSecondOfDay(t.endMinute * 60L)).atZone(zone)
             start.toInstant().toEpochMilli() to end.toInstant().toEpochMilli()
         }
     }

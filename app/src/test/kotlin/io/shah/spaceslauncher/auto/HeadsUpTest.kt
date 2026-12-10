@@ -25,15 +25,15 @@ class HeadsUpTest {
     private val headsUp = HeadsUp(context)
 
     @Test fun showsSpaceReasonAndActions() {
-        headsUp.show(autoConfig(), "work-weekdays", 5)
+        headsUp.show(autoConfig(), "work-weekdays", mon(8, 55), ZoneOffset.UTC, is24 = true)
         val n = nm.allNotifications.single()
-        assertEquals("Work in 5 min", n.extras.getString("android.title"))
-        assertEquals("weekday schedule", n.extras.getString("android.text"))
+        assertEquals("Switching to Work at 9:00", n.extras.getString("android.title"))
+        assertEquals("In 5 min · weekday schedule", n.extras.getString("android.text"))
         assertEquals(listOf("Skip today", "Later (15 min)"), n.actions.map { it.title.toString() })
     }
 
     @Test fun skipTodaySuppresses() = runTest {
-        headsUp.show(autoConfig(), "work-weekdays", 5)
+        headsUp.show(autoConfig(), "work-weekdays", mon(8, 55), ZoneOffset.UTC, is24 = true)
         RuleReceiver.handle(Intent(RuleReceiver.ACTION_SKIP).putExtra(RuleReceiver.EXTRA_RULE, "work-weekdays"), auto, ConnectedDevices(context), headsUp)
         assertEquals(0, nm.allNotifications.size)
         now = mon(9, 1)
@@ -50,5 +50,17 @@ class HeadsUpTest {
         assertEquals("routine", store.config.value!!.currentId)
         now = mon(9, 15); auto.check()
         assertEquals("work", store.config.value!!.currentId)
+    }
+
+    @Test fun lateAlarmSaysTheTimeLeft() {
+        headsUp.show(autoConfig(), "work-weekdays", mon(8, 58), ZoneOffset.UTC, is24 = true)
+        assertEquals("In 2 min · weekday schedule", nm.allNotifications.single().extras.getString("android.text"))
+    }
+
+    @Test fun noHeadsUpAfterTheStartOrWhenAlreadyThere() {
+        headsUp.show(autoConfig(), "work-weekdays", mon(9, 2), ZoneOffset.UTC, is24 = true)
+        assertEquals(0, nm.allNotifications.size)
+        headsUp.show(autoConfig().copy(currentId = "work"), "work-weekdays", mon(8, 55), ZoneOffset.UTC, is24 = true)
+        assertEquals(0, nm.allNotifications.size)
     }
 }

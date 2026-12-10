@@ -86,9 +86,13 @@ class AppContainer(context: Context) {
     private val alarms = io.shah.spaceslauncher.auto.RuleAlarms(app)
     /** The Wi-Fi network's name while the launcher runs (needs precise location), else null. */
     @Volatile var wifiSsid: String? = null
+    /** The watcher has reported at least once since the process started (or can't: no precise location). */
+    @Volatile private var wifiReported = false
+    private fun wifiKnown() = wifiReported ||
+        app.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED
     val auto = io.shah.spaceslauncher.auto.AutoSwitcher(
         store, controller,
-        sensors = { io.shah.spaceslauncher.auto.Sensors(devices.all(), wifiSsid) },
+        sensors = { io.shah.spaceslauncher.auto.Sensors(devices.all(), wifiSsid, wifiKnown()) },
         onArm = { alarms.arm(it, System.currentTimeMillis(), java.time.ZoneId.systemDefault()) },
     )
 
@@ -127,7 +131,11 @@ class AppContainer(context: Context) {
                     a.rules == b.rules && a.skips == b.skips && a.headsUpMinutes == b.headsUpMinutes &&
                         a.currentId == b.currentId && a.enteredAtMs == b.enteredAtMs
                 }
-                .collect { auto.check() }
+                .collect { c ->
+                    // A Bluetooth rule just added: learn what's connected now instead of waiting for the next connect.
+                    if (c.rules.any { it.enabled && it.trigger is io.shah.spaceslauncher.model.Trigger.Bluetooth }) devices.refresh()
+                    auto.check()
+                }
         }
         startWifi()
         scope.launch {
@@ -147,6 +155,8 @@ class AppContainer(context: Context) {
 
     /** Watch the Wi-Fi network's name for Wi-Fi rules (does nothing without precise location). */
     fun startWifi() = io.shah.spaceslauncher.auto.WifiWatcher.start(app) { ssid ->
-        if (ssid != wifiSsid) { wifiSsid = ssid; scope.launch { auto.check() } }
+        val first = !wifiReported
+        wifiReported = true
+        if (ssid != wifiSsid || first) { wifiSsid = ssid; scope.launch { auto.check() } }
     }
 }

@@ -74,6 +74,20 @@ class BackupTest {
         assertTrue(result.exceptionOrNull() is BackupError.NewerVersion)
     }
 
+    @Test fun importUpgradesAnOldBackupAndClearsAutoState() {
+        val old = config.copy(schema = 1, rules = emptyList(),
+            ruleState = io.shah.spaceslauncher.model.RuleState(listOf("x"), "work"),
+            skips = listOf(io.shah.spaceslauncher.model.RuleSkip("x", 5L)),
+            lastAuto = io.shah.spaceslauncher.model.AutoSwitch("work", "family", "r", 5L))
+        val json = ConfigJson.format.encodeToString(LauncherConfig.serializer(), old)
+        val got = Backup.import(ByteArrayInputStream(zipOf("config.json" to json.toByteArray())), photos).getOrThrow()
+        assertEquals(LauncherConfig.SCHEMA, got.schema)
+        assertTrue(got.rules.any { it.id == "work-weekdays" })
+        assertEquals(io.shah.spaceslauncher.model.RuleState(), got.ruleState)
+        assertEquals(emptyList<Any>(), got.skips)
+        assertEquals(null, got.lastAuto)
+    }
+
     @Test fun importRejectsInvalidConfig() {
         val bad = config.copy(currentId = "nope")
         val json = ConfigJson.format.encodeToString(LauncherConfig.serializer(), bad)

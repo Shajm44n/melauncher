@@ -61,7 +61,7 @@ class ConfigStore(
             val text = input.readBytes().decodeToString()
             if (text.isBlank()) return null
             return try {
-                ConfigJson.format.decodeFromString(LauncherConfig.serializer(), text)
+                io.shah.spaceslauncher.model.Migrations.upgrade(ConfigJson.format.decodeFromString(LauncherConfig.serializer(), text))
             } catch (e: SerializationException) {
                 throw CorruptionException("Unreadable config", e)
             }
