@@ -31,6 +31,8 @@ data class HomeUiState(
     val nextAlarmMs: Long? = null,
     /** The running Focus session, in a Space with a focus timer. */
     val focus: FocusState? = null,
+    /** How many usage suggestions are waiting in Settings. */
+    val suggestionCount: Int = 0,
 )
 
 /** A Focus session: how long, how much is left (never below 0), when it ends, and the Space to go back to. */

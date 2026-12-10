@@ -100,6 +100,7 @@ fun PillButton(text: String, tokens: ThemeTokens, filled: Boolean, enabled: Bool
 fun SpacePicker(
     spaces: List<Space>, currentId: String, tokens: ThemeTokens,
     onSelect: (String) -> Unit, onEdit: (String) -> Unit, onSettings: () -> Unit, onDismiss: () -> Unit,
+    suggestions: Int = 0,
 ) {
     Box(
         Modifier.fillMaxSize().background(Color(0x99000000)).clickable(remember = null, onClick = onDismiss).statusBarsPadding().padding(top = 24.dp),
@@ -117,6 +118,13 @@ fun SpacePicker(
             Box(Modifier.align(Alignment.CenterHorizontally).size(40.dp, 4.dp).clip(CircleShape).background(tokens.muted.copy(alpha = 0.5f)))
             Spacer(Modifier.height(16.dp))
             Text("Spaces", color = if (tokens.dark) Color.White else Color(0xFF16161A), fontFamily = tokens.bodyFont, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            if (suggestions > 0) {
+                Text(
+                    if (suggestions == 1) "1 suggestion for your Spaces" else "$suggestions suggestions for your Spaces",
+                    color = tokens.muted, fontFamily = tokens.bodyFont, fontSize = 14.sp,
+                    modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onSettings).heightIn(min = 44.dp).padding(vertical = 12.dp),
+                )
+            }
             Spacer(Modifier.height(12.dp))
             // Many Spaces scroll; Settings below stays reachable.
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {

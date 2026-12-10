@@ -25,7 +25,8 @@ object Backup {
     fun export(config: LauncherConfig, photos: File, out: OutputStream) {
         ZipOutputStream(out).use { zip ->
             zip.putNextEntry(ZipEntry(CONFIG))
-            zip.write(ConfigJson.format.encodeToString(LauncherConfig.serializer(), config).encodeToByteArray())
+            // The switch log stays on the phone: it is a record of when you changed Space.
+            zip.write(ConfigJson.format.encodeToString(LauncherConfig.serializer(), config.copy(visits = emptyList())).encodeToByteArray())
             zip.closeEntry()
             photoNames(config).map { File(photos, it) }.filter { it.isFile }.forEach { f ->
                 zip.putNextEntry(ZipEntry(PHOTOS + f.name))

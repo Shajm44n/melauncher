@@ -4,7 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.shah.spaceslauncher.data.Backup
 import io.shah.spaceslauncher.data.ConfigRepository
+import io.shah.spaceslauncher.learn.Suggestions
+import io.shah.spaceslauncher.model.AppRef
 import io.shah.spaceslauncher.model.LauncherConfig
+import io.shah.spaceslauncher.model.Suggestion
+import io.shah.spaceslauncher.model.UsageLearner
 import io.shah.spaceslauncher.model.Slot
 import io.shah.spaceslauncher.model.Space
 import io.shah.spaceslauncher.switching.LastSpaceException
@@ -29,8 +33,28 @@ class SettingsViewModel(
     private val photosDir: File,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val onChanged: suspend () -> Unit = {},
+    /** What the usage learner suggests; null where it isn't wired (previews). */
+    val suggestions: Suggestions? = null,
+    /** The app a slot stands for, so a role slot can be unpinned by app. */
+    private val resolveRef: (Slot) -> AppRef? = { (it as? Slot.Fixed)?.app },
 ) : ViewModel() {
     val config: StateFlow<LauncherConfig?> = store.config.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Looks again at app use (at most every few hours unless [force]). */
+    fun refreshTips(force: Boolean = false) {
+        val tips = suggestions ?: return
+        viewModelScope.launch { store.config.first()?.let { tips.refresh(it, force) } }
+    }
+
+    fun applyTip(tip: Suggestion) {
+        suggestions?.drop(tip.id)
+        change { UsageLearner.apply(it, tip, resolveRef) }
+    }
+
+    fun dismissTip(tip: Suggestion) {
+        suggestions?.drop(tip.id)
+        change { UsageLearner.dismiss(it, tip) }
+    }
 
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message

@@ -2,6 +2,8 @@ package io.shah.spaceslauncher.ui
 
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import org.junit.Assert.assertEquals
+import androidx.compose.ui.test.onAllNodesWithText
 import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
@@ -53,6 +55,17 @@ class SharedScreenshotTest {
         show(s)
         compose.onNodeWithText("Daily routine").assertIsDisplayed()
         capture("shared_picker")
+    }
+
+    @Test fun pickerMentionsSuggestions() {
+        show(Sample.state("work").copy(pickerOpen = true, suggestionCount = 2))
+        compose.onNodeWithText("2 suggestions for your Spaces").assertIsDisplayed()
+        capture("shared_picker_tips")
+    }
+
+    @Test fun pickerQuietWithoutSuggestions() {
+        show(Sample.state("work").copy(pickerOpen = true))
+        assertEquals(0, compose.onAllNodesWithText("suggestion", substring = true).fetchSemanticsNodes().size)
     }
 
     @Test fun heldCardShowsTime() {

@@ -1,5 +1,6 @@
 package io.shah.spaceslauncher
 
+import kotlinx.coroutines.flow.first
 import android.provider.Settings
 import io.shah.spaceslauncher.model.AppRef
 import io.shah.spaceslauncher.model.AppSorter
@@ -63,13 +64,17 @@ class HomeActivity : ComponentActivity() {
                 HomeViewModel(
                     container.store, container.catalog, container.roles, container.effects, navigate = ::navigate, controller = container.controller,
                     nextAlarm = { getSystemService(android.app.AlarmManager::class.java)?.nextAlarmClock?.triggerTime },
+                    suggestionCount = container.suggestions.state.map { it?.list?.size ?: 0 },
                 )
             }
         }
     }
 
     private val settingsVm: SettingsViewModel by viewModels {
-        viewModelFactory { initializer { SettingsViewModel(container.store, WallpaperFiles.dir(this@HomeActivity), onChanged = container.controller::reapplyCurrent) } }
+        viewModelFactory { initializer { SettingsViewModel(
+                container.store, WallpaperFiles.dir(this@HomeActivity), onChanged = container.controller::reapplyCurrent,
+                suggestions = container.suggestions, resolveRef = { slot -> container.catalog.resolve(slot, container.roles::appFor)?.ref },
+            ) } }
     }
 
     private val homeRole = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
@@ -147,6 +152,7 @@ class HomeActivity : ComponentActivity() {
                         onExport = { exportBackup.launch("spaces-backup.zip") },
                         onImport = { importBackup.launch(arrayOf("application/zip", "application/octet-stream")) },
                         onClose = { screen = Screen.Home },
+                        onAllowUsage = ::openUsageAccess,
                     )
                 }
                 Screen.Home -> {
@@ -167,6 +173,8 @@ class HomeActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         quietAccess = container.quiet.hasAccess()
+        // Look at app use again now and then (at most every six hours), off the main thread.
+        lifecycleScope.launch { container.store.config.first()?.takeIf { it.firstRunDone }?.let { container.suggestions.refresh(it) } }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -196,7 +204,7 @@ class HomeActivity : ComponentActivity() {
         }
     }
 
-    private val usage by lazy { UsageReader(this) }
+    private val usage get() = container.usage
 
     private fun openUsageAccess() {
         runCatching { startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }

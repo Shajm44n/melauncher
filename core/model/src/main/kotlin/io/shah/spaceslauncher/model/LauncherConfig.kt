@@ -83,6 +83,10 @@ data class SearchStyle(
     val hintText: String get() = hint.ifBlank { "Search" }
 }
 
+/** The user switched to [spaceId] at [atMs]. */
+@Serializable
+data class SpaceVisit(val spaceId: String, val atMs: Long)
+
 @Serializable
 data class LauncherConfig(
     val schema: Int = SCHEMA,
@@ -98,6 +102,10 @@ data class LauncherConfig(
     val enteredAtMs: Long = 0,
     /** The Space left on the last switch, for "end focus early". */
     val previousId: String? = null,
+    /** Recent Space switches, oldest first, so app use can be counted for the Space on screen. */
+    val visits: List<SpaceVisit> = emptyList(),
+    /** Suggestions the user said no to (by [Suggestion.id]); they never come back. */
+    val dismissedTips: Set<String> = emptySet(),
 ) {
     companion object { const val SCHEMA = 1 }
 }

@@ -64,6 +64,35 @@ class FormsScreenshotTest {
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings.png")
     }
 
+    private val tip = io.shah.spaceslauncher.model.Suggestion(
+        io.shah.spaceslauncher.model.TipKind.PIN, "work", io.shah.spaceslauncher.model.AppRef("com.slack", "a"),
+        "Pin Slack to Work", "Opened 12 times here this week", 12,
+    )
+
+    private fun showTips(tips: io.shah.spaceslauncher.learn.Tips): SettingsViewModel {
+        val vm = SettingsViewModel(store, tmp.root, suggestions = io.shah.spaceslauncher.learn.Suggestions { tips })
+        vm.refreshTips()
+        compose.setContent { FormTheme { SettingsScreen(vm, apps, { null }, quietAccess = true, onAllowQuiet = {}, onEditSpace = {}, onExport = {}, onImport = {}, onClose = {}, onAllowUsage = { askedUsage = true }) } }
+        return vm
+    }
+    private var askedUsage = false
+
+    @Test fun settingsShowsSuggestions() {
+        showTips(io.shah.spaceslauncher.learn.Tips(true, listOf(tip)))
+        compose.onNodeWithText("Pin Slack to Work").assertIsDisplayed()
+        compose.onNodeWithText("Opened 12 times here this week").assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings_suggestions.png")
+        compose.onNodeWithText("Apply").performClick()
+        compose.waitForIdle()
+        assertEquals(io.shah.spaceslauncher.model.Slot.Fixed(tip.app), store.config.value!!.spaces.first { it.id == "work" }.pinned.last())
+    }
+
+    @Test fun settingsAsksForUsageAccessWhenMissing() {
+        showTips(io.shah.spaceslauncher.learn.Tips(false, emptyList()))
+        compose.onNodeWithText("Allow usage access").performClick()
+        assertEquals(true, askedUsage)
+    }
+
     @Test fun settingsAboutNamesDeveloper() {
         val vm = SettingsViewModel(store, tmp.root)
         compose.setContent { FormTheme { SettingsScreen(vm, apps, { null }, quietAccess = false, onAllowQuiet = {}, onEditSpace = {}, onExport = {}, onImport = {}, onClose = {}) } }

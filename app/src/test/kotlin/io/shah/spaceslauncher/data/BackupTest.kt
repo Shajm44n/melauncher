@@ -51,6 +51,13 @@ class BackupTest {
         assertArrayEquals(bytes, File(photos, "kids.jpg").readBytes())
     }
 
+    @Test fun exportLeavesOutSwitchLog() {
+        val config = config.copy(visits = listOf(io.shah.spaceslauncher.model.SpaceVisit("work", 5L)))
+        val out = ByteArrayOutputStream()
+        Backup.export(config, photos, out)
+        assertEquals(emptyList<Any>(), Backup.import(ByteArrayInputStream(out.toByteArray()), photos).getOrThrow().visits)
+    }
+
     @Test fun importRejectsGarbageAndKeepsConfig() = runBlocking {
         val job = SupervisorJob()
         val store = ConfigStore(context, CoroutineScope(Dispatchers.IO + job))

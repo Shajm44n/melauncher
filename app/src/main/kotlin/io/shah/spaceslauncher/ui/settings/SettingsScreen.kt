@@ -1,5 +1,6 @@
 package io.shah.spaceslauncher.ui.settings
 
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -35,6 +36,7 @@ fun SettingsScreen(
     onExport: () -> Unit,
     onImport: () -> Unit,
     onClose: () -> Unit,
+    onAllowUsage: () -> Unit = {},
 ) {
     val config by vm.config.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
@@ -44,7 +46,27 @@ fun SettingsScreen(
     var confirmImport by remember { mutableStateOf(false) }
     fun slotLabel(slot: Slot) = resolve(slot)?.label ?: (slot as? Slot.ForRole)?.role?.label ?: "Not installed"
 
+    val tips = vm.suggestions?.state?.collectAsStateWithLifecycle()?.value
+    androidx.compose.runtime.LaunchedEffect(Unit) { vm.refreshTips() }
+
     FormPage("Settings", onClose) {
+        if (tips != null) item {
+            SectionTitle("Suggestions")
+            FormCard {
+                when {
+                    !tips.access -> FormRow("Allow usage access", "Spaces learns which apps you use in each Space and suggests changes. Nothing leaves your phone.", color = Form.Accent, onClick = onAllowUsage)
+                    tips.list.isEmpty() -> FormRow("Nothing to change right now", "Spaces looks at the last week of app use in each Space")
+                    else -> tips.list.forEach { tip ->
+                        FormRow(tip.title, tip.detail) {
+                            Row {
+                                TextButton(onClick = { vm.dismissTip(tip) }) { Text("Not now", color = Form.Muted) }
+                                TextButton(onClick = { vm.applyTip(tip) }) { Text("Apply", color = Form.Accent) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         item {
             SectionTitle("Spaces")
             FormCard {

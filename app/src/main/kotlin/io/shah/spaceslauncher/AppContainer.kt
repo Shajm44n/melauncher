@@ -70,6 +70,22 @@ class AppContainer(context: Context) {
     }
     val controller = SpaceController(store, effects)
 
+    val usage = io.shah.spaceslauncher.apps.UsageReader(app)
+
+    /** What the usage learner suggests, from last week's app use and Space switches. */
+    val suggestions = io.shah.spaceslauncher.learn.Suggestions { config ->
+        kotlinx.coroutines.withContext(Dispatchers.Default) {
+            if (!usage.hasAccess()) return@withContext io.shah.spaceslauncher.learn.Tips(access = false, list = emptyList())
+            val apps = catalog.apps.value
+            val labels = apps.associate { it.ref to it.label }
+            val tips = io.shah.spaceslauncher.model.UsageLearner.suggest(
+                config, usage.spans(apps), label = { labels[it] ?: it.pkg },
+                resolve = { slot -> catalog.resolve(slot, roles::appFor)?.ref }, now = System.currentTimeMillis(),
+            )
+            io.shah.spaceslauncher.learn.Tips(access = true, list = tips)
+        }
+    }
+
     /**
      * Keep shortcuts, the Quick Settings tile and icon overrides in step with the Spaces. Started by the
      * home screen, not at process start, so nothing opens the settings file before something needs it.

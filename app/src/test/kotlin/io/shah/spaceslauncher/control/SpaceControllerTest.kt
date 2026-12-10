@@ -18,6 +18,11 @@ class SpaceControllerTest {
         assertEquals(listOf("enter:work"), effects.log)
     }
 
+    @Test fun logsVisitOnSwitch() = runTest {
+        SpaceController(store, effects) { 5_000L }.select("focus")
+        assertEquals(listOf(io.shah.spaceslauncher.model.SpaceVisit("focus", 5_000L)), store.config.value!!.visits)
+    }
+
     @Test fun sameSpaceSwitchIsNoOp() = runTest {
         assertEquals(null, controller.select("work"))
         assertEquals(emptyList<String>(), effects.log)

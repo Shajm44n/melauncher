@@ -27,6 +27,7 @@ fun HomeHost(state: HomeUiState, actions: HomeActions, modifier: Modifier = Modi
                 state.spaces, state.space.id, tokens,
                 onSelect = actions::onSelectSpace, onEdit = actions::onEditSpace,
                 onSettings = actions::onOpenSettings, onDismiss = actions::onClosePicker,
+                suggestions = state.suggestionCount,
             )
         }
         state.pause?.let { PauseOverlay(it, state.space.pauseSeconds, tokens, actions::onPauseCancel, actions::onPauseOpenNow) }

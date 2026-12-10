@@ -37,6 +37,8 @@ class HomeViewModel(
     private val controller: SpaceController = SpaceController(store, effects, clock),
     /** When the next system alarm rings, read on every state build. */
     private val nextAlarm: () -> Long? = { null },
+    /** How many usage suggestions wait in Settings. */
+    private val suggestionCount: kotlinx.coroutines.flow.Flow<Int> = kotlinx.coroutines.flow.flowOf(0),
 ) : ViewModel(), HomeActions {
 
     companion object {
@@ -81,7 +83,7 @@ class HomeViewModel(
     }
 
     val state: StateFlow<HomeUiState?> =
-        combine(store.config, catalog.apps, eph, tick) { c, apps, e, _ -> c?.let { build(it, apps, e) } }
+        combine(store.config, catalog.apps, eph, tick, suggestionCount) { c, apps, e, _, tips -> c?.let { build(it, apps, e).copy(suggestionCount = tips) } }
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private fun build(c: LauncherConfig, apps: List<InstalledApp>, e: Ephemeral): HomeUiState {

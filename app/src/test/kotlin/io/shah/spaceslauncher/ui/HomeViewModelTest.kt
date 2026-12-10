@@ -41,6 +41,7 @@ class HomeViewModelTest {
     @After fun tearDown() = Dispatchers.resetMain()
 
     private var alarm: Long? = null
+    private val tipCount = kotlinx.coroutines.flow.MutableStateFlow(0)
 
     private lateinit var store: FakeConfigRepository
 
@@ -60,6 +61,7 @@ class HomeViewModelTest {
             effects = effects,
             clock = { testScheduler.currentTime },
             nextAlarm = { alarm },
+            suggestionCount = tipCount,
         )
         runCurrent()
         return vm
@@ -96,6 +98,12 @@ class HomeViewModelTest {
         val vm = vm(current = "focus") { it.copy(enteredAtMs = 1, previousId = null, homeSpaceId = "routine") }
         vm.onEndFocus(); runCurrent()
         assertEquals("routine", store.config.value!!.currentId)
+    }
+
+    @Test fun stateCarriesSuggestionCount() = runTest(dispatcher) {
+        val vm = vm()
+        tipCount.value = 3; runCurrent()
+        assertEquals(3, vm.state.value!!.suggestionCount)
     }
 
     @Test fun stateCarriesNextAlarm() = runTest(dispatcher) {

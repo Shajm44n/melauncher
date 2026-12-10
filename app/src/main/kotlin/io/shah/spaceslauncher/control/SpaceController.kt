@@ -2,6 +2,7 @@ package io.shah.spaceslauncher.control
 
 import io.shah.spaceslauncher.data.ConfigRepository
 import io.shah.spaceslauncher.effects.SpaceEffects
+import io.shah.spaceslauncher.model.UsageLearner
 import io.shah.spaceslauncher.model.LauncherConfig
 import io.shah.spaceslauncher.switching.SpaceSwitcher
 import io.shah.spaceslauncher.ui.HeldSummary
@@ -58,7 +59,7 @@ class SpaceController(
         val held = effects.onLeave(old, c.enteredAtMs.takeIf { it > 0 } ?: enteredAt)
         enteredAt = clock()
         // Only move currentId: anything saved while leaving (an edit, a hint flag) is kept.
-        store.update { latest -> if (latest.spaces.any { it.id == new.id }) latest.copy(currentId = new.id, enteredAtMs = enteredAt, previousId = old.id) else latest }
+        store.update { latest -> if (latest.spaces.any { it.id == new.id }) UsageLearner.logVisit(latest.copy(currentId = new.id, enteredAtMs = enteredAt, previousId = old.id), new.id, enteredAt) else latest }
         val result = effects.onEnter(new)
         SwitchOutcome(held, result.hint).also { _outcomes.tryEmit(it) }
     }

@@ -53,6 +53,22 @@ class UsageReaderTest {
         assertEquals(mapOf(UsageSlot.WORK to 40, UsageSlot.FAMILY to 10), usage.minutes)
     }
 
+    @Test fun spansListEachUseOfKnownApps() {
+        allow(AppOpsManager.MODE_ALLOWED)
+        event("com.slack", at(7, 10), UsageEvents.Event.ACTIVITY_RESUMED)
+        event("com.slack", at(7, 10, 30), UsageEvents.Event.ACTIVITY_PAUSED)
+        event("com.unknown", at(7, 11), UsageEvents.Event.ACTIVITY_RESUMED)
+        event("com.unknown", at(7, 12), UsageEvents.Event.ACTIVITY_PAUSED)
+        event(context.packageName, at(7, 13), UsageEvents.Event.ACTIVITY_RESUMED)
+        event(context.packageName, at(7, 14), UsageEvents.Event.ACTIVITY_PAUSED)
+        val launcherItself = FakeAppSource.app("Spaces", context.packageName)
+        val spans = UsageReader(context) { now }.spans(listOf(slack, launcherItself))
+        assertEquals(1, spans.size)
+        assertEquals(slack.ref, spans[0].app)
+        assertEquals(at(7, 10), spans[0].startMs)
+        assertEquals(at(7, 10, 30), spans[0].endMs)
+    }
+
     @Test fun readerWithoutAccessReturnsEmpty() {
         allow(AppOpsManager.MODE_IGNORED)
         event("com.slack", at(7, 10), UsageEvents.Event.ACTIVITY_RESUMED)

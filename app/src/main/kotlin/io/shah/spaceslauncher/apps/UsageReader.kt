@@ -10,6 +10,7 @@ import io.shah.spaceslauncher.model.AppKind
 import io.shah.spaceslauncher.model.AppSorter
 import io.shah.spaceslauncher.model.AppUsage
 import io.shah.spaceslauncher.model.UsageSlot
+import io.shah.spaceslauncher.model.UsageSpan
 import java.time.Instant
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
@@ -26,30 +27,40 @@ class UsageReader(context: Context, private val clock: () -> Long = System::curr
 
     /** Empty without access, or if Android refuses (e.g. phone still locked). */
     fun read(apps: List<InstalledApp>): List<AppUsage> {
-        if (!hasAccess()) return emptyList()
-        val ms = runCatching { msPerSlot() }.getOrNull() ?: return emptyList()
-        return apps.distinctBy { it.ref.pkg }.mapNotNull { a ->
-            val slots = ms[a.ref.pkg] ?: return@mapNotNull null
-            val minutes = slots.mapValues { (it.value / 60_000L).toInt() }.filterValues { it > 0 }
-            if (minutes.isEmpty()) null else AppUsage(a.ref, kindOf(categoryOf(a.ref.pkg), a.ref.pkg), minutes)
+        val byApp = spans(apps).groupBy { it.app }
+        return byApp.mapNotNull { (ref, list) ->
+            val ms = mutableMapOf<UsageSlot, Long>()
+            list.forEach { addSpan(ms, it.startMs, it.endMs) }
+            val minutes = ms.mapValues { (it.value / 60_000L).toInt() }.filterValues { it > 0 }
+            if (minutes.isEmpty()) null else AppUsage(ref, list.first().kind, minutes)
         }
     }
 
-    private fun msPerSlot(): Map<String, Map<UsageSlot, Long>> {
-        val now = clock()
-        val events = usm.queryEvents(now - WEEK_MS, now) ?: return emptyMap()
-        val open = mutableMapOf<String, Long>()
-        val out = mutableMapOf<String, MutableMap<UsageSlot, Long>>()
-        val e = UsageEvents.Event()
-        while (events.hasNextEvent()) {
-            events.getNextEvent(e)
-            when (e.eventType) {
-                UsageEvents.Event.ACTIVITY_RESUMED -> open[e.packageName] = e.timeStamp
-                UsageEvents.Event.ACTIVITY_PAUSED, UsageEvents.Event.ACTIVITY_STOPPED ->
-                    open.remove(e.packageName)?.let { start -> addSpan(out.getOrPut(e.packageName) { mutableMapOf() }, start, e.timeStamp) }
+    /** Each time one of [apps] was on screen in the last week, oldest first. Not the launcher itself. */
+    fun spans(apps: List<InstalledApp>): List<UsageSpan> {
+        if (!hasAccess()) return emptyList()
+        val known = apps.filter { it.ref.pkg != app.packageName }.associateBy { it.ref.pkg }
+        val kinds = mutableMapOf<String, AppKind>()
+        return runCatching {
+            val now = clock()
+            val events = usm.queryEvents(now - WEEK_MS, now) ?: return emptyList()
+            val open = mutableMapOf<String, Long>()
+            val out = mutableListOf<UsageSpan>()
+            val e = UsageEvents.Event()
+            while (events.hasNextEvent()) {
+                events.getNextEvent(e)
+                val a = known[e.packageName] ?: continue
+                when (e.eventType) {
+                    UsageEvents.Event.ACTIVITY_RESUMED -> open[e.packageName] = e.timeStamp
+                    UsageEvents.Event.ACTIVITY_PAUSED, UsageEvents.Event.ACTIVITY_STOPPED ->
+                        open.remove(e.packageName)?.let { start ->
+                            val kind = kinds.getOrPut(e.packageName) { kindOf(categoryOf(e.packageName), e.packageName) }
+                            if (e.timeStamp > start) out += UsageSpan(a.ref, kind, start, e.timeStamp)
+                        }
+                }
             }
-        }
-        return out
+            out
+        }.getOrDefault(emptyList())
     }
 
     /** Splits [start, end) at each hour so every part counts in its own slot. */

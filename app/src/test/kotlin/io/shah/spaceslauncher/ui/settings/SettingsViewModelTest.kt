@@ -33,6 +33,26 @@ class SettingsViewModelTest {
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
     @After fun tearDown() = Dispatchers.resetMain()
 
+    private val slack = io.shah.spaceslauncher.model.AppRef("com.slack", "a")
+    private val pinTip = io.shah.spaceslauncher.model.Suggestion(io.shah.spaceslauncher.model.TipKind.PIN, "work", slack, "Pin Slack to Work", "Opened 8 times here this week", 8)
+    private val tips = io.shah.spaceslauncher.learn.Suggestions { io.shah.spaceslauncher.learn.Tips(true, listOf(pinTip)) }
+    private fun tipVm() = SettingsViewModel(store, tmp.root, io = UnconfinedTestDispatcher(), suggestions = tips).also { it.refreshTips() }
+
+    @Test fun applyTipChangesSpaceAndDropsTip() {
+        val vm = tipVm()
+        vm.applyTip(pinTip)
+        assertEquals(Slot.Fixed(slack), c.spaces.first { it.id == "work" }.pinned.last())
+        assertEquals(emptyList<Any>(), tips.state.value!!.list)
+    }
+
+    @Test fun dismissTipRemembersIt() {
+        val vm = tipVm()
+        vm.dismissTip(pinTip)
+        assertEquals(setOf(pinTip.id), c.dismissedTips)
+        assertEquals(emptyList<Any>(), tips.state.value!!.list)
+        assertEquals(c.spaces, start.spaces)
+    }
+
     @Test fun slotFourAndToggles() {
         val vm = vm()
         vm.setDockSlot4(Slot.ForRole(Role.MAPS))
