@@ -85,6 +85,8 @@ data class Space(
     val appAccess: AppAccess? = null,
     /** Photos (file names in app storage) the Hearth look shows behind home, in order. */
     val photos: List<String> = emptyList(),
+    /** Until there are [photos], the Hearth look shows a real photo for the time of day (else a drawn scene). */
+    val timePhotos: Boolean = true,
     /** Android widgets on this Space's home, top to bottom. */
     val widgets: List<WidgetRef> = emptyList(),
 )

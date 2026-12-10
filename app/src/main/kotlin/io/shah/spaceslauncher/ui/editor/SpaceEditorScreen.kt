@@ -172,6 +172,10 @@ fun SpaceEditorScreen(
             PhotoGrid(s.photos, onRemove = vm::removePhoto, onFirst = vm::photoFirst)
             FormCard {
                 if (s.photos.size < SpaceEditorViewModel.MAX_PHOTOS) FormRow("Add photos", color = Form.Accent, onClick = onPickPhotos)
+                if (s.theme == ThemeId.HEARTH && s.photos.isEmpty()) SwitchRow(
+                    "Real photos for the time of day", s.timePhotos,
+                    "Until you add your own: sunrise, a sunny meadow, golden evening, dusk, a moonlit night", vm::setTimePhotos,
+                )
                 FormRow(
                     if (s.photos.isEmpty()) "Up to ${SpaceEditorViewModel.MAX_PHOTOS} photos" else "${s.photos.size} of ${SpaceEditorViewModel.MAX_PHOTOS}",
                     "They drift slowly behind home. Tap one to put it first: it also goes on the lock screen.",

@@ -62,6 +62,7 @@ import io.shah.spaceslauncher.apps.InstalledApp
 import io.shah.spaceslauncher.ui.HomeActions
 import io.shah.spaceslauncher.ui.HomeUiState
 import io.shah.spaceslauncher.ui.backdrop.Scene
+import io.shah.spaceslauncher.ui.backdrop.TimeOfDay
 import io.shah.spaceslauncher.ui.backdrop.rememberPhotoBackdrop
 import io.shah.spaceslauncher.ui.backdrop.rememberSceneDrawer
 import io.shah.spaceslauncher.ui.common.AppIconView
@@ -90,6 +91,9 @@ import java.util.Calendar
  * Home: your people's photos drift slowly behind everything (or a golden-hour sky with lit windows until you add some),
  * a greeting for the time of day, warm frosted cards, and the people apps as big round buttons.
  */
+/** A soft shadow so words stay readable on bright photos (a sunny sky, a white wall). */
+private val lift = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color(0x8C000000), Offset(0f, 2f), 14f))
+
 object HearthTheme : HomeTheme {
     override val tokens = ThemeTokens(
         background = Brush.verticalGradient(listOf(Color(0xFF5B2550), Color(0xFFF58A62))),
@@ -110,7 +114,13 @@ object HearthTheme : HomeTheme {
     override fun Home(state: HomeUiState, actions: HomeActions) {
         val wallpaper = LocalWallpaper.current
         var rootSize by remember { mutableStateOf(IntSize.Zero) }
-        val photos = rememberPhotoBackdrop(state.space.photos, state.liveBackgrounds)
+        // Your photos first; else a photo wallpaper; else a real photo for the time of day; else the drawn scene.
+        val now = rememberNow()
+        val hour = remember(now) { Calendar.getInstance().apply { timeInMillis = now }.let { it.get(Calendar.HOUR_OF_DAY) + it.get(Calendar.MINUTE) / 60f } }
+        val shown = state.space.photos.ifEmpty {
+            if (state.space.timePhotos && wallpaper == null) listOf(TimeOfDay.at(hour).photo) else emptyList()
+        }
+        val photos = rememberPhotoBackdrop(shown, state.liveBackgrounds)
         val scene = rememberSceneDrawer(Scene.HEARTH, state.liveBackgrounds)
         val backdrop: DrawScope.() -> Unit = photos ?: if (wallpaper != null) ({ drawCover(wallpaper, rootSize.toSize()) }) else scene
         Box(Modifier.fillMaxSize().onSizeChanged { rootSize = it }) {
@@ -129,9 +139,9 @@ object HearthTheme : HomeTheme {
             }
             if (state.searchOnTop) SearchBar(state, backdrop, actions, Modifier.padding(top = 14.dp))
             Column(Modifier.padding(top = 30.dp, start = 4.dp).rise(1)) {
-                Text(greeting(hour), color = tokens.ink, fontFamily = FontFamily.Serif, fontSize = 44.sp, lineHeight = 48.sp)
+                Text(greeting(hour), color = tokens.ink, style = lift, fontFamily = FontFamily.Serif, fontSize = 44.sp, lineHeight = 48.sp)
                 Text(
-                    "${timeText(now)} · ${dateText(now, "EEEE d MMMM")}", color = tokens.muted, fontSize = 16.sp,
+                    "${timeText(now)} · ${dateText(now, "EEEE d MMMM")}", color = tokens.muted, style = lift, fontSize = 16.sp,
                     modifier = Modifier.padding(top = 6.dp, start = 2.dp),
                 )
             }
@@ -142,7 +152,7 @@ object HearthTheme : HomeTheme {
             if (state.showChooseApps) {
                 Panel(backdrop, Modifier.fillMaxWidth()) {
                     Text(
-                        "Choose apps for ${state.space.name}", color = tokens.ink, fontSize = 18.sp,
+                        "Choose apps for ${state.space.name}", color = tokens.ink, style = lift, fontSize = 18.sp,
                         modifier = Modifier.fillMaxWidth().clickable(onClick = actions::onChooseApps).padding(18.dp),
                     )
                 }
@@ -154,7 +164,7 @@ object HearthTheme : HomeTheme {
             if (state.searchOnBottom) {
                 SearchBar(state, backdrop, actions, Modifier.padding(top = 14.dp, bottom = 12.dp))
             } else if (!state.searchOnTop) {
-                Text("Swipe up to search", color = tokens.muted, fontSize = 13.sp, modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 12.dp))
+                Text("Swipe up to search", color = tokens.muted, style = lift, fontSize = 13.sp, modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 12.dp))
             } else {
                 Spacer(Modifier.height(20.dp))
             }
@@ -184,8 +194,8 @@ object HearthTheme : HomeTheme {
                     Icon(Icons.Outlined.AddPhotoAlternate, null, tint = tokens.ink, modifier = Modifier.size(26.dp))
                 }
                 Column(Modifier.padding(start = 16.dp)) {
-                    Text("Add photos of your people", color = tokens.ink, fontSize = 18.sp, fontWeight = FontWeight.Medium)
-                    Text("They'll fill this screen, drifting slowly from one to the next.", color = tokens.muted, fontSize = 14.sp, modifier = Modifier.padding(top = 2.dp))
+                    Text("Add photos of your people", color = tokens.ink, style = lift, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+                    Text("They'll fill this screen, drifting slowly from one to the next.", color = tokens.muted, style = lift, fontSize = 14.sp, modifier = Modifier.padding(top = 2.dp))
                 }
             }
         }
@@ -210,7 +220,7 @@ object HearthTheme : HomeTheme {
                                 Badge(app.ref.pkg, tokens)
                             }
                             Text(
-                                app.label, color = tokens.ink, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                app.label, color = tokens.ink, style = lift, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp),
                             )
                         }
@@ -229,7 +239,7 @@ object HearthTheme : HomeTheme {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 SearchGlyph(tokens.muted)
-                Text(state.searchHint, color = tokens.muted, fontSize = 16.sp, modifier = Modifier.padding(start = 12.dp))
+                Text(state.searchHint, color = tokens.muted, style = lift, fontSize = 16.sp, modifier = Modifier.padding(start = 12.dp))
             }
         }
     }

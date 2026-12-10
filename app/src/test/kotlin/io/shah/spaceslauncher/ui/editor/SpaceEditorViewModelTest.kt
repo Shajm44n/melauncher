@@ -274,4 +274,10 @@ class SpaceEditorViewModelTest {
         vm.removeWidget(2)
         assertEquals(listOf(1), store.config.value!!.spaces.first { it.id == "family" }.widgets.map { it.id })
     }
+
+    @Test fun timeOfDayPhotosCanBeSwitchedOff() {
+        val vm = vm("family")
+        vm.setTimePhotos(false)
+        assertEquals(false, store.config.value!!.spaces.first { it.id == "family" }.timePhotos)
+    }
 }

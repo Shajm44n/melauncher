@@ -35,4 +35,17 @@ class WallpaperFilesTest {
         WallpaperFiles.prune(tmp.root, c, 10_000_000L)
         assertTrue(photo.exists())
     }
+
+}
+
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
+class BundledPhotosTest {
+    private val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+
+    @Test fun everyTimeOfDayPhotoLoads() {
+        for (t in io.shah.spaceslauncher.ui.backdrop.TimeOfDay.entries) {
+            val b = WallpaperFiles.load(context, t.photo, thumb = false)
+            assertTrue(t.name, b != null && b.height > b.width)
+        }
+    }
 }

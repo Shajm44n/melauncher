@@ -19,13 +19,16 @@ object Slideshow {
     /** Seconds each photo stays, the last [FADE] of them fading into the next. */
     const val HOLD = 9f
     const val FADE = 1.6f
+    /** Seconds for a lone photo to zoom in and back out again. */
+    const val BREATH = 40f
 }
 
 /** Which photo shows at [t] seconds: [progress] 0..1 through its time, [mix] how far the next has faded in. */
 data class SlideFrame(val current: Int, val next: Int, val progress: Float, val mix: Float)
 
 fun slideAt(t: Float, count: Int): SlideFrame {
-    if (count <= 1) return SlideFrame(0, 0, ((t % Slideshow.HOLD) / Slideshow.HOLD).coerceIn(0f, 1f), 0f)
+    // A lone photo zooms in and back out smoothly, so it never snaps back to the start.
+    if (count <= 1) return SlideFrame(0, 0, 0.5f - 0.5f * kotlin.math.cos(t * 2f * kotlin.math.PI.toFloat() / Slideshow.BREATH), 0f)
     val slot = (t / Slideshow.HOLD).toInt()
     val within = t - slot * Slideshow.HOLD
     val current = slot % count

@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -52,6 +53,12 @@ object FakePhotos : PhotoLoader {
     }
 }
 
+/** Remembers which photos home asked for. */
+class AskedPhotos : PhotoLoader {
+    val asked = mutableListOf<String>()
+    override suspend fun load(name: String, thumb: Boolean): ImageBitmap { asked += name; return FakePhotos.load(name, thumb) }
+}
+
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = S23)
@@ -89,4 +96,47 @@ class HearthThemeTest {
         compose.onNodeWithText("Good morning").assertIsDisplayed()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/hearth_photos.png")
     }
+
+    private fun showWith(loader: PhotoLoader, state: HomeUiState, now: Long = FIXED_NOW) = compose.setContent {
+        CompositionLocalProvider(LocalIconLoader provides Sample.icons, LocalNow provides now, LocalPhotoLoader provides loader) {
+            HomeHost(state, NoActions)
+        }
+    }
+
+    @Test fun withoutYourPhotosHomeShowsARealPhotoForTheTimeOfDay() {
+        val loader = AskedPhotos()
+        showWith(loader, Sample.state("family"))
+        compose.waitForIdle()
+        assertEquals(listOf("asset:hearth/morning.jpg"), loader.asked.distinct())
+    }
+
+    @Test fun yourPhotosComeFirst() {
+        val loader = AskedPhotos()
+        val s = Sample.state("family")
+        showWith(loader, s.copy(space = s.space.copy(photos = listOf("mum.jpg"))))
+        compose.waitForIdle()
+        assertEquals(listOf("mum.jpg"), loader.asked.distinct())
+    }
+
+    @Test fun timeOfDayPhotosCanBeTurnedOff() {
+        val loader = AskedPhotos()
+        val s = Sample.state("family")
+        showWith(loader, s.copy(space = s.space.copy(timePhotos = false)))
+        compose.waitForIdle()
+        assertEquals(emptyList<String>(), loader.asked)
+    }
+
+    /** The real bundled photos, one screenshot per part of the day. */
+    private fun real(name: String, hour: Int) {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val loader = PhotoLoader { n, thumb -> io.shah.spaceslauncher.effects.WallpaperFiles.load(context, n, thumb)?.asImageBitmap() }
+        showWith(loader, Sample.state("family"), FIXED_NOW + (hour - 10) * 3_600_000L - 42 * 60_000L)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/hearth_$name.png")
+    }
+    @Test fun realMorning() = real("morning", 7)
+    @Test fun realAfternoon() = real("afternoon", 14)
+    @Test fun realEvening() = real("evening", 17)
+    @Test fun realDusk() = real("dusk", 19)
+    @Test fun realNight() = real("night", 22)
 }

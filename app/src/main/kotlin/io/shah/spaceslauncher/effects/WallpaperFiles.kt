@@ -11,6 +11,9 @@ import java.util.UUID
 
 /** Copies a picked photo into app storage, upright and scaled down to just cover the screen. */
 object WallpaperFiles {
+    /** Names starting with this are photos bundled in the app's assets. */
+    const val ASSET = "asset:"
+
     fun dir(context: Context) = File(context.filesDir, "wallpapers").apply { mkdirs() }
 
     /** The stored file name, or null if the photo can't be read. Run off the main thread. */
@@ -23,9 +26,13 @@ object WallpaperFiles {
 
     /** A stored photo, screen-sized or (for [thumb]) about 300 px, upright, or null. Run off the main thread. */
     fun load(context: Context, name: String, thumb: Boolean): Bitmap? {
-        val f = File(dir(context), name)
-        if (!f.isFile) return null
-        val source = ImageDecoder.createSource(f)
+        val source = if (name.startsWith(ASSET)) {
+            ImageDecoder.createSource(context.assets, name.removePrefix(ASSET))
+        } else {
+            val f = File(dir(context), name)
+            if (!f.isFile) return null
+            ImageDecoder.createSource(f)
+        }
         if (!thumb) return decodeForScreen(context, source)
         return runCatching {
             ImageDecoder.decodeBitmap(source) { d, info, _ ->

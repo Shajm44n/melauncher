@@ -39,6 +39,7 @@ class WallpaperApplier(
             is WallpaperSpec.Photo -> WallpaperFiles.decodeForScreen(app, ImageDecoder.createSource(File(dir, w.fileName))) ?: return@withContext
             // A Space with photos of its people puts the first one on the lock screen.
             WallpaperSpec.ThemeArt -> firstPhoto(space)?.let { WallpaperFiles.decodeForScreen(app, ImageDecoder.createSource(it)) }
+                ?: timePhoto(space)?.let { WallpaperFiles.load(app, it, thumb = false) }
                 ?: renderArt(space).asAndroidBitmap()
         }
         (write ?: { writeBoth(WallpaperManager.getInstance(app), it) })(bitmap)
@@ -51,11 +52,18 @@ class WallpaperApplier(
 
     private fun sourceKey(space: Space): String = when (val w = space.wallpaper) {
         is WallpaperSpec.Photo -> File(dir, w.fileName).let { "photo:${it.name}:${it.length()}:${it.lastModified()}" }
-        WallpaperSpec.ThemeArt -> firstPhoto(space)?.let { "photo:${it.name}:${it.length()}:${it.lastModified()}" } ?: "art:${space.theme}:${space.id}:" +
+        WallpaperSpec.ThemeArt -> firstPhoto(space)?.let { "photo:${it.name}:${it.length()}:${it.lastModified()}" } ?: timePhoto(space) ?: "art:${space.theme}:${space.id}:" +
             if (space.theme == ThemeId.ART) Calendar.getInstance().get(Calendar.HOUR_OF_DAY) else 0
     }
 
     private fun firstPhoto(space: Space): File? = space.photos.firstOrNull()?.let { File(dir, it) }?.takeIf { it.isFile }
+
+    /** Home's real photo for the time of day, while it has none of its own. */
+    private fun timePhoto(space: Space): String? {
+        if (space.theme != ThemeId.HEARTH || !space.timePhotos || space.photos.isNotEmpty()) return null
+        val c = Calendar.getInstance()
+        return io.shah.spaceslauncher.ui.backdrop.TimeOfDay.at(c.get(Calendar.HOUR_OF_DAY) + c.get(Calendar.MINUTE) / 60f).photo
+    }
 
     private fun renderArt(space: Space): ImageBitmap {
         val m = app.resources.displayMetrics

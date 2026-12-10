@@ -163,7 +163,8 @@ a Space) › **Open apps as**. Pick a style; the line below the chips says what 
 | # | Do this | Expect | Pass? | Notes |
 |---|---|---|---|---|
 | 13.1 | After updating, open the picker. | The Space once called Family is now **Home**, in the warm **Hearth** look. A name or look you had changed stays as you left it. | | |
-| 13.2 | Open Home with no photos. | "Good morning/afternoon/evening/night", the time and date, a dashed **Add photos of your people** frame, a golden-hour sky with lit windows and fireflies. | | |
+| 13.2 | Open Home with no photos, at different times (or change the phone's time). | "Good morning/afternoon/evening/night", the time and date, a dashed **Add photos of your people** frame, and a real photo for the time of day: sunrise (5–11), a sunny meadow (11–16), a riverside house at golden hour (16–18:30), dusk over homes (18:30–20:30), a moonlit balcony (night). It changes on the minute the part of the day changes, zooms in and out very slowly, and goes on the lock screen too. | | |
+| 13.2b | Edit Home › turn off **Real photos for the time of day**. | Home shows the drawn golden-hour sky with lit windows and fireflies instead. | | |
 | 13.3 | Tap **Add photos of your people**, pick several photos. | Android's photo picker (no storage permission asked). The photos fill the screen, each drifting and zooming slowly for about 9 s, then fading into the next. The frame disappears. *(phone)* | | |
 | 13.4 | Edit Home › Photos of your people. | Thumbnails; ✕ removes one; tapping one moves it first and marks it **Lock screen**; up to 12. The lock screen shows the first photo. | | |
 | 13.5 | Edit Home › Widgets › **Add a widget**, pick a clock or weather widget. | Widgets listed by app with a preview and grid size. Android may ask once to allow Spaces to create widgets; some widgets ask their own question. The widget appears on Home. *(phone)* | | |

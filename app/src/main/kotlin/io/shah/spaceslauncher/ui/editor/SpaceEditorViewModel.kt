@@ -67,6 +67,7 @@ class SpaceEditorViewModel(
 
     /** Adds photos after the ones there, up to [MAX_PHOTOS] in all. */
     fun addPhotos(names: List<String>) = edit(reapply = true) { s -> s.copy(photos = (s.photos + names.filter { it !in s.photos }).take(MAX_PHOTOS)) }
+    fun setTimePhotos(on: Boolean) = edit(reapply = true) { it.copy(timePhotos = on) }
     fun removePhoto(name: String) = edit(reapply = true) { s -> s.copy(photos = s.photos - name) }
     /** The first photo also goes on the lock screen. */
     fun photoFirst(name: String) = edit(reapply = true) { s -> if (name in s.photos) s.copy(photos = listOf(name) + (s.photos - name)) else s }
