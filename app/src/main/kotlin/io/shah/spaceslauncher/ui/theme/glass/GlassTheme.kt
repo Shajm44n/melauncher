@@ -59,6 +59,11 @@ import androidx.compose.foundation.Image
 import androidx.compose.ui.layout.onSizeChanged
 import io.shah.spaceslauncher.apps.InstalledApp
 import io.shah.spaceslauncher.ui.HomeActions
+import androidx.compose.foundation.layout.Arrangement
+import io.shah.spaceslauncher.ui.common.SearchGlyph
+import io.shah.spaceslauncher.ui.common.AppIconView
+import io.shah.spaceslauncher.apps.IconStyle
+import io.shah.spaceslauncher.model.RoleGroup
 import io.shah.spaceslauncher.ui.HomeUiState
 import io.shah.spaceslauncher.ui.homePinned
 import io.shah.spaceslauncher.ui.common.Dock
@@ -102,11 +107,18 @@ object GlassTheme : HomeTheme {
     private fun Rest(state: HomeUiState, actions: HomeActions, backdrop: DrawScope.() -> Unit) {
         val now = rememberNow()
         Column(Modifier.fillMaxSize().swipeUp(actions::onOpenDrawer).safeDrawingPadding().padding(horizontal = 20.dp)) {
-            SpaceName(state.space.name, tokens, actions::onOpenPicker, onLongClick = { actions.onEditSpace(state.space.id) }, modifier = Modifier.padding(top = 8.dp, start = 4.dp))
+            GlassPanel(backdrop, Modifier.padding(top = 8.dp), shape = RoundedCornerShape(22.dp)) {
+                SpaceName(state.space.name, tokens, actions::onOpenPicker, onLongClick = { actions.onEditSpace(state.space.id) }, modifier = Modifier.padding(horizontal = 6.dp))
+            }
             if (state.searchOnTop) SearchBar(state.searchHint, backdrop, actions::onOpenDrawer, Modifier.padding(top = 16.dp))
             Spacer(Modifier.height(if (state.searchOnTop) 24.dp else 36.dp))
             Text(timeText(now), color = tokens.ink, fontSize = 68.sp, fontWeight = FontWeight.Light, letterSpacing = (-2).sp, modifier = Modifier.padding(start = 8.dp))
             Text(dateText(now, "EEEE, d MMMM"), color = tokens.muted, fontSize = 16.sp, modifier = Modifier.padding(start = 10.dp, top = 4.dp))
+            if (RoleGroup.WORK_MAIL in state.space.hiddenRoles) {
+                GlassPanel(backdrop, Modifier.padding(start = 4.dp, top = 16.dp), shape = RoundedCornerShape(18.dp)) {
+                    Text("Work mail hidden", color = tokens.ink, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
+                }
+            }
             Spacer(Modifier.weight(1f))
             val pinned = state.homePinned
             if (state.showChooseApps) {
@@ -114,8 +126,13 @@ object GlassTheme : HomeTheme {
                     Row("Choose up to 3 apps for ${state.space.name}") { actions.onChooseApps() }
                 }
             } else if (pinned.isNotEmpty()) {
-                GlassPanel(backdrop, Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(8.dp)) { pinned.forEach { app -> Row(app.label) { actions.onAppTap(app) } } }
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    pinned.chunked(2).forEach { pair ->
+                        androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            pair.forEach { app -> Tile(app, backdrop, Modifier.weight(1f)) { actions.onAppTap(app) } }
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
                 }
             }
             Spacer(Modifier.height(20.dp))
@@ -136,10 +153,27 @@ object GlassTheme : HomeTheme {
     @Composable
     private fun SearchBar(hint: String, backdrop: DrawScope.() -> Unit, onClick: () -> Unit, modifier: Modifier = Modifier) {
         GlassPanel(backdrop, modifier.fillMaxWidth()) {
-            Box(
+            androidx.compose.foundation.layout.Row(
                 Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 20.dp),
-                contentAlignment = Alignment.CenterStart,
-            ) { Text(hint, color = tokens.muted, fontSize = 16.sp) }
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SearchGlyph(tokens.muted)
+                Text(hint, color = tokens.muted, fontSize = 16.sp, modifier = Modifier.padding(start = 12.dp))
+            }
+        }
+    }
+
+    /** A pinned app as a frosted tile: glyph above, name below. */
+    @Composable
+    private fun Tile(app: InstalledApp, backdrop: DrawScope.() -> Unit, modifier: Modifier, onClick: () -> Unit) {
+        GlassPanel(backdrop, modifier.height(92.dp)) {
+            Column(
+                Modifier.fillMaxSize().clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(16.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
+                AppIconView(app, IconStyle.MONO_LINE, tokens.ink, 24.dp)
+                Text(app.label, color = tokens.ink, fontSize = 17.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            }
         }
     }
 
@@ -186,7 +220,7 @@ object GlassTheme : HomeTheme {
 
     /** A translucent panel that blurs the backdrop behind it. */
     @Composable
-    fun GlassPanel(backdrop: DrawScope.() -> Unit, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    fun GlassPanel(backdrop: DrawScope.() -> Unit, modifier: Modifier = Modifier, shape: androidx.compose.ui.graphics.Shape = this.shape, content: @Composable BoxScope.() -> Unit) {
         var origin by remember { mutableStateOf(Offset.Zero) }
         Box(modifier.onGloballyPositioned { origin = it.positionInRoot() }.clip(shape)) {
             Canvas(Modifier.matchParentSize().blur(24.dp)) { translate(-origin.x, -origin.y) { backdrop() } }

@@ -78,6 +78,13 @@ class TextThemesScreenshotTest {
         compose.onNodeWithText("back to Work").assertIsDisplayed()
     }
 
+    @Test fun glassShowsHiddenMailChip() = check("glass_family", Sample.state("family"), "Work mail hidden")
+
+    @Test fun glassTilesShowPinned() {
+        check("glass_tiles", Sample.state("family"), "Photos")
+        compose.onNodeWithText("Video call").assertIsDisplayed()
+    }
+
     @Test fun themesAreRegistered() {
         assertEquals(GlassTheme, themeFor(ThemeId.GLASS))
         assertEquals(BlackTheme, themeFor(ThemeId.BLACK))

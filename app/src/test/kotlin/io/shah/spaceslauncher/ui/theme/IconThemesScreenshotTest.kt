@@ -53,6 +53,8 @@ class IconThemesScreenshotTest {
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/mono_pressed.png")
     }
 
+    @Test fun monoShowsPauseChip() = check("mono_work", Sample.state("work"), "Social apps pause 3 s")
+
     @Test fun artHome() = check("art_home", Sample.state("routine"), "ALARM")
 
     @Test fun artSheet() = check("art_sheet", Sample.state("routine").copy(drawerOpen = true), "Calculator")

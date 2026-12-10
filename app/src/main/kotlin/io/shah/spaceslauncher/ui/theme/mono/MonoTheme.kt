@@ -49,6 +49,8 @@ import androidx.compose.ui.unit.sp
 import io.shah.spaceslauncher.apps.IconStyle
 import io.shah.spaceslauncher.apps.InstalledApp
 import io.shah.spaceslauncher.ui.HomeActions
+import io.shah.spaceslauncher.ui.common.SearchGlyph
+import io.shah.spaceslauncher.model.RoleGroup
 import io.shah.spaceslauncher.ui.HomeUiState
 import io.shah.spaceslauncher.ui.common.AppIconView
 import io.shah.spaceslauncher.ui.common.Dock
@@ -64,10 +66,10 @@ import io.shah.spaceslauncher.ui.theme.ThemeTokens
 /** Warm paper, one-line icons on rounded tiles; a pressed tile turns green. */
 object MonoTheme : HomeTheme {
     private val tileShape = RoundedCornerShape(18.dp)
-    private val tileColor = Color(0xFFF5F3EF)
+    private val tileColor = Color(0xFFF7F6F3)
 
     override val tokens = ThemeTokens(
-        background = Brush.verticalGradient(listOf(Color(0xFFE9E7E2), Color(0xFFD8D5CE))),
+        background = Brush.verticalGradient(listOf(Color(0xFFECEAE5), Color(0xFFE2DFD9))),
         ink = Color(0xFF1F1F1D), muted = Color(0xFF6B6862), accent = Color(0xFF2F7D5B),
         panel = Color(0xFFF5F3EF), panelBorder = Color(0xFFC9C5BC),
         displayFont = FontFamily.SansSerif, bodyFont = FontFamily.SansSerif, iconStyle = IconStyle.MONO_LINE, dark = false,
@@ -89,9 +91,17 @@ object MonoTheme : HomeTheme {
         ) {
             SpaceName(state.space.name, tokens, actions::onOpenPicker, onLongClick = { actions.onEditSpace(state.space.id) }, modifier = Modifier.align(Alignment.Start).padding(top = 8.dp))
             if (state.searchOnTop) SearchPill(state.searchHint, actions::onOpenDrawer)
-            Spacer(Modifier.height(if (state.searchOnTop) 24.dp else 48.dp))
-            Text(timeText(now), color = tokens.ink, fontSize = 58.sp, fontWeight = FontWeight.Light, letterSpacing = (-1).sp)
-            Text(dateText(now, "EEEE, d MMMM"), color = tokens.muted, fontSize = 15.sp)
+            Spacer(Modifier.height(if (state.searchOnTop) 20.dp else 40.dp))
+            Column(Modifier.fillMaxWidth().padding(start = 4.dp)) {
+                Text(timeText(now), color = tokens.ink, fontSize = 68.sp, fontWeight = FontWeight.Light, letterSpacing = (-2).sp)
+                Text(dateText(now, "EEEE, d MMMM"), color = tokens.muted, fontSize = 15.sp)
+                if (RoleGroup.SOCIAL in state.space.pauseRoles) {
+                    Text(
+                        "Social apps pause ${state.space.pauseSeconds} s", color = tokens.ink, fontSize = 13.sp,
+                        modifier = Modifier.padding(top = 16.dp).clip(RoundedCornerShape(16.dp)).background(tileColor).padding(horizontal = 14.dp, vertical = 8.dp),
+                    )
+                }
+            }
             Spacer(Modifier.weight(1f))
             if (state.showChooseApps) {
                 Text(
@@ -117,7 +127,12 @@ object MonoTheme : HomeTheme {
             Modifier.padding(top = 14.dp, bottom = 12.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(tileColor)
                 .clickable(onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 20.dp),
             contentAlignment = Alignment.CenterStart,
-        ) { Text(hint, color = tokens.muted, fontSize = 15.sp) }
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SearchGlyph(tokens.muted)
+                Text(hint, color = tokens.muted, fontSize = 15.sp, modifier = Modifier.padding(start = 12.dp))
+            }
+        }
     }
 
     @Composable
@@ -129,7 +144,7 @@ object MonoTheme : HomeTheme {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(
-                Modifier.size(58.dp).clip(tileShape).background(if (pressed) tokens.accent else tileColor),
+                Modifier.size(60.dp).clip(tileShape).background(if (pressed) tokens.accent else tileColor),
                 contentAlignment = Alignment.Center,
             ) {
                 AppIconView(app, IconStyle.MONO_LINE, if (pressed) Color.White else if (paused) tokens.muted else tokens.ink, 28.dp)

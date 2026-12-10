@@ -1,5 +1,6 @@
 package io.shah.spaceslauncher.ui.common
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -35,4 +36,17 @@ fun WebSearchRow(state: HomeUiState, actions: HomeActions, tokens: ThemeTokens, 
         modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { actions.onWebSearch(q) }
             .heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 14.dp),
     )
+}
+
+/** A small magnifying glass, drawn in the theme's own colour. */
+@androidx.compose.runtime.Composable
+fun SearchGlyph(color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.Canvas(modifier.size(18.dp)) {
+        val w = 1.7.dp.toPx()
+        val r = size.minDimension * 0.33f
+        val c = androidx.compose.ui.geometry.Offset(r + w, r + w)
+        drawCircle(color, r, c, style = androidx.compose.ui.graphics.drawscope.Stroke(w))
+        val d = r * 0.72f
+        drawLine(color, androidx.compose.ui.geometry.Offset(c.x + d, c.y + d), androidx.compose.ui.geometry.Offset(size.width - w / 2, size.height - w / 2), w, androidx.compose.ui.graphics.StrokeCap.Round)
+    }
 }

@@ -110,7 +110,12 @@ object ArtTheme : HomeTheme {
             modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(tokens.panel).clickable(onClick = onClick)
                 .heightIn(min = 52.dp).padding(horizontal = 22.dp),
             contentAlignment = Alignment.CenterStart,
-        ) { Text(hint, color = tokens.muted, fontSize = 17.sp, fontFamily = tokens.displayFont) }
+        ) {
+            androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                io.shah.spaceslauncher.ui.common.SearchGlyph(tokens.muted)
+                Text(hint, color = tokens.muted, fontSize = 17.sp, fontFamily = tokens.displayFont, modifier = Modifier.padding(start = 12.dp))
+            }
+        }
     }
 
     @Composable
