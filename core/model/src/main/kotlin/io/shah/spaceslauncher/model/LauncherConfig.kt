@@ -123,6 +123,13 @@ data class LauncherConfig(
     val dismissedTips: Set<String> = emptySet(),
     /** Notifications on home (feed and badges); needs notification access. */
     val notesOnHome: Boolean = false,
+    /** Automatic switching rules, highest priority first. */
+    val rules: List<Rule> = emptyList(),
+    val ruleState: RuleState = RuleState(),
+    /** Minutes of warning before a scheduled switch; 0 = none. */
+    val headsUpMinutes: Int = 5,
+    val skips: List<RuleSkip> = emptyList(),
+    val lastAuto: AutoSwitch? = null,
 ) {
     companion object { const val SCHEMA = 1 }
 }

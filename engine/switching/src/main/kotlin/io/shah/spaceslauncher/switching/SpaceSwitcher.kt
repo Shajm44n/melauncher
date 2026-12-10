@@ -33,6 +33,6 @@ object SpaceSwitcher {
         val remaining = c.spaces.filterNot { it.id == id }
         val home = c.homeSpaceId.takeIf { h -> remaining.any { it.id == h } } ?: remaining.first().id
         val current = c.currentId.takeIf { cur -> remaining.any { it.id == cur } } ?: home
-        return c.copy(spaces = remaining, homeSpaceId = home, currentId = current)
+        return c.copy(spaces = remaining, homeSpaceId = home, currentId = current, rules = c.rules.filterNot { it.spaceId == id })
     }
 }

@@ -62,4 +62,10 @@ class SpaceSwitcherTest {
     @Test fun nextFromStaleCurrentStartsAfterFallback() {
         assertEquals("b", SpaceSwitcher.next(cfg("a", "b", current = "gone", home = "a")).currentId)
     }
+
+    @Test fun deleteSpaceDropsRules() {
+        val r = io.shah.spaceslauncher.model.Rule("r1", "b", io.shah.spaceslauncher.model.Trigger.Wifi("Home"))
+        val c = cfg("a", "b").copy(rules = listOf(r))
+        assertEquals(emptyList<io.shah.spaceslauncher.model.Rule>(), SpaceSwitcher.delete(c, "b").rules)
+    }
 }

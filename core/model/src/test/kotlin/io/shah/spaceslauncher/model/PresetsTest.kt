@@ -129,4 +129,12 @@ class PresetsTest {
         assertEquals(ThemeId.ART, o.getValue("workout").theme)
         assertEquals(setOf(RoleGroup.SOCIAL), o.getValue("workout").pauseRoles)
     }
+
+    @Test fun suggestedRulesShipOff() {
+        val c = Presets.initialConfig(setOf("work", "family", "sleep"))
+        assertEquals(listOf("sleep", "work", "family"), c.rules.map { it.spaceId })
+        assertTrue(c.rules.none { it.enabled })
+        assertEquals(Trigger.Schedule(setOf(1, 2, 3, 4, 5), 9 * 60, 17 * 60 + 30), c.rules.first { it.spaceId == "work" }.trigger)
+        assertEquals(Trigger.Schedule((1..7).toSet(), 22 * 60, 6 * 60), c.rules.first { it.spaceId == "sleep" }.trigger)
+    }
 }

@@ -79,6 +79,14 @@ object Presets {
         ),
     )
 
+    /** Suggested rules for the built-in Spaces, highest priority first. All ship off: one switch turns each on. */
+    fun suggestedRules(): List<Rule> = listOf(
+        Rule("sleep-nightly", "sleep", Trigger.Schedule((1..7).toSet(), 22 * 60, 6 * 60)),
+        Rule("work-weekdays", "work", Trigger.Schedule(setOf(1, 2, 3, 4, 5), 9 * 60, 17 * 60 + 30)),
+        Rule("family-evenings", "family", Trigger.Schedule(setOf(1, 2, 3, 4, 5), 18 * 60, 22 * 60)),
+        Rule("routine-mornings", "routine", Trigger.Schedule((1..7).toSet(), 6 * 60, 8 * 60)),
+    )
+
     fun defaultDock(userChoice: Slot? = null): List<Slot> =
         roles(Role.PHONE, Role.MESSAGES, Role.CAMERA) + listOfNotNull(userChoice)
 
@@ -99,6 +107,7 @@ object Presets {
             homeSpaceId = home.id,
             dock = defaultDock(),
             firstRunDone = true,
+            rules = suggestedRules().filter { r -> spaces.any { it.id == r.spaceId } },
         )
     }
 }
