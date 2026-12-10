@@ -86,7 +86,9 @@ Pinned apps are filled automatically by role (mail, calendar, messaging and so o
 **Basic settings (one screen):** name, theme, wallpaper, pinned apps, "quiet notifications" on/off.
 **More options (collapsed):** icon pack and per-app icons, hidden apps, pause apps, which people get through, preferred app per role (browser, mail, music, maps, camera), triggers.
 
-- **Fixed dock:** 4 slots, the same in every Space (default: Phone, Messages, Camera and one user choice). This is the muscle-memory anchor. The user can turn it off.
+- **Dock:** 4 slots, the same in every Space by default (Phone, Messages, Camera and one user choice). This is the muscle-memory anchor. The user can turn it off.
+  - **Per-Space dock override** (under More options). Quiet Spaces ship with their own dock, because pulling less wins: **Sleep** has Phone, Alarm and Audiobook; **Focus** has Phone and the Focus timer; **Drive** has Phone, Maps and Music.
+  - **Phone is always the first slot** in every dock, default or override, so it never moves.
 - **Hidden apps:** not in the Space's app list or suggestions. Typing the full name in search still finds them, which makes opening one a deliberate act.
 - **Pause apps:** opening one from home shows a short breathing pause (default 5 s in Focus and Sleep, 3 s elsewhere), then it opens. Nothing is ever blocked.
 
@@ -183,7 +185,7 @@ Modules:
 - When a rule ends: **back to the previous Space**, else the home Space (Daily routine).
 - **Hidden apps can still be found** by typing the full name in search.
 - The pause is never a block. **5 s** in Focus and Sleep, **3 s** elsewhere.
-- **Dock of 4**, the same in every Space, on by default.
+- **Dock of 4**, the same in every Space by default. Sleep, Focus and Drive override it with a calmer dock, and Phone always stays in slot 1.
 - The Wi-Fi trigger is optional and advanced, so the core needs no location permission.
 - The quiet-notification rule lets people through, not apps, because of the Android limit.
 - **Notification rules move into stage 1; automatic switching moves to stage 3.**
