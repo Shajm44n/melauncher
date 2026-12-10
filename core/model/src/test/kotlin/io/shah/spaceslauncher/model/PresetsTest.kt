@@ -115,4 +115,18 @@ class PresetsTest {
         val withExtra = json.replaceFirst("{", "{\"futureField\":1,")
         assertEquals(c, ConfigJson.format.decodeFromString(LauncherConfig.serializer(), withExtra))
     }
+
+    @Test fun optionalSpacesFollowTable() {
+        val o = Presets.optional().associateBy { it.id }
+        assertEquals(listOf("detox", "drive", "travel", "workout"), Presets.optional().map { it.id })
+        assertEquals(ThemeId.BLACK, o.getValue("detox").theme)
+        assertEquals(true, o.getValue("detox").hiddenAllExceptPinned)
+        assertEquals(listOf(Slot.ForRole(Role.MAPS)), o.getValue("detox").pinned)
+        assertEquals(listOf(Slot.ForRole(Role.PHONE), Slot.ForRole(Role.MAPS), Slot.ForRole(Role.MUSIC)), o.getValue("drive").dockOverride)
+        assertEquals(true, o.getValue("drive").hiddenAllExceptPinned)
+        assertEquals(ThemeId.GLASS, o.getValue("travel").theme)
+        assertEquals(listOf(Role.MAPS, Role.WALLET, Role.TRANSLATE), o.getValue("travel").pinned.map { (it as Slot.ForRole).role })
+        assertEquals(ThemeId.ART, o.getValue("workout").theme)
+        assertEquals(setOf(RoleGroup.SOCIAL), o.getValue("workout").pauseRoles)
+    }
 }

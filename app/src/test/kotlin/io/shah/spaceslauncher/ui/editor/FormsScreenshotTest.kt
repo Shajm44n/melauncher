@@ -93,6 +93,18 @@ class FormsScreenshotTest {
         assertEquals(true, askedUsage)
     }
 
+    @Test fun settingsGalleryOffersOptionalSpaces() {
+        val vm = SettingsViewModel(store, tmp.root)
+        compose.setContent { FormTheme { SettingsScreen(vm, apps, { null }, quietAccess = true, onAllowQuiet = {}, onEditSpace = {}, onExport = {}, onImport = {}, onClose = {}) } }
+        compose.onNodeWithText("Add a Space").performClick()
+        compose.onNodeWithText("Drive").assertIsDisplayed()
+        compose.onNodeWithText("Blank Space").assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings_gallery.png")
+        compose.onNodeWithText("Detox").performClick()
+        compose.waitForIdle()
+        assertEquals("detox", store.config.value!!.spaces.last().id)
+    }
+
     @Test fun settingsAboutNamesDeveloper() {
         val vm = SettingsViewModel(store, tmp.root)
         compose.setContent { FormTheme { SettingsScreen(vm, apps, { null }, quietAccess = false, onAllowQuiet = {}, onEditSpace = {}, onExport = {}, onImport = {}, onClose = {}) } }

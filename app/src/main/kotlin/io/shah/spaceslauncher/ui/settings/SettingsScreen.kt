@@ -1,5 +1,7 @@
 package io.shah.spaceslauncher.ui.settings
 
+import androidx.compose.foundation.layout.Column
+import io.shah.spaceslauncher.model.Presets
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
@@ -44,6 +46,7 @@ fun SettingsScreen(
     var pickSlot4 by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<String?>(null) }
     var confirmImport by remember { mutableStateOf(false) }
+    var gallery by remember { mutableStateOf(false) }
     fun slotLabel(slot: Slot) = resolve(slot)?.label ?: (slot as? Slot.ForRole)?.role?.label ?: "Not installed"
 
     val tips = vm.suggestions?.state?.collectAsStateWithLifecycle()?.value
@@ -75,7 +78,7 @@ fun SettingsScreen(
                         TextButton(onClick = { deleting = space.id }) { Text("Delete", color = Form.Muted) }
                     }
                 }
-                FormRow("Add a Space", color = Form.Accent, onClick = { onEditSpace(vm.addSpace(null)) })
+                FormRow("Add a Space", color = Form.Accent, onClick = { gallery = true })
                 FormRow("Copy ${c.spaces.firstOrNull { it.id == c.currentId }?.name ?: "this Space"}", color = Form.Accent, onClick = { onEditSpace(vm.addSpace(c.currentId)) })
             }
             message?.let { Text(it, color = Form.Accent, modifier = Modifier.padding(16.dp)) }
@@ -124,6 +127,22 @@ fun SettingsScreen(
         }
     }
 
+    if (gallery) {
+        AlertDialog(
+            onDismissRequest = { gallery = false },
+            title = { Text("Add a Space") },
+            text = {
+                Column {
+                    Presets.optional().forEach { s ->
+                        val added = c.spaces.any { it.id == s.id }
+                        FormRow(s.name, if (added) "Added" else GALLERY_NOTES[s.id], onClick = if (added) null else ({ gallery = false; vm.addFromGallery(s.id)?.let(onEditSpace) }))
+                    }
+                    FormRow("Blank Space", "Start from nothing", onClick = { gallery = false; onEditSpace(vm.addSpace(null)) })
+                }
+            },
+            confirmButton = { TextButton(onClick = { gallery = false }) { Text("Close") } },
+        )
+    }
     if (pickSlot4) AppPickerDialog("Dock slot 4", apps, onDismiss = { pickSlot4 = false }) { app -> pickSlot4 = false; vm.setDockSlot4(Slot.Fixed(app.ref)) }
     deleting?.let { id ->
         val name = c.spaces.firstOrNull { it.id == id }?.name ?: return@let
@@ -148,3 +167,11 @@ fun SettingsScreen(
 
 /** Shown in Settings › About. */
 const val DEVELOPER = "Shajmaan Sharafudheen"
+
+/** One line on what each gallery Space is for. */
+private val GALLERY_NOTES = mapOf(
+    "detox" to "Phone, messages, camera and maps. Everything else hidden",
+    "drive" to "Maps, music and calls in big type",
+    "travel" to "Maps, tickets and translate",
+    "workout" to "Timer, music and fitness. Social apps pause",
+)

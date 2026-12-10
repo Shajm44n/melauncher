@@ -53,6 +53,14 @@ class SettingsViewModelTest {
         assertEquals(c.spaces, start.spaces)
     }
 
+    @Test fun galleryAddsOnce() {
+        val vm = vm()
+        assertEquals("drive", vm.addFromGallery("drive"))
+        assertEquals(null, vm.addFromGallery("drive"))
+        assertEquals(1, c.spaces.count { it.id == "drive" })
+        assertEquals("Drive", c.spaces.last().name)
+    }
+
     @Test fun slotFourAndToggles() {
         val vm = vm()
         vm.setDockSlot4(Slot.ForRole(Role.MAPS))

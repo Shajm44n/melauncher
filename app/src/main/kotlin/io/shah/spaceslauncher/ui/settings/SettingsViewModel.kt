@@ -7,6 +7,7 @@ import io.shah.spaceslauncher.data.ConfigRepository
 import io.shah.spaceslauncher.learn.Suggestions
 import io.shah.spaceslauncher.model.AppRef
 import io.shah.spaceslauncher.model.LauncherConfig
+import io.shah.spaceslauncher.model.Presets
 import io.shah.spaceslauncher.model.Suggestion
 import io.shah.spaceslauncher.model.UsageLearner
 import io.shah.spaceslauncher.model.Slot
@@ -71,6 +72,14 @@ class SettingsViewModel(
     fun setDockEnabled(on: Boolean) = change { it.copy(dockEnabled = on) }
     fun setThreeFingerSwipe(on: Boolean) = change { it.copy(threeFingerSwipe = on) }
     fun setHomeSpace(id: String) = change { c -> if (c.spaces.any { it.id == id }) c.copy(homeSpaceId = id) else c }
+
+    /** Adds a Space from the gallery; null if it's already there. Returns its id. */
+    fun addFromGallery(id: String): String? {
+        val preset = Presets.optional().firstOrNull { it.id == id } ?: return null
+        if (config.value?.spaces?.any { it.id == id } == true) return null
+        change { c -> if (c.spaces.any { it.id == id }) c else c.copy(spaces = c.spaces + preset) }
+        return id
+    }
 
     /** Adds a blank Space, or a copy of [duplicateOf]. Returns the new id. */
     fun addSpace(duplicateOf: String?): String {

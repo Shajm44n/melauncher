@@ -25,6 +25,8 @@ import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Mail
 import androidx.compose.material.icons.outlined.Map
+import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Photo
 import androidx.compose.material.icons.outlined.PhotoCamera
@@ -65,6 +67,8 @@ fun roleGlyph(role: Role): ImageVector = when (role) {
     Role.AUDIOBOOK -> Icons.Outlined.Headphones
     Role.BROWSER -> Icons.Outlined.Language
     Role.MAPS -> Icons.Outlined.Map
+    Role.WALLET -> Icons.Outlined.AccountBalanceWallet
+    Role.TRANSLATE -> Icons.Outlined.Translate
 }
 
 /**

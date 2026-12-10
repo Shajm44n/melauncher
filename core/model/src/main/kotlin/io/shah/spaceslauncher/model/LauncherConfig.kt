@@ -11,7 +11,7 @@ enum class ThemeId { GLASS, BLACK, MONO, ART, NIGHT }
 @Serializable
 enum class Role {
     PHONE, MESSAGES, CAMERA, MAIL, CALENDAR, CHAT, DOCS, PHOTOS, VIDEO_CALL,
-    ALARM, TIMER, FITNESS, MUSIC, NEWS, AUDIOBOOK, BROWSER, MAPS,
+    ALARM, TIMER, FITNESS, MUSIC, NEWS, AUDIOBOOK, BROWSER, MAPS, WALLET, TRANSLATE,
 }
 
 /** A family of apps (resolved to installed packages by the app module). */

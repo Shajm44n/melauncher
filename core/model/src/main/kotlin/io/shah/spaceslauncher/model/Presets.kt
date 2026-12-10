@@ -45,6 +45,34 @@ object Presets {
         ),
     )
 
+    /** Spaces offered in the gallery under "Add a Space" (main spec §5.2). */
+    fun optional(): List<Space> = listOf(
+        Space(
+            id = "detox", name = "Detox", theme = ThemeId.BLACK,
+            pinned = roles(Role.MAPS),
+            hiddenAllExceptPinned = true,
+            search = SearchStyle(SearchBar.HIDDEN, "Only the basics", web = false),
+        ),
+        Space(
+            id = "drive", name = "Drive", theme = ThemeId.BLACK,
+            pinned = roles(Role.MAPS, Role.MUSIC),
+            dockOverride = roles(Role.PHONE, Role.MAPS, Role.MUSIC),
+            hiddenAllExceptPinned = true,
+            search = SearchStyle(SearchBar.HIDDEN, "search", web = false),
+        ),
+        Space(
+            id = "travel", name = "Travel", theme = ThemeId.GLASS,
+            pinned = roles(Role.MAPS, Role.WALLET, Role.TRANSLATE),
+            search = SearchStyle(SearchBar.TOP, "Where to?", web = true),
+        ),
+        Space(
+            id = "workout", name = "Workout", theme = ThemeId.ART,
+            pinned = roles(Role.TIMER, Role.MUSIC, Role.FITNESS),
+            pauseRoles = setOf(RoleGroup.SOCIAL),
+            search = SearchStyle(SearchBar.HIDDEN, "search", web = false),
+        ),
+    )
+
     fun defaultDock(userChoice: Slot? = null): List<Slot> =
         roles(Role.PHONE, Role.MESSAGES, Role.CAMERA) + listOfNotNull(userChoice)
 

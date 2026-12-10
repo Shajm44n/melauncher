@@ -81,6 +81,8 @@ class RoleResolver(context: Context, private val catalog: AppCatalog) : RoleLook
         Role.VIDEO_CALL -> listOf("com.google.android.apps.tachyon", "com.whatsapp", "us.zoom.videomeetings", "com.microsoft.teams")
         Role.FITNESS -> listOf("com.sec.android.app.shealth", "com.google.android.apps.fitness", "com.strava")
         Role.NEWS -> listOf("com.google.android.apps.magazines", "flipboard.app", "com.microsoft.amp.apps.bingnews")
+        Role.WALLET -> listOf("com.google.android.apps.walletnfcrel", "com.samsung.android.spay", "com.samsung.android.samsungpay.gear")
+        Role.TRANSLATE -> listOf("com.google.android.apps.translate", "com.microsoft.translator", "com.deepl.mobiletranslator")
         Role.AUDIOBOOK -> listOf("com.audible.application", "com.google.android.apps.podcasts", "com.spotify.music", "com.storytel")
         Role.MUSIC -> listOf("com.spotify.music", "com.google.android.apps.youtube.music")
         Role.TIMER, Role.ALARM -> listOf("com.sec.android.app.clockpackage", "com.google.android.deskclock")
