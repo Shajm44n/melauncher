@@ -81,7 +81,30 @@ data class Space(
     val sound: SoundRule = SoundRule(),
     /** A third-party icon pack's package for this Space; null keeps the theme's icons. */
     val iconPack: String? = null,
+    /** How this Space opens its app list; null = its default ([access]). */
+    val appAccess: AppAccess? = null,
 )
+
+/** Ways of opening a Space's app list. */
+@Serializable
+enum class AppAccess { LIST, DRAWER, SPIRAL, SEARCH, WHEEL, TILES }
+
+/** The Space's way of opening apps: its own choice, else the default for its kind, else for its look. */
+val Space.access: AppAccess
+    get() = appAccess ?: when (id) {
+        "work" -> AppAccess.LIST
+        "family", "travel" -> AppAccess.DRAWER
+        "routine" -> AppAccess.SPIRAL
+        "focus", "detox" -> AppAccess.SEARCH
+        "sleep", "workout" -> AppAccess.WHEEL
+        "drive" -> AppAccess.TILES
+        else -> when (theme) {
+            ThemeId.GLASS -> AppAccess.DRAWER
+            ThemeId.ART -> AppAccess.SPIRAL
+            ThemeId.NIGHT -> AppAccess.WHEEL
+            ThemeId.BLACK, ThemeId.MONO -> AppAccess.LIST
+        }
+    }
 
 /** Where a Space shows its search bar on the home screen. HIDDEN: no bar, swipe up still searches. */
 @Serializable

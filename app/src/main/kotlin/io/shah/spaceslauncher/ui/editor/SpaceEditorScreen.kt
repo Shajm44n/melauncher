@@ -39,6 +39,9 @@ import io.shah.spaceslauncher.model.Role
 import io.shah.spaceslauncher.model.Slot
 import io.shah.spaceslauncher.model.ThemeId
 import io.shah.spaceslauncher.model.WallpaperSpec
+import io.shah.spaceslauncher.model.access
+import io.shah.spaceslauncher.ui.access.about
+import io.shah.spaceslauncher.ui.access.label
 import io.shah.spaceslauncher.ui.common.AppPickerDialog
 import io.shah.spaceslauncher.ui.common.ChipRow
 import io.shah.spaceslauncher.ui.common.Form
@@ -117,6 +120,11 @@ fun SpaceEditorScreen(
         item {
             SectionTitle("Look")
             ChipRow(ThemeId.entries, s.theme, { it.displayName }, vm::setTheme)
+        }
+        item {
+            SectionTitle("Open apps as")
+            ChipRow(io.shah.spaceslauncher.model.AppAccess.entries, s.access, { it.label }, vm::setAppAccess)
+            Text(s.access.about, color = Form.Muted, modifier = Modifier.padding(top = 6.dp, start = 4.dp))
         }
         item {
             SectionTitle("Search")

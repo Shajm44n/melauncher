@@ -88,6 +88,7 @@ class SpaceEditorViewModel(
 
     fun setFeed(on: Boolean) = edit { it.copy(feed = on) }
     fun setIconPack(pkg: String?) = edit { it.copy(iconPack = pkg) }
+    fun setAppAccess(a: io.shah.spaceslauncher.model.AppAccess) = edit { it.copy(appAccess = a) }
 
     /** This Space's switching rules, in priority order. */
     val rules: StateFlow<List<io.shah.spaceslauncher.model.Rule>> = store.config.map { c -> c?.rules.orEmpty().filter { it.spaceId == spaceId } }

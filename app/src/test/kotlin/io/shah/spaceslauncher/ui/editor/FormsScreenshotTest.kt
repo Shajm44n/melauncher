@@ -39,6 +39,7 @@ class FormsScreenshotTest {
     @Test fun editorFocusWithoutDndAccess() {
         val vm = SpaceEditorViewModel(store, "focus")
         compose.setContent { FormTheme { SpaceEditorScreen(vm, apps, { null }, quietAccess = false, onAllowQuiet = {}, onPickPhoto = {}, onClose = {}) } }
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Needs Do Not Disturb access."))
         compose.onNodeWithText("Needs Do Not Disturb access.").assertExists()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/editor_focus.png")
         compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("More options"))

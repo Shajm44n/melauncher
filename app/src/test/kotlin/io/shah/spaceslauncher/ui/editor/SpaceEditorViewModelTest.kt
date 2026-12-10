@@ -80,6 +80,11 @@ class SpaceEditorViewModelTest {
         assertEquals(listOf("work-weekdays"), vm().rules.value.map { it.id })
     }
 
+    @Test fun setAppAccess() {
+        vm().setAppAccess(io.shah.spaceslauncher.model.AppAccess.WHEEL)
+        assertEquals(io.shah.spaceslauncher.model.AppAccess.WHEEL, store.config.value!!.spaces.first { it.id == "work" }.appAccess)
+    }
+
     @Test fun iconPackPerSpace() {
         val vm = vm()
         vm.setIconPack("com.pack")

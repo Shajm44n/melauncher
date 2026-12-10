@@ -137,4 +137,25 @@ class PresetsTest {
         assertEquals(Trigger.Schedule(setOf(1, 2, 3, 4, 5), 9 * 60, 17 * 60 + 30), c.rules.first { it.spaceId == "work" }.trigger)
         assertEquals(Trigger.Schedule((1..7).toSet(), 22 * 60, 6 * 60), c.rules.first { it.spaceId == "sleep" }.trigger)
     }
+
+    @Test fun accessDefaults() {
+        val all = (Presets.builtIn() + Presets.optional()).associate { it.id to it.access }
+        assertEquals(
+            mapOf(
+                "work" to AppAccess.LIST, "family" to AppAccess.DRAWER, "routine" to AppAccess.SPIRAL,
+                "focus" to AppAccess.SEARCH, "sleep" to AppAccess.WHEEL, "detox" to AppAccess.SEARCH,
+                "drive" to AppAccess.TILES, "travel" to AppAccess.DRAWER, "workout" to AppAccess.WHEEL,
+            ),
+            all,
+        )
+        assertEquals(AppAccess.SPIRAL, Space("custom-1", "Mine", ThemeId.ART).access)
+        assertEquals(AppAccess.TILES, Space("work", "Work", ThemeId.MONO, appAccess = AppAccess.TILES).access)
+    }
+
+    @Test fun missingFieldGetsDefault() {
+        val json = ConfigJson.format.encodeToString(LauncherConfig.serializer(), Presets.initialConfig(setOf("sleep")))
+            .replace(Regex(""",?"appAccess":null"""), "")
+        val back = ConfigJson.format.decodeFromString(LauncherConfig.serializer(), json)
+        assertEquals(AppAccess.WHEEL, back.spaces.single().access)
+    }
 }
