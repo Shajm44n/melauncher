@@ -28,6 +28,7 @@ data class HomeUiState(
     val showChooseApps: Boolean = false,
     val pauseApps: Set<io.shah.spaceslauncher.model.AppRef> = emptySet(),
     val threeFingerSwipe: Boolean = true,
+    val doubleTapLock: Boolean = false,
     /** When the next system alarm rings (epoch ms), if one is set. */
     val nextAlarmMs: Long? = null,
     /** The running Focus session, in a Space with a focus timer. */
@@ -70,6 +71,8 @@ interface HomeActions {
     /** Go back to where an automatic switch came from. */
     fun onUndoSwitch() {}
     fun onDismissBanner() {}
+    /** A double-tap on empty home: lock the phone when that's turned on. */
+    fun onDoubleTapHome() {}
 }
 
 /** Pinned apps to show on home: an app already in the dock is not repeated. */

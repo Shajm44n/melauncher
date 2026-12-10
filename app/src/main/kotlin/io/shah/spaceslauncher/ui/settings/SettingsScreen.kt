@@ -46,6 +46,9 @@ fun SettingsScreen(
     is24Hour: Boolean = true,
     /** "Skipped today" / "Starts at 9:15 today" for a rule held back from the heads-up. */
     ruleNote: (io.shah.spaceslauncher.model.Rule) -> String? = { null },
+    /** The lock service is on in Accessibility settings. */
+    lockAccess: Boolean = false,
+    onAllowLock: () -> Unit = {},
 ) {
     val config by vm.config.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
@@ -53,6 +56,7 @@ fun SettingsScreen(
     var pickSlot4 by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<String?>(null) }
     var confirmImport by remember { mutableStateOf(false) }
+    var lockDisclosure by remember { mutableStateOf(false) }
     var gallery by remember { mutableStateOf(false) }
     fun slotLabel(slot: Slot) = resolve(slot)?.label ?: (slot as? Slot.ForRole)?.role?.label ?: "Not installed"
 
@@ -126,7 +130,16 @@ fun SettingsScreen(
         }
         item {
             SectionTitle("Gestures")
-            FormCard { SwitchRow("Three-finger swipe changes Space", c.threeFingerSwipe, onChange = vm::setThreeFingerSwipe) }
+            FormCard {
+                SwitchRow("Three-finger swipe changes Space", c.threeFingerSwipe, onChange = vm::setThreeFingerSwipe)
+                SwitchRow("Double-tap to lock", c.doubleTapLock, "Double-tap empty space on home to lock the phone") { on ->
+                    // Google Play asks for a clear disclosure before sending anyone to turn on an Accessibility service.
+                    if (on && !lockAccess) lockDisclosure = true else vm.setDoubleTapLock(on)
+                }
+                if (c.doubleTapLock && !lockAccess) {
+                    FormRow("Needs Accessibility access · turn on “Spaces: double-tap to lock”", color = Form.Accent, onClick = { lockDisclosure = true })
+                }
+            }
         }
         item {
             SectionTitle("Notifications on home")
@@ -163,6 +176,22 @@ fun SettingsScreen(
         }
     }
 
+    if (lockDisclosure) {
+        AlertDialog(
+            onDismissRequest = { lockDisclosure = false },
+            title = { Text("Lock with a double-tap") },
+            text = {
+                Text(
+                    "Android lets a home screen lock the phone only through an Accessibility service. " +
+                        "Spaces uses it only to lock the screen when you double-tap empty space on home. " +
+                        "It doesn't read the screen or what you type, and nothing is collected or shared.\n\n" +
+                        "Next, turn on “Spaces: double-tap to lock” in Accessibility (on Samsung: Installed apps).",
+                )
+            },
+            confirmButton = { TextButton(onClick = { lockDisclosure = false; vm.setDoubleTapLock(true); onAllowLock() }) { Text("Open Accessibility") } },
+            dismissButton = { TextButton(onClick = { lockDisclosure = false }) { Text("Not now") } },
+        )
+    }
     if (gallery) {
         AlertDialog(
             onDismissRequest = { gallery = false },

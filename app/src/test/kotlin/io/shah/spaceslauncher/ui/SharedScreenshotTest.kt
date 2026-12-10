@@ -6,6 +6,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.doubleClick
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
@@ -90,6 +95,52 @@ class SharedScreenshotTest {
         val banner = compose.onNodeWithText("Switched to Work · weekday schedule").fetchSemanticsNode().boundsInRoot
         val top = compose.onAllNodesWithText("Work").fetchSemanticsNodes().minOf { it.boundsInRoot.top }
         assertTrue("Space name at $top starts above the banner's bottom ${banner.bottom}", top >= banner.bottom)
+    }
+
+    @Test fun doubleTapOnEmptyHomeLocksButAppsStillOpen() {
+        var locks = 0; var opened = 0
+        val actions = object : HomeActions by NoActions {
+            override fun onDoubleTapHome() { locks++ }
+            override fun onAppTap(app: io.shah.spaceslauncher.apps.InstalledApp) { opened++ }
+        }
+        var on by androidx.compose.runtime.mutableStateOf(false)
+        compose.setContent {
+            CompositionLocalProvider(LocalIconLoader provides Sample.icons, LocalNow provides FIXED_NOW) {
+                HomeHost(Sample.state("work").copy(doubleTapLock = on), actions)
+            }
+        }
+        val middle = androidx.compose.ui.geometry.Offset(compose.onRoot().fetchSemanticsNode().size.width / 2f, compose.onRoot().fetchSemanticsNode().size.height * 0.45f)
+        compose.onRoot().performTouchInput { doubleClick(middle) }
+        compose.waitForIdle()
+        assertEquals(0, locks)
+        on = true
+        compose.waitForIdle()
+        compose.onRoot().performTouchInput { doubleClick(middle) }
+        compose.waitForIdle()
+        assertEquals(1, locks)
+        compose.onAllNodesWithText("Mail").onFirst().performClick()
+        compose.waitForIdle()
+        assertEquals(1, opened)
+    }
+
+    @Test fun doubleTapLocksOnEveryTheme() {
+        var locks = 0
+        val actions = object : HomeActions by NoActions { override fun onDoubleTapHome() { locks++ } }
+        val ids = listOf("work", "family", "routine", "focus", "sleep")
+        var id by androidx.compose.runtime.mutableStateOf(ids.first())
+        compose.setContent {
+            CompositionLocalProvider(LocalIconLoader provides Sample.icons, LocalNow provides FIXED_NOW) {
+                HomeHost(Sample.state(id).copy(doubleTapLock = true), actions)
+            }
+        }
+        ids.forEachIndexed { i, s ->
+            id = s
+            compose.waitForIdle()
+            val size = compose.onRoot().fetchSemanticsNode().size
+            compose.onRoot().performTouchInput { doubleClick(androidx.compose.ui.geometry.Offset(size.width * 0.9f, size.height * 0.62f)) }
+            compose.waitForIdle()
+            assertEquals("double-tap in $s", i + 1, locks)
+        }
     }
 
     @Test fun monoFeed() {

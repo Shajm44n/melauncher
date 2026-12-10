@@ -1,6 +1,8 @@
 package io.shah.spaceslauncher.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -25,7 +27,13 @@ fun HomeHost(state: HomeUiState, actions: HomeActions, modifier: Modifier = Modi
     val theme = themeFor(state.space.theme)
     val tokens = theme.tokensFor(state.space)
     val swipeOn = state.threeFingerSwipe && !state.drawerOpen && !state.pickerOpen && state.pause == null
-    Box(modifier.fillMaxSize().threeFingerSwipe(swipeOn, actions::onNextSpace, actions::onPreviousSpace)) {
+    val lockOn = state.doubleTapLock && !state.drawerOpen && !state.pickerOpen && state.pause == null
+    Box(
+        modifier.fillMaxSize()
+            .threeFingerSwipe(swipeOn, actions::onNextSpace, actions::onPreviousSpace)
+            // Only taps nothing else took: apps, the Space name and search keep their own taps.
+            .then(if (lockOn) Modifier.pointerInput(Unit) { detectTapGestures(onDoubleTap = { actions.onDoubleTapHome() }) } else Modifier),
+    ) {
         // The banner and held card sit above home and push it down, so they never cover the Space's name or search.
         val cards = state.banner != null || state.held != null
         Column(Modifier.fillMaxSize()) {

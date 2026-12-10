@@ -83,6 +83,8 @@ class SettingsViewModel(
 
     fun setRuleEnabled(id: String, on: Boolean) = change { c -> c.copy(rules = c.rules.map { if (it.id == id) it.copy(enabled = on) else it }) }
 
+    fun setDoubleTapLock(on: Boolean) = change { it.copy(doubleTapLock = on) }
+
     fun setHeadsUp(minutes: Int) = change { it.copy(headsUpMinutes = minutes.coerceIn(0, 60)) }
     fun setHomeSpace(id: String) = change { c -> if (c.spaces.any { it.id == id }) c.copy(homeSpaceId = id) else c }
 

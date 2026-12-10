@@ -201,4 +201,23 @@ class FormsScreenshotTest {
         compose.waitForIdle()
         assertEquals("Home", ssid)
     }
+
+    @Test fun doubleTapLockAsksWithDisclosureFirst() {
+        val vm = SettingsViewModel(store, tmp.root)
+        var opened = 0
+        compose.setContent { FormTheme { SettingsScreen(vm, apps, { null }, quietAccess = true, onAllowQuiet = {}, onEditSpace = {}, onExport = {}, onImport = {}, onClose = {}, lockAccess = false, onAllowLock = { opened++ }) } }
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Double-tap to lock"))
+        compose.onNodeWithText("Double-tap to lock").performClick()
+        compose.onNodeWithText("Not now").performClick()
+        compose.waitForIdle()
+        assertEquals(false, store.config.value!!.doubleTapLock)
+        compose.onNodeWithText("Double-tap to lock").performClick()
+        compose.onNodeWithText("only to lock the screen", substring = true).assertExists()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings_lock_disclosure.png")
+        compose.onNodeWithText("Open Accessibility").performClick()
+        compose.waitForIdle()
+        assertEquals(true, store.config.value!!.doubleTapLock)
+        assertEquals(1, opened)
+        compose.onNodeWithText("Needs Accessibility access · turn on “Spaces: double-tap to lock”").assertExists()
+    }
 }

@@ -146,6 +146,13 @@ class SettingsViewModelTest {
         assertEquals(false, c.rules.first { it.id == id }.enabled)
     }
 
+    @Test fun doubleTapLockToggles() {
+        vm().setDoubleTapLock(true)
+        assertEquals(true, c.doubleTapLock)
+        vm().setDoubleTapLock(false)
+        assertEquals(false, c.doubleTapLock)
+    }
+
     @Test fun headsUpMinutes() {
         vm().setHeadsUp(15)
         assertEquals(15, c.headsUpMinutes)

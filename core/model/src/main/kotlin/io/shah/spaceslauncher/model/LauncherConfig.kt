@@ -134,6 +134,8 @@ data class LauncherConfig(
     val dock: List<Slot>,
     val dockEnabled: Boolean = true,
     val threeFingerSwipe: Boolean = true,
+    /** Double-tap on empty home locks the phone (through the Accessibility service). */
+    val doubleTapLock: Boolean = false,
     val firstRunDone: Boolean = false,
     val gestureHintShown: Boolean = false,
     /** When the current Space was entered (epoch ms; 0 = unknown), so "time in Space" survives a restart. */

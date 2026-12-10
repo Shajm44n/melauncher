@@ -47,6 +47,7 @@ class HomeViewModelTest {
     private val notesOn: (io.shah.spaceslauncher.model.LauncherConfig) -> io.shah.spaceslauncher.model.LauncherConfig = { it.copy(notesOnHome = true) }
 
     private lateinit var store: FakeConfigRepository
+    private val navs = mutableListOf<HomeViewModel.Nav>()
 
     private fun TestScope.vm(
         current: String = "work", vararg ids: String = arrayOf("work", "family", "routine", "focus", "sleep"),
@@ -66,6 +67,7 @@ class HomeViewModelTest {
             nextAlarm = { alarm },
             suggestionCount = tipCount,
             notes = notes,
+            navigate = { navs += it },
         )
         runCurrent()
         return vm
@@ -90,6 +92,17 @@ class HomeViewModelTest {
         val vm = vm(current = "work") { it.copy(lastAuto = io.shah.spaceslauncher.model.AutoSwitch("work", "family", "weekday schedule", 0)) }
         vm.onSelectSpace("routine"); runCurrent()
         assertNull(vm.state.value!!.banner)
+    }
+
+    @Test fun doubleTapLocksOnlyWhenTurnedOn() = runTest(dispatcher) {
+        val off = vm()
+        assertEquals(false, off.state.value!!.doubleTapLock)
+        off.onDoubleTapHome(); runCurrent()
+        assertEquals(emptyList<HomeViewModel.Nav>(), navs)
+        val on = vm { it.copy(doubleTapLock = true) }
+        assertEquals(true, on.state.value!!.doubleTapLock)
+        on.onDoubleTapHome(); runCurrent()
+        assertEquals(listOf<HomeViewModel.Nav>(HomeViewModel.Nav.Lock), navs)
     }
 
     @Test fun undoReturns() = runTest(dispatcher) {

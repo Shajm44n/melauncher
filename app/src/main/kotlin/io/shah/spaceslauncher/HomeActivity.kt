@@ -133,6 +133,7 @@ class HomeActivity : ComponentActivity() {
     }
 
     private var writeSettings by mutableStateOf(true)
+    private var lockAccess by mutableStateOf(false)
 
     private fun openWriteSettings() {
         runCatching { startActivity(Intent(android.provider.Settings.ACTION_MANAGE_WRITE_SETTINGS, android.net.Uri.parse("package:$packageName"))) }
@@ -234,6 +235,8 @@ class HomeActivity : ComponentActivity() {
                         notesAccess = notesAccess,
                         onAllowNotes = { runCatching { startActivity(io.shah.spaceslauncher.notify.SpacesNotificationListener.requestAccessIntent()) } },
                         is24Hour = android.text.format.DateFormat.is24HourFormat(this@HomeActivity),
+                        lockAccess = lockAccess,
+                        onAllowLock = { runCatching { startActivity(io.shah.spaceslauncher.lock.LockService.settingsIntent()) } },
                         ruleNote = { r ->
                             settingsVm.config.value?.let { c ->
                                 io.shah.spaceslauncher.ui.common.pauseNote(c, r, System.currentTimeMillis(), java.time.ZoneId.systemDefault(), android.text.format.DateFormat.is24HourFormat(this@HomeActivity))
@@ -260,6 +263,7 @@ class HomeActivity : ComponentActivity() {
         super.onResume()
         quietAccess = container.quiet.hasAccess()
         writeSettings = android.provider.Settings.System.canWrite(this)
+        lockAccess = io.shah.spaceslauncher.lock.LockService.isOn(this)
         notesAccess = io.shah.spaceslauncher.notify.SpacesNotificationListener.hasAccess(this)
         refreshRuleAccess()
         // Look at app use again now and then (at most every six hours), off the main thread.
@@ -319,6 +323,13 @@ class HomeActivity : ComponentActivity() {
         screen = when (nav) {
             is HomeViewModel.Nav.EditSpace -> Screen.Editor(nav.id)
             HomeViewModel.Nav.Settings -> Screen.Settings
+            HomeViewModel.Nav.Lock -> {
+                if (!io.shah.spaceslauncher.lock.LockService.lock()) {
+                    android.widget.Toast.makeText(this, "Turn on “Spaces: double-tap to lock” in Accessibility", android.widget.Toast.LENGTH_LONG).show()
+                    runCatching { startActivity(io.shah.spaceslauncher.lock.LockService.settingsIntent()) }
+                }
+                return
+            }
         }
     }
 

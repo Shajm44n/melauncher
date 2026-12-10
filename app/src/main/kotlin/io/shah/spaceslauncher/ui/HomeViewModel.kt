@@ -54,6 +54,7 @@ class HomeViewModel(
     sealed interface Nav {
         data class EditSpace(val id: String) : Nav
         data object Settings : Nav
+        data object Lock : Nav
     }
 
     private data class Ephemeral(
@@ -127,6 +128,7 @@ class HomeViewModel(
             showChooseApps = space.pinned.isEmpty(),
             pauseApps = apps.filter { isPauseApp(it, space) }.mapTo(mutableSetOf()) { it.ref },
             threeFingerSwipe = c.threeFingerSwipe,
+            doubleTapLock = c.doubleTapLock,
             banner = banner(c),
         )
     }
@@ -242,5 +244,6 @@ class HomeViewModel(
         if (!catalog.searchWeb(query, browser)) eph.update { it.copy(hint = "No app on this phone can search the web") }
     }
 
+    override fun onDoubleTapHome() { if (state.value?.doubleTapLock == true) navigate(Nav.Lock) }
     override fun onOpenSettings() { eph.update { it.copy(pickerOpen = false) }; navigate(Nav.Settings) }
 }
