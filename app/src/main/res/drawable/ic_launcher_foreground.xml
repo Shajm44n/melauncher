@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Spaces mark: three frosted cards fanned out, the front one lit amber. Inside the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+  <group android:pivotX="54" android:pivotY="54" android:rotation="-20" android:translateX="-9" android:translateY="1">
+    <path android:pathData="M43,32 H65 A6,6 0 0 1 71,38 V70 A6,6 0 0 1 65,76 H43 A6,6 0 0 1 37,70 V38 A6,6 0 0 1 43,32 Z" android:fillColor="#40FFFFFF" android:strokeColor="#66FFFFFF" android:strokeWidth="1"/>
+  </group>
+  <group android:pivotX="54" android:pivotY="54" android:rotation="-7" android:translateX="-3">
+    <path android:pathData="M43,32 H65 A6,6 0 0 1 71,38 V70 A6,6 0 0 1 65,76 H43 A6,6 0 0 1 37,70 V38 A6,6 0 0 1 43,32 Z" android:fillColor="#66FFFFFF" android:strokeColor="#8CFFFFFF" android:strokeWidth="1"/>
+  </group>
+  <group android:pivotX="54" android:pivotY="54" android:rotation="8" android:translateX="5" android:translateY="-1">
+      <path android:pathData="M43,32 H65 A6,6 0 0 1 71,38 V70 A6,6 0 0 1 65,76 H43 A6,6 0 0 1 37,70 V38 A6,6 0 0 1 43,32 Z" android:strokeColor="#B3FFFFFF" android:strokeWidth="1.2">
+        <aapt:attr name="android:fillColor">
+          <gradient android:type="linear" android:startX="37" android:startY="32" android:endX="71" android:endY="76">
+            <item android:offset="0" android:color="#FFFFD29A"/>
+            <item android:offset="0.55" android:color="#FFFFA94D"/>
+            <item android:offset="1" android:color="#FFFF6F4F"/>
+          </gradient>
+        </aapt:attr>
+      </path>
+      <path android:pathData="M43,35 H60 A3,3 0 0 1 60,41 H43 A3,3 0 0 1 43,35 Z" android:fillColor="#73FFFFFF"/>
+      <path android:pathData="M40,38 V58" android:strokeColor="#40FFFFFF" android:strokeWidth="1.2" android:strokeLineCap="round"/>
+  </group>
+</vector>

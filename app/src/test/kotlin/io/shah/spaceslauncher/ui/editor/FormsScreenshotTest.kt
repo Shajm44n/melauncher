@@ -3,6 +3,9 @@ package io.shah.spaceslauncher.ui.editor
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.onRoot
@@ -126,6 +129,14 @@ class FormsScreenshotTest {
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Shajmaan Sharafudheen"))
         compose.onNodeWithText("Shajmaan Sharafudheen").assertIsDisplayed()
         compose.onNodeWithText("Developer").assertIsDisplayed()
+        compose.onNode(androidx.compose.ui.test.hasContentDescription("Spaces logo")).assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings_about.png")
+    }
+
+    @Test fun launcherIconIsTheLogo() {
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val info = app.packageManager.getApplicationInfo(app.packageName, 0)
+        assertEquals(io.shah.spaceslauncher.R.mipmap.ic_launcher, info.icon)
     }
 
     @Test fun editorRules() {
@@ -219,5 +230,12 @@ class FormsScreenshotTest {
         assertEquals(true, store.config.value!!.doubleTapLock)
         assertEquals(1, opened)
         compose.onNodeWithText("Needs Accessibility access · turn on “Spaces: double-tap to lock”").assertExists()
+    }
+
+    @Test fun logoPreview() {
+        compose.setContent {
+            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(io.shah.spaceslauncher.R.drawable.ic_logo), "Spaces logo", Modifier.size(240.dp))
+        }
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/logo.png")
     }
 }

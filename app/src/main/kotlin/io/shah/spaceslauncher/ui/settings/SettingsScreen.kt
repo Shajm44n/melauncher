@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import io.shah.spaceslauncher.model.Presets
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -168,6 +169,10 @@ fun SettingsScreen(
                 runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "dev"
             }
             SectionTitle("About")
+            androidx.compose.foundation.Image(
+                androidx.compose.ui.res.painterResource(io.shah.spaceslauncher.R.drawable.ic_logo), "Spaces logo",
+                Modifier.padding(start = 4.dp, top = 4.dp, bottom = 12.dp).size(72.dp),
+            )
             FormCard {
                 FormRow("Spaces", "Version $version")
                 FormRow("Developer", DEVELOPER)

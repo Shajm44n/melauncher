@@ -1,3 +1,5 @@
+<img src="docs/logo.png" alt="Spaces logo" width="96" align="right">
+
 # Spaces
 
 A home-screen launcher for Android, built first for a Galaxy S23 Ultra. One phone, many **Spaces**: Work, Family,
