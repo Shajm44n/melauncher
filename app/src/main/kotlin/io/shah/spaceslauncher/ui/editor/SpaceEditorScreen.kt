@@ -137,6 +137,9 @@ fun SpaceEditorScreen(
             SectionTitle("Notifications")
             FormCard {
                 SwitchRow("Quiet notifications", s.quiet.enabled, "Do Not Disturb while you're in this Space", vm::setQuiet)
+                if (s.quiet.enabled && !quietAccess) {
+                    FormRow("Needs Do Not Disturb access.", color = Form.Accent, onClick = onAllowQuiet) { TextButton(onClick = onAllowQuiet) { Text("Allow") } }
+                }
                 SwitchRow("Notifications on home", s.feed, "The latest three, when turned on in Settings", vm::setFeed)
             }
         }
@@ -150,9 +153,6 @@ fun SpaceEditorScreen(
             FormCard {
                 FormRow("Ringtone", s.sound.ringtone?.let(ringtoneName) ?: "The phone's ringtone", onClick = onPickRingtone) {
                     if (s.sound.ringtone != null) IconButton(onClick = { vm.setRingtone(null) }) { Icon(Icons.Outlined.Close, "Use the phone's ringtone", tint = Form.Muted) }
-                }
-                if (s.quiet.enabled && !quietAccess) {
-                    FormRow("Needs Do Not Disturb access.", color = Form.Accent, onClick = onAllowQuiet) { TextButton(onClick = onAllowQuiet) { Text("Allow") } }
                 }
             }
         }
