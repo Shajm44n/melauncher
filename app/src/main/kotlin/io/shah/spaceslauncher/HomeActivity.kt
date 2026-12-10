@@ -1,15 +1,64 @@
 package io.shah.spaceslauncher
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.material3.Text
+import androidx.activity.viewModels
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import io.shah.spaceslauncher.model.Presets
+import io.shah.spaceslauncher.model.ThemeId
+import io.shah.spaceslauncher.ui.HomeHost
+import io.shah.spaceslauncher.ui.HomeViewModel
+import io.shah.spaceslauncher.ui.common.LocalIconLoader
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 class HomeActivity : ComponentActivity() {
+    private val container by lazy { (application as App).container }
+
+    private val vm: HomeViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                HomeViewModel(container.store, container.catalog, container.roles, container.effects, navigate = ::navigate)
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setContent { Text("Spaces") }
+        // A launcher never closes on Back: Back just returns home to a clean state.
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() = vm.onHome()
+        })
+        // Until first run exists (Task 12): start with all built-in Spaces.
+        lifecycleScope.launch {
+            if (container.store.config.first() == null) {
+                container.store.replace(Presets.initialConfig(Presets.builtIn().map { it.id }.toSet(), ThemeId.GLASS))
+            }
+        }
+        setContent {
+            val state by vm.state.collectAsStateWithLifecycle()
+            CompositionLocalProvider(LocalIconLoader provides container.icons) {
+                state?.let { HomeHost(it, vm) }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.hasCategory(Intent.CATEGORY_HOME)) vm.onHome()
+    }
+
+    private fun navigate(nav: HomeViewModel.Nav) {
+        // Editor and settings arrive in Task 13.
     }
 }

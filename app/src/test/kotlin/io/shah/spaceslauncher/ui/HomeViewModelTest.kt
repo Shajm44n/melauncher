@@ -1,0 +1,156 @@
+package io.shah.spaceslauncher.ui
+
+import io.shah.spaceslauncher.apps.AppCatalog
+import io.shah.spaceslauncher.apps.FakeAppSource
+import io.shah.spaceslauncher.apps.FakeAppSource.Companion.app
+import io.shah.spaceslauncher.model.Presets
+import io.shah.spaceslauncher.model.Role
+import io.shah.spaceslauncher.model.RoleGroup
+import io.shah.spaceslauncher.model.ThemeId
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+class HomeViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+    private val insta = app("Instagram", pkg = "com.instagram.android")
+    private val mail = app("Gmail", pkg = "com.google.android.gm")
+    private val dialer = app("Phone", pkg = "com.dialer")
+    private val camera = app("Camera")
+    private val source = FakeAppSource(listOf(insta, mail, dialer, camera))
+    private val effects = FakeEffects()
+
+    @Before fun setUp() = Dispatchers.setMain(dispatcher)
+    @After fun tearDown() = Dispatchers.resetMain()
+
+    private fun TestScope.vm(current: String = "work", vararg ids: String = arrayOf("work", "family", "routine", "focus", "sleep")): HomeViewModel {
+        val config = Presets.initialConfig(ids.toSet(), ThemeId.MONO).copy(currentId = current)
+        val vm = HomeViewModel(
+            store = FakeConfigRepository(config),
+            catalog = AppCatalog(source),
+            roles = FakeRoles(
+                mapOf(Role.MAIL to mail, Role.PHONE to dialer, Role.CAMERA to camera),
+                mapOf(RoleGroup.SOCIAL to setOf("com.instagram.android")),
+            ),
+            effects = effects,
+            clock = { testScheduler.currentTime },
+        )
+        runCurrent()
+        return vm
+    }
+
+    @Test fun pauseAppStartsCountdownWithSpaceSeconds() = runTest(dispatcher) {
+        val vm = vm(current = "sleep")
+        vm.onAppTap(insta)
+        runCurrent()
+        assertEquals(5, vm.state.value!!.pause!!.secondsLeft)
+        advanceTimeBy(2_001)
+        assertEquals(3, vm.state.value!!.pause!!.secondsLeft)
+        assertTrue(source.launched.isEmpty())
+    }
+
+    @Test fun pauseRoleAppliesToSocialPackages() = runTest(dispatcher) {
+        val vm = vm(current = "work")
+        vm.onAppTap(insta)
+        runCurrent()
+        assertEquals(3, vm.state.value!!.pause!!.secondsLeft)
+    }
+
+    @Test fun pauseOpenOnlyAfterCountdown() = runTest(dispatcher) {
+        val vm = vm(current = "sleep")
+        vm.onAppTap(insta); runCurrent()
+        vm.onPauseOpenNow(); runCurrent()
+        assertTrue(source.launched.isEmpty())
+        advanceTimeBy(5_001)
+        assertEquals(0, vm.state.value!!.pause!!.secondsLeft)
+        vm.onPauseOpenNow(); runCurrent()
+        assertEquals(listOf(insta.ref), source.launched)
+        assertNull(vm.state.value!!.pause)
+    }
+
+    @Test fun pauseCancelLaunchesNothing() = runTest(dispatcher) {
+        val vm = vm(current = "sleep")
+        vm.onAppTap(insta); runCurrent()
+        vm.onPauseCancel(); advanceTimeBy(10_000)
+        assertNull(vm.state.value!!.pause)
+        assertTrue(source.launched.isEmpty())
+    }
+
+    @Test fun normalAppLaunchesImmediately() = runTest(dispatcher) {
+        val vm = vm(current = "work")
+        vm.onAppTap(camera); runCurrent()
+        assertEquals(listOf(camera.ref), source.launched)
+        assertNull(vm.state.value!!.pause)
+    }
+
+    @Test fun hiddenAppAppearsOnlyForExactSearch() = runTest(dispatcher) {
+        val vm = vm(current = "focus") // focus hides everything not pinned
+        vm.onQuery("insta"); runCurrent()
+        assertEquals(emptyList<Any>(), vm.state.value!!.results)
+        vm.onQuery("Instagram"); runCurrent()
+        assertEquals(listOf(insta), vm.state.value!!.results)
+        assertFalse(vm.state.value!!.allApps.contains(insta))
+    }
+
+    @Test fun unresolvedRoleLeavesNullSlot() = runTest(dispatcher) {
+        val vm = vm(current = "work") // pinned MAIL, CALENDAR, CHAT, DOCS; only MAIL resolves
+        assertEquals(listOf(mail, null, null, null), vm.state.value!!.pinned)
+        assertEquals(listOf(dialer, null, camera), vm.state.value!!.dock) // PHONE, MESSAGES (none), CAMERA
+    }
+
+    @Test fun emptyPinnedShowsChooseApps() = runTest(dispatcher) {
+        assertTrue(vm(current = "focus").state.value!!.showChooseApps)
+        assertFalse(vm(current = "work").state.value!!.showChooseApps)
+    }
+
+    @Test fun onHomeClearsSearchAndPicker() = runTest(dispatcher) {
+        val vm = vm()
+        vm.onQuery("cam"); vm.onOpenPicker(); runCurrent()
+        assertTrue(vm.state.value!!.pickerOpen)
+        vm.onHome(); runCurrent()
+        assertEquals("", vm.state.value!!.query)
+        assertFalse(vm.state.value!!.pickerOpen)
+    }
+
+    @Test fun switchingRunsLeaveThenEnterAndShowsHeld() = runTest(dispatcher) {
+        effects.held = HeldSummary("Focus", 80)
+        effects.hint = "Allow Do Not Disturb access to keep Sleep quiet"
+        val vm = vm(current = "focus")
+        vm.onSelectSpace("sleep"); runCurrent()
+        assertEquals(listOf("leave:focus", "enter:sleep"), effects.log)
+        assertEquals("sleep", vm.state.value!!.space.id)
+        assertEquals(HeldSummary("Focus", 80), vm.state.value!!.held)
+        assertEquals(effects.hint, vm.state.value!!.hint)
+    }
+
+    @Test fun selectingCurrentSpaceRunsNoEffects() = runTest(dispatcher) {
+        val vm = vm(current = "work")
+        vm.onSelectSpace("work"); runCurrent()
+        assertTrue(effects.log.isEmpty())
+    }
+
+    @Test fun nextAndPreviousCycle() = runTest(dispatcher) {
+        val vm = vm(current = "work")
+        vm.onNextSpace(); runCurrent()
+        assertEquals("family", vm.state.value!!.space.id)
+        vm.onPreviousSpace(); vm.onPreviousSpace(); runCurrent()
+        assertEquals("sleep", vm.state.value!!.space.id)
+    }
+}

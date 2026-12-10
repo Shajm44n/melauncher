@@ -16,24 +16,31 @@ import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
 
-/** The whole launcher config as one JSON file. `null` means first run hasn't finished. */
+/** Where the launcher config lives. `null` means first run hasn't finished. */
+interface ConfigRepository {
+    val config: Flow<LauncherConfig?>
+    suspend fun update(transform: (LauncherConfig) -> LauncherConfig)
+    suspend fun replace(config: LauncherConfig)
+}
+
+/** The whole launcher config as one JSON file. */
 class ConfigStore(
     context: Context,
     scope: CoroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob()),
-) {
+) : ConfigRepository {
     private val store: DataStore<LauncherConfig?> = DataStoreFactory.create(
         serializer = JsonSerializer,
         scope = scope,
         produceFile = { file(context) },
     )
 
-    val config: Flow<LauncherConfig?> = store.data
+    override val config: Flow<LauncherConfig?> = store.data
 
-    suspend fun update(transform: (LauncherConfig) -> LauncherConfig) {
+    override suspend fun update(transform: (LauncherConfig) -> LauncherConfig) {
         store.updateData { current -> current?.let(transform) }
     }
 
-    suspend fun replace(config: LauncherConfig) {
+    override suspend fun replace(config: LauncherConfig) {
         store.updateData { config }
     }
 

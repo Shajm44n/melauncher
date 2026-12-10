@@ -1,0 +1,152 @@
+package io.shah.spaceslauncher.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import io.shah.spaceslauncher.apps.AppCatalog
+import io.shah.spaceslauncher.apps.InstalledApp
+import io.shah.spaceslauncher.apps.RoleLookup
+import io.shah.spaceslauncher.data.ConfigRepository
+import io.shah.spaceslauncher.effects.SpaceEffects
+import io.shah.spaceslauncher.model.AppFilter
+import io.shah.spaceslauncher.model.LauncherConfig
+import io.shah.spaceslauncher.model.Space
+import io.shah.spaceslauncher.model.effectiveDock
+import io.shah.spaceslauncher.switching.SpaceSwitcher
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+class HomeViewModel(
+    private val store: ConfigRepository,
+    private val catalog: AppCatalog,
+    private val roles: RoleLookup,
+    private val effects: SpaceEffects,
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val navigate: (Nav) -> Unit = {},
+) : ViewModel(), HomeActions {
+
+    sealed interface Nav {
+        data class EditSpace(val id: String) : Nav
+        data object Settings : Nav
+    }
+
+    private data class Ephemeral(
+        val query: String = "",
+        val pause: PauseState? = null,
+        val held: HeldSummary? = null,
+        val pickerOpen: Boolean = false,
+        val hint: String? = null,
+    )
+
+    private val eph = MutableStateFlow(Ephemeral())
+    private val switching = Mutex()
+    private var pauseJob: Job? = null
+    private var enteredAt = clock()
+
+    val state: StateFlow<HomeUiState?> =
+        combine(store.config, catalog.apps, eph) { c, apps, e -> c?.let { build(it, apps, e) } }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private fun build(c: LauncherConfig, apps: List<InstalledApp>, e: Ephemeral): HomeUiState {
+        val space = SpaceSwitcher.current(c)
+        val resolve = { slot: io.shah.spaceslauncher.model.Slot -> catalog.resolve(slot, roles::appFor) }
+        val hiddenPkgs = space.hiddenRoles.flatMapTo(mutableSetOf()) { roles.packagesFor(it) }
+        val pinned = space.pinned.map(resolve)
+        val pinnedRefs = pinned.mapNotNullTo(mutableSetOf()) { it?.ref }
+        return HomeUiState(
+            space = space,
+            spaces = c.spaces,
+            pinned = pinned,
+            dock = if (c.dockEnabled) space.effectiveDock(c).map(resolve) else emptyList(),
+            allApps = AppFilter.visible(apps, space, pinnedRefs, hiddenPkgs) { it.ref },
+            query = e.query,
+            results = AppFilter.search(apps, space, e.query, hiddenPkgs, { it.label }, { it.ref }, pinnedRefs),
+            pause = e.pause,
+            held = e.held,
+            pickerOpen = e.pickerOpen,
+            hint = e.hint,
+            showChooseApps = space.pinned.isEmpty(),
+            pauseApps = apps.filter { isPauseApp(it, space) }.mapTo(mutableSetOf()) { it.ref },
+            threeFingerSwipe = c.threeFingerSwipe,
+        )
+    }
+
+    private fun isPauseApp(app: InstalledApp, space: Space) =
+        app.ref in space.pauseApps || space.pauseRoles.any { app.ref.pkg in roles.packagesFor(it) }
+
+    override fun onAppTap(app: InstalledApp) {
+        val space = state.value?.space ?: return
+        if (!isPauseApp(app, space)) {
+            catalog.launch(app)
+            return
+        }
+        pauseJob?.cancel()
+        pauseJob = viewModelScope.launch {
+            for (s in space.pauseSeconds downTo 1) {
+                eph.update { it.copy(pause = PauseState(app, s)) }
+                delay(1_000)
+            }
+            eph.update { it.copy(pause = PauseState(app, 0)) }
+        }
+    }
+
+    override fun onPauseCancel() {
+        pauseJob?.cancel()
+        eph.update { it.copy(pause = null) }
+    }
+
+    override fun onPauseOpenNow() {
+        val p = eph.value.pause ?: return
+        if (p.secondsLeft > 0) return
+        eph.update { it.copy(pause = null) }
+        catalog.launch(p.app)
+    }
+
+    override fun onQuery(q: String) = eph.update { it.copy(query = q) }
+
+    override fun onSelectSpace(id: String) = switchTo { SpaceSwitcher.select(it, id) }
+    override fun onNextSpace() = switchTo(SpaceSwitcher::next)
+    override fun onPreviousSpace() = switchTo(SpaceSwitcher::previous)
+
+    /** Leave old → persist → enter new. Serialised so quick repeated switches each see the latest config. */
+    private fun switchTo(transform: (LauncherConfig) -> LauncherConfig) {
+        viewModelScope.launch {
+            switching.withLock {
+                val c = store.config.first() ?: return@withLock
+                val next = transform(c)
+                val old = SpaceSwitcher.current(c)
+                val new = SpaceSwitcher.current(next)
+                if (old.id == new.id) return@withLock
+                pauseJob?.cancel()
+                val held = effects.onLeave(old, enteredAt)
+                store.replace(next)
+                val result = effects.onEnter(new)
+                enteredAt = clock()
+                eph.update { Ephemeral(held = held, hint = result.hint) }
+            }
+        }
+    }
+
+    override fun onOpenPicker() = eph.update { it.copy(pickerOpen = true) }
+    override fun onClosePicker() = eph.update { it.copy(pickerOpen = false) }
+    override fun onDismissHeld() = eph.update { it.copy(held = null) }
+    override fun onDismissHint() = eph.update { it.copy(hint = null) }
+
+    override fun onHome() {
+        pauseJob?.cancel()
+        eph.update { it.copy(query = "", pickerOpen = false, pause = null) }
+    }
+
+    override fun onChooseApps() { state.value?.space?.id?.let { navigate(Nav.EditSpace(it)) } }
+    override fun onEditSpace(id: String) { eph.update { it.copy(pickerOpen = false) }; navigate(Nav.EditSpace(id)) }
+    override fun onOpenSettings() { eph.update { it.copy(pickerOpen = false) }; navigate(Nav.Settings) }
+}

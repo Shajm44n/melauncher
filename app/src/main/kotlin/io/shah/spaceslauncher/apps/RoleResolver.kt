@@ -9,16 +9,21 @@ import android.provider.MediaStore
 import io.shah.spaceslauncher.model.Role
 import io.shah.spaceslauncher.model.RoleGroup
 
+interface RoleLookup {
+    fun appFor(role: Role): InstalledApp?
+    fun packagesFor(group: RoleGroup): Set<String>
+}
+
 /** Maps a [Role] to an installed app, and a [RoleGroup] to installed package names. */
-class RoleResolver(context: Context, private val catalog: AppCatalog) {
+class RoleResolver(context: Context, private val catalog: AppCatalog) : RoleLookup {
     private val pm = context.packageManager
 
-    fun appFor(role: Role): InstalledApp? {
+    override fun appFor(role: Role): InstalledApp? {
         intentFor(role)?.let { intent -> fromIntent(intent)?.let { return it } }
         return listFor(role).firstNotNullOfOrNull { catalog.findPackage(it) }
     }
 
-    fun packagesFor(group: RoleGroup): Set<String> = when (group) {
+    override fun packagesFor(group: RoleGroup): Set<String> = when (group) {
         RoleGroup.SOCIAL -> SOCIAL.filterTo(mutableSetOf()) { catalog.findPackage(it) != null }
         RoleGroup.WORK_MAIL -> {
             val installed = MAIL_APPS.filter { catalog.findPackage(it) != null }

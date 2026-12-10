@@ -1,0 +1,32 @@
+package io.shah.spaceslauncher.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import io.shah.spaceslauncher.ui.common.HeldCard
+import io.shah.spaceslauncher.ui.common.HintBar
+import io.shah.spaceslauncher.ui.common.PauseOverlay
+import io.shah.spaceslauncher.ui.common.SpacePicker
+import io.shah.spaceslauncher.ui.theme.themeFor
+
+/** The current Space's theme, with the shared overlays on top. */
+@Composable
+fun HomeHost(state: HomeUiState, actions: HomeActions, modifier: Modifier = Modifier) {
+    val theme = themeFor(state.space.theme)
+    val tokens = theme.tokens
+    Box(modifier.fillMaxSize()) {
+        theme.Home(state, actions)
+        state.held?.let { HeldCard(it, tokens, actions::onDismissHeld, Modifier.align(Alignment.TopCenter)) }
+        state.hint?.let { HintBar(it, tokens, actions::onDismissHint, Modifier.align(Alignment.BottomCenter)) }
+        if (state.pickerOpen) {
+            SpacePicker(
+                state.spaces, state.space.id, tokens,
+                onSelect = actions::onSelectSpace, onEdit = actions::onEditSpace,
+                onSettings = actions::onOpenSettings, onDismiss = actions::onClosePicker,
+            )
+        }
+        state.pause?.let { PauseOverlay(it, state.space.pauseSeconds, tokens, actions::onPauseCancel, actions::onPauseOpenNow) }
+    }
+}
