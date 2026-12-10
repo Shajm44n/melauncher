@@ -4,13 +4,19 @@ A home-screen launcher for Android, built first for a Galaxy S23 Ultra. One phon
 Daily routine, Focus and Sleep each get their own look, their own apps on the home screen, their own wallpaper (home and
 lock) and, for Focus and Sleep, Do Not Disturb. The aim is a phone that looks the way you want and pulls at you less.
 
-| Glass | Black text | Monochrome icons | Art + clock |
-|---|---|---|---|
-| ![Glass](docs/screenshots/glass_home.jpg) | ![Black text](docs/screenshots/black_home.jpg) | ![Monochrome icons](docs/screenshots/mono_home.jpg) | ![Art + clock](docs/screenshots/art_home.jpg) |
+| Work | Family | Daily routine | Focus | Sleep |
+|---|---|---|---|---|
+| ![Work](docs/screenshots/work_view.jpg) | ![Family](docs/screenshots/family_view.jpg) | ![Daily routine](docs/screenshots/routine_view.jpg) | ![Focus](docs/screenshots/focus_view.jpg) | ![Sleep](docs/screenshots/sleep_view.jpg) |
 
-| Pick a Space | Pause before a distracting app |
-|---|---|
-| ![Space picker](docs/screenshots/shared_picker.jpg) | ![Pause](docs/screenshots/shared_pause.jpg) |
+| Pick a Space | Suggestions from your app use | Pause before a distracting app |
+|---|---|---|
+| ![Space picker](docs/screenshots/picker_tips.jpg) | ![Suggestions](docs/screenshots/suggestions.jpg) | ![Pause](docs/screenshots/shared_pause.jpg) |
+
+## New: five views, sorted apps, suggestions
+
+- **Five Spaces, five views.** Work is clean monochrome with a "Social apps pause" chip; Family is frosted glass with big tiles and work mail hidden; Daily routine is the art clock; Focus is a countdown ring ("end focus early" takes you back); Sleep is a dim amber bedside clock with your next alarm and how much sleep is left.
+- **Apps sorted for you.** First run asks once for Usage access and fills each Space with the apps you actually use at that time of day. Skip it and each Space keeps its usual apps.
+- **It keeps learning.** Spaces looks at the last week of app use and at which Space was on screen, then suggests small changes: pin an app you open often, unpin one you never open there, or add a pause before an app that eats time. Apply or dismiss in Settings. Nothing leaves your phone.
 
 ## What it does (stage 1)
 
