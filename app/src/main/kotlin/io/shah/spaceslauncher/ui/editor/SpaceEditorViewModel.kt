@@ -88,6 +88,33 @@ class SpaceEditorViewModel(
 
     fun setFeed(on: Boolean) = edit { it.copy(feed = on) }
     fun setIconPack(pkg: String?) = edit { it.copy(iconPack = pkg) }
+
+    /** This Space's switching rules, in priority order. */
+    val rules: StateFlow<List<io.shah.spaceslauncher.model.Rule>> = store.config.map { c -> c?.rules.orEmpty().filter { it.spaceId == spaceId } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    private fun rulesChange(transform: (List<io.shah.spaceslauncher.model.Rule>) -> List<io.shah.spaceslauncher.model.Rule>) {
+        viewModelScope.launch { store.update { c -> c.copy(rules = transform(c.rules)) } }
+    }
+
+    /** New rules go last (lowest priority) and start on. */
+    private fun addRule(trigger: io.shah.spaceslauncher.model.Trigger) = rulesChange { rs ->
+        rs + io.shah.spaceslauncher.model.Rule("$spaceId-${java.util.UUID.randomUUID().toString().take(8)}", spaceId, trigger, enabled = true)
+    }
+
+    fun addSchedule(days: Set<Int>, startMinute: Int, endMinute: Int) {
+        val clean = days.filterTo(mutableSetOf()) { it in 1..7 }
+        if (clean.isEmpty()) return
+        addRule(io.shah.spaceslauncher.model.Trigger.Schedule(clean, startMinute.coerceIn(0, 1439), endMinute.coerceIn(0, 1439)))
+    }
+
+    fun addBluetooth(address: String, name: String) = addRule(io.shah.spaceslauncher.model.Trigger.Bluetooth(address, name.ifBlank { address }))
+
+    fun addWifi(ssid: String) { ssid.trim().takeIf { it.isNotEmpty() }?.let { addRule(io.shah.spaceslauncher.model.Trigger.Wifi(it)) } }
+
+    fun setRuleEnabled(id: String, on: Boolean) = rulesChange { rs -> rs.map { if (it.id == id && it.spaceId == spaceId) it.copy(enabled = on) else it } }
+
+    fun deleteRule(id: String) = rulesChange { rs -> rs.filterNot { it.id == id && it.spaceId == spaceId } }
     fun setSoundMode(mode: io.shah.spaceslauncher.model.SoundMode) = edit(reapply = true) { it.copy(sound = it.sound.copy(mode = mode)) }
     fun setRingtone(uri: String?) = edit(reapply = true) { it.copy(sound = it.sound.copy(ringtone = uri)) }
 

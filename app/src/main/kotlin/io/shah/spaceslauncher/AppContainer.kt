@@ -129,7 +129,7 @@ class AppContainer(context: Context) {
                 }
                 .collect { auto.check() }
         }
-        io.shah.spaceslauncher.auto.WifiWatcher.start(app) { ssid -> if (ssid != wifiSsid) { wifiSsid = ssid; scope.launch { auto.check() } } }
+        startWifi()
         scope.launch {
             store.config.filterNotNull()
                 .distinctUntilChanged { a, b ->
@@ -144,4 +144,9 @@ class AppContainer(context: Context) {
     }
 
     @Volatile private var syncing = false
+
+    /** Watch the Wi-Fi network's name for Wi-Fi rules (does nothing without precise location). */
+    fun startWifi() = io.shah.spaceslauncher.auto.WifiWatcher.start(app) { ssid ->
+        if (ssid != wifiSsid) { wifiSsid = ssid; scope.launch { auto.check() } }
+    }
 }

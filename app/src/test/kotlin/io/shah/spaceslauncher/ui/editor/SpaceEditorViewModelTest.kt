@@ -39,6 +39,47 @@ class SpaceEditorViewModelTest {
         assertEquals(null, store.config.value!!.spaces.first { it.id == "work" }.sound.ringtone)
     }
 
+    private val rules get() = store.config.value!!.rules
+
+    @Test fun addScheduleRule() {
+        vm().addSchedule(setOf(6, 7), 10 * 60, 14 * 60)
+        val r = rules.last()
+        assertEquals("work", r.spaceId)
+        assertEquals(io.shah.spaceslauncher.model.Trigger.Schedule(setOf(6, 7), 600, 840), r.trigger)
+        assertEquals(true, r.enabled)
+        assertEquals(rules.size, rules.map { it.id }.distinct().size)
+    }
+
+    @Test fun addScheduleRejectsNoDays() {
+        val before = rules
+        vm().addSchedule(emptySet(), 600, 840)
+        assertEquals(before, rules)
+    }
+
+    @Test fun addBluetoothAndWifi() {
+        val vm = vm()
+        vm.addBluetooth("AA:BB", "Car")
+        vm.addWifi("  Office  ")
+        assertEquals(listOf(io.shah.spaceslauncher.model.Trigger.Bluetooth("AA:BB", "Car"), io.shah.spaceslauncher.model.Trigger.Wifi("Office")), rules.takeLast(2).map { it.trigger })
+    }
+
+    @Test fun toggleRule() {
+        val vm = vm()
+        vm.setRuleEnabled("work-weekdays", true)
+        assertEquals(true, rules.first { it.id == "work-weekdays" }.enabled)
+        vm.setRuleEnabled("family-evenings", true) // another Space's rule: not this editor's to change
+        assertEquals(false, rules.first { it.id == "family-evenings" }.enabled)
+    }
+
+    @Test fun deleteRule() {
+        vm().deleteRule("work-weekdays")
+        assertEquals(listOf("family-evenings"), rules.map { it.id })
+    }
+
+    @Test fun rulesOfThisSpace() {
+        assertEquals(listOf("work-weekdays"), vm().rules.value.map { it.id })
+    }
+
     @Test fun iconPackPerSpace() {
         val vm = vm()
         vm.setIconPack("com.pack")

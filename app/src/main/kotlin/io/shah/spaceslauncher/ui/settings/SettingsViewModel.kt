@@ -72,6 +72,16 @@ class SettingsViewModel(
     fun setDockEnabled(on: Boolean) = change { it.copy(dockEnabled = on) }
     fun setThreeFingerSwipe(on: Boolean) = change { it.copy(threeFingerSwipe = on) }
     fun setNotesOnHome(on: Boolean) = change { it.copy(notesOnHome = on) }
+
+    /** Rules higher in the list win when several hold. */
+    fun moveRule(id: String, up: Boolean) = change { c ->
+        val i = c.rules.indexOfFirst { it.id == id }
+        val j = if (up) i - 1 else i + 1
+        if (i < 0 || j !in c.rules.indices) c
+        else c.copy(rules = c.rules.toMutableList().also { java.util.Collections.swap(it, i, j) })
+    }
+
+    fun setHeadsUp(minutes: Int) = change { it.copy(headsUpMinutes = minutes.coerceIn(0, 60)) }
     fun setHomeSpace(id: String) = change { c -> if (c.spaces.any { it.id == id }) c.copy(homeSpaceId = id) else c }
 
     /** Adds a Space from the gallery; null if it's already there. Returns its id. */

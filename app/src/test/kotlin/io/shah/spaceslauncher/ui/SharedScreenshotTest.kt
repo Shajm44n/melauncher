@@ -3,6 +3,8 @@ package io.shah.spaceslauncher.ui
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onAllNodesWithText
 import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.compose.ui.test.onNodeWithText
@@ -30,9 +32,9 @@ class SharedScreenshotTest {
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
     }
 
-    private fun show(state: HomeUiState) = compose.setContent {
+    private fun show(state: HomeUiState, actions: HomeActions = NoActions) = compose.setContent {
         CompositionLocalProvider(LocalIconLoader provides Sample.icons, LocalNow provides FIXED_NOW) {
-            HomeHost(state, NoActions)
+            HomeHost(state, actions)
         }
     }
 
@@ -72,6 +74,15 @@ class SharedScreenshotTest {
         show(Sample.state("routine").copy(held = HeldSummary("Focus", 80, listOf("WhatsApp" to 7, "Gmail" to 3))))
         compose.onNodeWithText("WhatsApp 7 · Gmail 3", substring = true).assertIsDisplayed()
         capture("shared_held_apps")
+    }
+
+    @Test fun switchBannerWithUndo() {
+        var undone = false
+        show(Sample.state("work").copy(banner = "Switched to Work · weekday schedule"), object : HomeActions by NoActions { override fun onUndoSwitch() { undone = true } })
+        compose.onNodeWithText("Switched to Work · weekday schedule").assertIsDisplayed()
+        capture("banner")
+        compose.onNodeWithText("Undo").performClick()
+        assertTrue(undone)
     }
 
     @Test fun monoFeed() {

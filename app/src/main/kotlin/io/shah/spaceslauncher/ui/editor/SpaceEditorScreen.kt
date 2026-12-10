@@ -1,6 +1,12 @@
 package io.shah.spaceslauncher.ui.editor
 
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
@@ -69,6 +75,16 @@ fun SpaceEditorScreen(
     ringtoneName: (String) -> String = { "Chosen ringtone" },
     /** Installed third-party icon packs (package to label). */
     iconPacks: List<io.shah.spaceslauncher.apps.IconPack> = emptyList(),
+    /** Paired Bluetooth devices (address to name); null until "Nearby devices" is allowed. */
+    bluetoothDevices: () -> List<Pair<String, String>>? = { emptyList() },
+    onAllowBluetooth: () -> Unit = {},
+    /** Precise location is allowed, so the Wi-Fi name can be read. */
+    wifiAccess: Boolean = false,
+    currentWifi: () -> String? = { null },
+    onAllowWifi: () -> Unit = {},
+    /** A schedule rule was turned on: the heads-up needs notification permission. */
+    onScheduleOn: () -> Unit = {},
+    is24Hour: Boolean = true,
 ) {
     val space by vm.space.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
@@ -81,6 +97,8 @@ fun SpaceEditorScreen(
     var preferFor by remember { mutableStateOf<Role?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
     var choosingPack by remember { mutableStateOf(false) }
+    var adding by remember { mutableStateOf<AddRule?>(null) }
+    val rules by vm.rules.collectAsStateWithLifecycle()
     var name by rememberSaveable(s.id) { mutableStateOf(s.name) }
     fun slotLabel(slot: Slot) = resolve(slot)?.label ?: (slot as? Slot.ForRole)?.role?.label ?: "Not installed"
     fun appLabel(ref: io.shah.spaceslauncher.model.AppRef) = apps.firstOrNull { it.ref == ref }?.label ?: ref.pkg
@@ -157,6 +175,23 @@ fun SpaceEditorScreen(
                 FormRow("Ringtone", s.sound.ringtone?.let(ringtoneName) ?: "The phone's ringtone", onClick = onPickRingtone) {
                     if (s.sound.ringtone != null) IconButton(onClick = { vm.setRingtone(null) }) { Icon(Icons.Outlined.Close, "Use the phone's ringtone", tint = Form.Muted) }
                 }
+            }
+        }
+        item {
+            SectionTitle("Switch automatically")
+            FormCard {
+                rules.forEach { r ->
+                    FormRow(io.shah.spaceslauncher.ui.common.ruleTitle(r, is24Hour), if (r.enabled) "On" else "Off", onClick = {
+                        vm.setRuleEnabled(r.id, !r.enabled)
+                        if (!r.enabled && r.trigger is io.shah.spaceslauncher.model.Trigger.Schedule) onScheduleOn()
+                    }) {
+                        androidx.compose.material3.Switch(r.enabled, onCheckedChange = null, colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = Form.Accent, checkedThumbColor = Form.Bg))
+                        IconButton(onClick = { vm.deleteRule(r.id) }) { Icon(Icons.Outlined.Close, "Delete rule", tint = Form.Muted) }
+                    }
+                }
+                FormRow("Add a schedule", color = Form.Accent, onClick = { adding = AddRule.SCHEDULE })
+                FormRow("Add a Bluetooth device", "Like your car or earbuds", color = Form.Accent, onClick = { adding = AddRule.BLUETOOTH })
+                FormRow("Add a Wi-Fi network", "Needs precise location", color = Form.Accent, onClick = { adding = AddRule.WIFI })
             }
         }
         item {
@@ -266,6 +301,47 @@ fun SpaceEditorScreen(
             confirmButton = { TextButton(onClick = { iconFor = null }) { Text("Cancel") } },
         )
     }
+    when (adding) {
+        AddRule.SCHEDULE -> ScheduleDialog(is24Hour, onDismiss = { adding = null }) { days, start, end ->
+            adding = null; vm.addSchedule(days, start, end); onScheduleOn()
+        }
+        AddRule.BLUETOOTH -> {
+            val devices = bluetoothDevices()
+            AlertDialog(
+                onDismissRequest = { adding = null },
+                title = { Text("Switch to ${s.name} when…") },
+                text = {
+                    androidx.compose.foundation.layout.Column {
+                        when {
+                            devices == null -> FormRow("Allow Nearby devices", "To see your paired devices", color = Form.Accent, onClick = onAllowBluetooth)
+                            devices.isEmpty() -> Text("No paired devices. Pair one in the phone's Bluetooth settings first.", color = Form.Muted)
+                            else -> devices.forEach { (address, name) -> FormRow(name, onClick = { adding = null; vm.addBluetooth(address, name) }) }
+                        }
+                    }
+                },
+                confirmButton = { TextButton(onClick = { adding = null }) { Text("Cancel") } },
+            )
+        }
+        AddRule.WIFI -> {
+            var ssid by remember { mutableStateOf(currentWifi().orEmpty()) }
+            AlertDialog(
+                onDismissRequest = { adding = null },
+                title = { Text("Switch to ${s.name} on Wi-Fi") },
+                text = {
+                    androidx.compose.foundation.layout.Column {
+                        if (!wifiAccess) {
+                            Text("Android shows a Wi-Fi network's name only to apps with precise location. Spaces uses it for this and nothing else.", color = Form.Muted)
+                            FormRow("Allow precise location", color = Form.Accent, onClick = onAllowWifi)
+                        }
+                        OutlinedTextField(ssid, { ssid = it }, label = { Text("Network name") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                    }
+                },
+                confirmButton = { TextButton(onClick = { adding = null; vm.addWifi(ssid) }, enabled = ssid.isNotBlank()) { Text("Add") } },
+                dismissButton = { TextButton(onClick = { adding = null }) { Text("Cancel") } },
+            )
+        }
+        null -> {}
+    }
     if (choosingPack) {
         AlertDialog(
             onDismissRequest = { choosingPack = false },
@@ -289,4 +365,44 @@ fun SpaceEditorScreen(
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Keep") } },
         )
     }
+}
+
+private enum class AddRule { SCHEDULE, BLUETOOTH, WIFI }
+
+/** Days (Monday first) and start and end times, with the phone's own time picker. */
+@Composable
+private fun ScheduleDialog(is24: Boolean, onDismiss: () -> Unit, onAdd: (Set<Int>, Int, Int) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var days by remember { mutableStateOf(setOf(1, 2, 3, 4, 5)) }
+    var start by remember { mutableStateOf(9 * 60) }
+    var end by remember { mutableStateOf(17 * 60) }
+    fun pick(minute: Int, set: (Int) -> Unit) =
+        android.app.TimePickerDialog(context, { _, h, m -> set(h * 60 + m) }, minute / 60, minute % 60, is24).show()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Add a schedule") },
+        text = {
+            androidx.compose.foundation.layout.Column {
+                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
+                    listOf("M", "T", "W", "T", "F", "S", "S").forEachIndexed { i, letter ->
+                        val day = i + 1
+                        val on = day in days
+                        Text(
+                            letter, color = if (on) Form.Bg else Form.Ink,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            modifier = Modifier.size(34.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                                .background(if (on) Form.Accent else Form.Card)
+                                .clickable(role = androidx.compose.ui.semantics.Role.Checkbox) { days = if (on) days - day else days + day }
+                                .padding(top = 7.dp)
+                                .semantics { contentDescription = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")[i] },
+                        )
+                    }
+                }
+                FormRow("Starts", io.shah.spaceslauncher.ui.common.timeText(start, is24), onClick = { pick(start) { start = it } })
+                FormRow("Ends", io.shah.spaceslauncher.ui.common.timeText(end, is24) + if (end <= start) " (next day)" else "", onClick = { pick(end) { end = it } })
+            }
+        },
+        confirmButton = { TextButton(onClick = { onAdd(days, start, end) }, enabled = days.isNotEmpty()) { Text("Add") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }

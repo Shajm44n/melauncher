@@ -1,5 +1,6 @@
 package io.shah.spaceslauncher.ui.settings
 
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.foundation.layout.Column
 import io.shah.spaceslauncher.model.Presets
 import androidx.compose.foundation.layout.Row
@@ -41,6 +42,7 @@ fun SettingsScreen(
     onAllowUsage: () -> Unit = {},
     notesAccess: Boolean = false,
     onAllowNotes: () -> Unit = {},
+    is24Hour: Boolean = true,
 ) {
     val config by vm.config.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
@@ -96,6 +98,23 @@ fun SettingsScreen(
                 c.dock.take(3).forEachIndexed { i, slot -> FormRow(slotLabel(slot), if (i == 0) "Always first" else null) }
                 FormRow(c.dock.getOrNull(3)?.let(::slotLabel) ?: "Empty", "Your choice — tap to change", onClick = { pickSlot4 = true })
             }
+        }
+        item {
+            SectionTitle("Automatic switching")
+            FormCard {
+                if (c.rules.isEmpty()) FormRow("No rules yet", "Add them in a Space: Switch automatically")
+                c.rules.forEachIndexed { i, r ->
+                    val space = c.spaces.firstOrNull { it.id == r.spaceId }?.name ?: return@forEachIndexed
+                    FormRow("$space · ${io.shah.spaceslauncher.ui.common.ruleTitle(r, is24Hour)}", if (r.enabled) "On" else "Off", onClick = { onEditSpace(r.spaceId) }) {
+                        if (i > 0) androidx.compose.material3.IconButton(onClick = { vm.moveRule(r.id, up = true) }) {
+                            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.KeyboardArrowUp, "Higher priority", tint = Form.Muted)
+                        }
+                    }
+                }
+                if (c.rules.size > 1) FormRow("Higher in the list wins when rules overlap", color = Form.Muted)
+            }
+            SectionTitle("Heads-up before a scheduled switch")
+            io.shah.spaceslauncher.ui.common.ChipRow(listOf(0, 5, 10, 15), c.headsUpMinutes, { if (it == 0) "Off" else "$it min" }, vm::setHeadsUp)
         }
         item {
             SectionTitle("Gestures")

@@ -112,4 +112,44 @@ class FormsScreenshotTest {
         compose.onNodeWithText("Shajmaan Sharafudheen").assertIsDisplayed()
         compose.onNodeWithText("Developer").assertIsDisplayed()
     }
+
+    @Test fun editorRules() {
+        val vm = SpaceEditorViewModel(store, "work")
+        var askedNotifications = 0
+        compose.setContent {
+            FormTheme {
+                SpaceEditorScreen(vm, apps, { null }, quietAccess = true, onAllowQuiet = {}, onPickPhoto = {}, onClose = {},
+                    bluetoothDevices = { listOf("AA:BB:CC:DD:EE:FF" to "Car") }, onScheduleOn = { askedNotifications++ })
+            }
+        }
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Add a Wi-Fi network"))
+        compose.onNodeWithText("Weekdays · 9:00–17:30").performClick()
+        compose.waitForIdle()
+        assertEquals(true, store.config.value!!.rules.first { it.id == "work-weekdays" }.enabled)
+        assertEquals(1, askedNotifications)
+        compose.onNodeWithText("Add a Bluetooth device").performClick()
+        compose.onNodeWithText("Car").performClick()
+        compose.waitForIdle()
+        assertEquals(io.shah.spaceslauncher.model.Trigger.Bluetooth("AA:BB:CC:DD:EE:FF", "Car"), store.config.value!!.rules.last().trigger)
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Add a Wi-Fi network"))
+        compose.onNodeWithText("When Car connects").assertExists()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/editor_rules.png")
+        compose.onNodeWithText("Add a schedule").performClick()
+        compose.onNodeWithText("Starts").assertExists()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/editor_schedule.png")
+    }
+
+    @Test fun settingsAutomaticSwitching() {
+        val vm = SettingsViewModel(store, tmp.root)
+        compose.setContent { FormTheme { SettingsScreen(vm, apps, { null }, quietAccess = true, onAllowQuiet = {}, onEditSpace = {}, onExport = {}, onImport = {}, onClose = {}) } }
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("15 min"))
+        compose.onNodeWithText("Sleep · Every day · 22:00–6:00").assertExists()
+        compose.onNodeWithText("10 min").performClick()
+        compose.waitForIdle()
+        assertEquals(10, store.config.value!!.headsUpMinutes)
+        compose.onAllNodes(androidx.compose.ui.test.hasContentDescription("Higher priority")).onFirst().performClick()
+        compose.waitForIdle()
+        assertEquals("work-weekdays", store.config.value!!.rules.first().id)
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings_rules.png")
+    }
 }

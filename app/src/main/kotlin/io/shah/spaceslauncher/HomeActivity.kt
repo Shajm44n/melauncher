@@ -58,6 +58,32 @@ class HomeActivity : ComponentActivity() {
     private var screen by mutableStateOf<Screen>(Screen.Home)
     private var quietAccess by mutableStateOf(false)
     private var notesAccess by mutableStateOf(false)
+    private var btAccess by mutableStateOf(false)
+    private var wifiAccess by mutableStateOf(false)
+
+    private fun granted(permission: String) = checkSelfPermission(permission) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    private fun refreshRuleAccess() {
+        btAccess = android.os.Build.VERSION.SDK_INT < 31 || granted(android.Manifest.permission.BLUETOOTH_CONNECT)
+        wifiAccess = granted(android.Manifest.permission.ACCESS_FINE_LOCATION)
+    }
+    private val askPermissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        refreshRuleAccess()
+        if (wifiAccess) container.startWifi()
+    }
+    private fun ask(vararg permissions: String) {
+        val missing = permissions.filterNot(::granted)
+        if (missing.isNotEmpty()) askPermissions.launch(missing.toTypedArray())
+    }
+
+    /** Paired devices for Bluetooth rules; null until "Nearby devices" is allowed. */
+    @android.annotation.SuppressLint("MissingPermission")
+    private fun pairedDevices(): List<Pair<String, String>>? {
+        if (!btAccess) return null
+        return runCatching {
+            getSystemService(android.bluetooth.BluetoothManager::class.java)?.adapter?.bondedDevices.orEmpty()
+                .map { it.address to (it.name ?: it.address) }.sortedBy { it.second.lowercase() }
+        }.getOrDefault(emptyList())
+    }
 
     private val vm: HomeViewModel by viewModels {
         viewModelFactory {
@@ -169,6 +195,13 @@ class HomeActivity : ComponentActivity() {
                         },
                         ringtoneName = ::ringtoneName,
                         iconPacks = remember { io.shah.spaceslauncher.apps.IconPacks(this@HomeActivity).installed() },
+                        bluetoothDevices = ::pairedDevices,
+                        onAllowBluetooth = { if (android.os.Build.VERSION.SDK_INT >= 31) ask(android.Manifest.permission.BLUETOOTH_CONNECT) },
+                        wifiAccess = wifiAccess,
+                        currentWifi = { container.wifiSsid },
+                        onAllowWifi = { ask(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION) },
+                        onScheduleOn = { if (android.os.Build.VERSION.SDK_INT >= 33) ask(android.Manifest.permission.POST_NOTIFICATIONS) },
+                        is24Hour = android.text.format.DateFormat.is24HourFormat(this@HomeActivity),
                         onClose = { screen = Screen.Home },
                     )
                 }
@@ -182,6 +215,7 @@ class HomeActivity : ComponentActivity() {
                         onAllowUsage = ::openUsageAccess,
                         notesAccess = notesAccess,
                         onAllowNotes = { runCatching { startActivity(io.shah.spaceslauncher.notify.SpacesNotificationListener.requestAccessIntent()) } },
+                        is24Hour = android.text.format.DateFormat.is24HourFormat(this@HomeActivity),
                     )
                 }
                 Screen.Home -> {
@@ -203,6 +237,7 @@ class HomeActivity : ComponentActivity() {
         super.onResume()
         quietAccess = container.quiet.hasAccess()
         notesAccess = io.shah.spaceslauncher.notify.SpacesNotificationListener.hasAccess(this)
+        refreshRuleAccess()
         // Look at app use again now and then (at most every six hours), off the main thread.
         lifecycleScope.launch { container.store.config.first()?.takeIf { it.firstRunDone }?.let { container.suggestions.refresh(it) } }
         // Alarms are inexact: catch up on a rule change that happened while the phone slept.

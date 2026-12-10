@@ -128,4 +128,20 @@ class SettingsViewModelTest {
         vm.deleteSpace("family")
         assertEquals(2, changes)
     }
+
+    @Test fun moveRuleUp() {
+        val vm = vm()
+        val ids = c.rules.map { it.id }
+        vm.moveRule(ids[1], up = true)
+        assertEquals(listOf(ids[1], ids[0]) + ids.drop(2), c.rules.map { it.id })
+        vm.moveRule(ids[1], up = true) // already first
+        assertEquals(ids[1], c.rules.first().id)
+    }
+
+    @Test fun headsUpMinutes() {
+        vm().setHeadsUp(15)
+        assertEquals(15, c.headsUpMinutes)
+        vm().setHeadsUp(0)
+        assertEquals(0, c.headsUpMinutes)
+    }
 }
