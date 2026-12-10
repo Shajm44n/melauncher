@@ -106,6 +106,21 @@ class HomeViewModelTest {
         assertEquals(3, vm.state.value!!.suggestionCount)
     }
 
+    private fun TestScope.workPrefers(role: Role, app: io.shah.spaceslauncher.apps.InstalledApp) = vm(current = "work") { c ->
+        c.copy(spaces = c.spaces.map { if (it.id == "work") it.copy(roleApps = mapOf(role to app.ref)) else it })
+    }
+
+    @Test fun preferredAppOpensForRoleSlot() = runTest(dispatcher) {
+        val vm = workPrefers(Role.MAIL, camera)
+        assertEquals(camera, vm.state.value!!.pinned.first())
+    }
+
+    @Test fun webSearchUsesPreferredBrowser() = runTest(dispatcher) {
+        val vm = workPrefers(Role.BROWSER, camera)
+        vm.onWebSearch("weather"); runCurrent()
+        assertEquals(camera.ref.pkg, source.webBrowsers.last())
+    }
+
     @Test fun stateCarriesNextAlarm() = runTest(dispatcher) {
         alarm = 123_456L
         val vm = vm(current = "sleep")

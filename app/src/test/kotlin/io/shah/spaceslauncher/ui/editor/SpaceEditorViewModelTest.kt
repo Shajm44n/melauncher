@@ -30,6 +30,15 @@ class SpaceEditorViewModelTest {
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
     @After fun tearDown() = Dispatchers.resetMain()
 
+    @Test fun setPreferredApp() {
+        val vm = vm()
+        val ref = io.shah.spaceslauncher.model.AppRef("com.brave", "a")
+        vm.setPreferredApp(io.shah.spaceslauncher.model.Role.BROWSER, ref)
+        assertEquals(mapOf(io.shah.spaceslauncher.model.Role.BROWSER to ref), store.config.value!!.spaces.first { it.id == "work" }.roleApps)
+        vm.setPreferredApp(io.shah.spaceslauncher.model.Role.BROWSER, null)
+        assertEquals(emptyMap<Any, Any>(), store.config.value!!.spaces.first { it.id == "work" }.roleApps)
+    }
+
     @Test fun renameTrimsAndRejectsBlank() {
         val vm = vm()
         vm.rename("  Office  ")

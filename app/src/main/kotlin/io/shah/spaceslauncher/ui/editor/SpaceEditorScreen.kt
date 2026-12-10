@@ -44,6 +44,9 @@ import io.shah.spaceslauncher.ui.common.SwitchRow
 import io.shah.spaceslauncher.ui.theme.displayName
 
 /** A role's name as people say it: VIDEO_CALL → "Video call". */
+/** Roles a Space can open in its own app (main spec §5.2, "preferred app per role"). */
+val PREFERRED_ROLES = listOf(Role.BROWSER, Role.MAIL, Role.MUSIC, Role.MAPS, Role.CAMERA)
+
 val Role.label: String get() = name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
 
 private enum class Picking { PIN, HIDE, PAUSE, DOCK, ICON_APP }
@@ -70,6 +73,7 @@ fun SpaceEditorScreen(
     var more by rememberSaveable { mutableStateOf(false) }
     var picking by remember { mutableStateOf<Picking?>(null) }
     var iconFor by remember { mutableStateOf<InstalledApp?>(null) }
+    var preferFor by remember { mutableStateOf<Role?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
     var name by rememberSaveable(s.id) { mutableStateOf(s.name) }
     fun slotLabel(slot: Slot) = resolve(slot)?.label ?: (slot as? Slot.ForRole)?.role?.label ?: "Not installed"
@@ -193,6 +197,17 @@ fun SpaceEditorScreen(
                     FormRow("Change an app's icon", "Line icons in Monochrome", color = Form.Accent, onClick = { picking = Picking.ICON_APP })
                 }
             }
+            item {
+                SectionTitle("Preferred apps")
+                FormCard {
+                    PREFERRED_ROLES.forEach { role ->
+                        val chosen = s.roleApps[role]
+                        FormRow(role.label, chosen?.let(::appLabel) ?: "Usual app", onClick = { preferFor = role }) {
+                            if (chosen != null) IconButton(onClick = { vm.setPreferredApp(role, null) }) { Icon(Icons.Outlined.Close, "Use the usual app", tint = Form.Muted) }
+                        }
+                    }
+                }
+            }
         }
         item {
             SectionTitle("")
@@ -213,6 +228,12 @@ fun SpaceEditorScreen(
                 Picking.DOCK -> vm.setDockOverride(s.dockOverride.orEmpty() + Slot.Fixed(app.ref))
                 Picking.ICON_APP -> iconFor = app
             }
+        }
+    }
+    preferFor?.let { role ->
+        AppPickerDialog("${role.label} in ${s.name}", apps, onDismiss = { preferFor = null }) { app ->
+            preferFor = null
+            vm.setPreferredApp(role, app.ref)
         }
     }
     iconFor?.let { app ->

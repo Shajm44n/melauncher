@@ -14,7 +14,8 @@ class FakeAppSource(var apps: List<InstalledApp> = emptyList()) : AppSource {
     }
     val webSearches = mutableListOf<String>()
     var webResult = true
-    override fun searchWeb(query: String): Boolean { webSearches += query; return webResult }
+    val webBrowsers = mutableListOf<String?>()
+    override fun searchWeb(query: String, browserPkg: String?): Boolean { webSearches += query; webBrowsers += browserPkg; return webResult }
     override fun observe(onChange: () -> Unit) { listener = onChange }
     fun changed() = listener?.invoke()
 

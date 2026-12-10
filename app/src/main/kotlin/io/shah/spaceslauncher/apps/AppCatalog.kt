@@ -21,7 +21,8 @@ interface AppSource {
     fun load(): List<InstalledApp>
     fun launch(app: InstalledApp, sourceBounds: Rect?): Boolean
     /** Opens the phone's web search with [query]; false when no app can. */
-    fun searchWeb(query: String): Boolean
+    /** Opens a web search, in [browserPkg] if given and able to, else in whatever handles it. */
+    fun searchWeb(query: String, browserPkg: String? = null): Boolean
     fun observe(onChange: () -> Unit)
 }
 
@@ -50,7 +51,7 @@ class AppCatalog(private val source: AppSource) {
     }
 
     fun launch(app: InstalledApp, sourceBounds: Rect? = null): Boolean = source.launch(app, sourceBounds)
-    fun searchWeb(query: String): Boolean = source.searchWeb(query)
+    fun searchWeb(query: String, browserPkg: String? = null): Boolean = source.searchWeb(query, browserPkg)
 
     private fun sorted(list: List<InstalledApp>) = list.sortedWith(compareBy({ it.label.lowercase() }, { it.ref.userSerial }))
 }
@@ -75,13 +76,13 @@ class LauncherAppsSource(context: Context) : AppSource {
         true
     }.getOrDefault(false)
 
-    override fun searchWeb(query: String): Boolean = runCatching {
-        app.startActivity(
-            android.content.Intent(android.content.Intent.ACTION_WEB_SEARCH)
-                .putExtra(android.app.SearchManager.QUERY, query)
-                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-        )
-    }.isSuccess
+    override fun searchWeb(query: String, browserPkg: String?): Boolean {
+        fun intent() = android.content.Intent(android.content.Intent.ACTION_WEB_SEARCH)
+            .putExtra(android.app.SearchManager.QUERY, query)
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (browserPkg != null && runCatching { app.startActivity(intent().setPackage(browserPkg)) }.isSuccess) return true
+        return runCatching { app.startActivity(intent()) }.isSuccess
+    }
 
     override fun observe(onChange: () -> Unit) {
         launcherApps.registerCallback(object : LauncherApps.Callback() {

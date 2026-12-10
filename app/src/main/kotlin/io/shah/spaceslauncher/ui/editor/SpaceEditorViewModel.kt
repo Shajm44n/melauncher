@@ -81,6 +81,11 @@ class SpaceEditorViewModel(
     fun setSearchBar(bar: SearchBar) = edit { it.copy(search = it.search.copy(bar = bar)) }
     fun setSearchHint(hint: String) = edit { it.copy(search = it.search.copy(hint = hint.trim().take(40))) }
     fun setWebSearch(on: Boolean) = edit { it.copy(search = it.search.copy(web = on)) }
+    /** This Space's app for [role]; null goes back to the phone's usual app. */
+    fun setPreferredApp(role: io.shah.spaceslauncher.model.Role, app: io.shah.spaceslauncher.model.AppRef?) = edit(reapply = true) {
+        it.copy(roleApps = if (app == null) it.roleApps - role else it.roleApps + (role to app))
+    }
+
     fun setPauseSeconds(n: Int) = edit { it.copy(pauseSeconds = n.coerceIn(1, 10)) }
     fun setQuiet(enabled: Boolean) = edit(reapply = true) { it.copy(quiet = it.quiet.copy(enabled = enabled)) }
     fun setAllow(allow: QuietRule.Allow) = edit(reapply = true) { it.copy(quiet = it.quiet.copy(allow = allow)) }

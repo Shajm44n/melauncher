@@ -88,7 +88,8 @@ class HomeViewModel(
 
     private fun build(c: LauncherConfig, apps: List<InstalledApp>, e: Ephemeral): HomeUiState {
         val space = SpaceSwitcher.current(c)
-        val resolve = { slot: io.shah.spaceslauncher.model.Slot -> catalog.resolve(slot, roles::appFor) }
+        val roleFor = { r: io.shah.spaceslauncher.model.Role -> space.roleApps[r]?.let(catalog::find) ?: roles.appFor(r) }
+        val resolve = { slot: io.shah.spaceslauncher.model.Slot -> catalog.resolve(slot, roleFor) }
         val hiddenPkgs = space.hiddenRoles.flatMapTo(mutableSetOf()) { roles.packagesFor(it) }
         val pinned = space.pinned.map(resolve)
         val pinnedRefs = pinned.mapNotNullTo(mutableSetOf()) { it?.ref }
@@ -190,7 +191,8 @@ class HomeViewModel(
     override fun onEditSpace(id: String) { eph.update { it.copy(pickerOpen = false) }; navigate(Nav.EditSpace(id)) }
     override fun onWebSearch(query: String) {
         eph.update { it.copy(drawerOpen = false, query = "") }
-        if (!catalog.searchWeb(query)) eph.update { it.copy(hint = "No app on this phone can search the web") }
+        val browser = state.value?.space?.roleApps?.get(io.shah.spaceslauncher.model.Role.BROWSER)?.pkg
+        if (!catalog.searchWeb(query, browser)) eph.update { it.copy(hint = "No app on this phone can search the web") }
     }
 
     override fun onOpenSettings() { eph.update { it.copy(pickerOpen = false) }; navigate(Nav.Settings) }

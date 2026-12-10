@@ -66,6 +66,8 @@ data class Space(
     val search: SearchStyle = SearchStyle(),
     /** Length of a focus session when this Space is entered; 0 = no timer. */
     val focusMinutes: Int = 0,
+    /** This Space's own app for a role (browser, mail, music, maps, camera); others use the phone's usual app. */
+    val roleApps: Map<Role, AppRef> = emptyMap(),
 )
 
 /** Where a Space shows its search bar on the home screen. HIDDEN: no bar, swipe up still searches. */
