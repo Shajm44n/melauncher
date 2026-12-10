@@ -29,7 +29,12 @@ data class HomeUiState(
     val threeFingerSwipe: Boolean = true,
     /** When the next system alarm rings (epoch ms), if one is set. */
     val nextAlarmMs: Long? = null,
+    /** The running Focus session, in a Space with a focus timer. */
+    val focus: FocusState? = null,
 )
+
+/** A Focus session: how long, how much is left (never below 0), when it ends, and the Space to go back to. */
+data class FocusState(val totalMs: Long, val leftMs: Long, val endsAtMs: Long, val backTo: String?)
 
 interface HomeActions {
     fun onAppTap(app: InstalledApp)
@@ -49,6 +54,8 @@ interface HomeActions {
     fun onEditSpace(id: String)
     fun onOpenSettings()
     fun onWebSearch(query: String)
+    /** Leave a Focus session for the Space you came from (or the Home Space). */
+    fun onEndFocus() {}
 }
 
 /** Pinned apps to show on home: an app already in the dock is not repeated. */

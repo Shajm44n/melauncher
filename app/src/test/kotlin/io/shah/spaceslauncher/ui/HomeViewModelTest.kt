@@ -42,10 +42,16 @@ class HomeViewModelTest {
 
     private var alarm: Long? = null
 
-    private fun TestScope.vm(current: String = "work", vararg ids: String = arrayOf("work", "family", "routine", "focus", "sleep")): HomeViewModel {
-        val config = Presets.initialConfig(ids.toSet(), ThemeId.MONO).copy(currentId = current)
+    private lateinit var store: FakeConfigRepository
+
+    private fun TestScope.vm(
+        current: String = "work", vararg ids: String = arrayOf("work", "family", "routine", "focus", "sleep"),
+        tweak: (io.shah.spaceslauncher.model.LauncherConfig) -> io.shah.spaceslauncher.model.LauncherConfig = { it },
+    ): HomeViewModel {
+        val config = tweak(Presets.initialConfig(ids.toSet(), ThemeId.MONO).copy(currentId = current))
+        store = FakeConfigRepository(config)
         val vm = HomeViewModel(
-            store = FakeConfigRepository(config),
+            store = store,
             catalog = AppCatalog(source),
             roles = FakeRoles(
                 mapOf(Role.MAIL to mail, Role.PHONE to dialer, Role.CAMERA to camera),
@@ -57,6 +63,39 @@ class HomeViewModelTest {
         )
         runCurrent()
         return vm
+    }
+
+    @Test fun focusCountsDownFromEntry() = runTest(dispatcher) {
+        val vm = vm(current = "focus") { it.copy(enteredAtMs = 0L + 1, previousId = "work") }
+        advanceTimeBy(10 * 60_000L); runCurrent()
+        val f = vm.state.value!!.focus!!
+        assertEquals(50 * 60_000L, f.totalMs)
+        assertEquals(1 + 50 * 60_000L, f.endsAtMs)
+        assertTrue("left ${f.leftMs}", f.leftMs in 40 * 60_000L - 30_000L..40 * 60_000L + 1)
+        assertEquals("Work", f.backTo)
+    }
+
+    @Test fun focusOverShowsDone() = runTest(dispatcher) {
+        val vm = vm(current = "focus") { it.copy(enteredAtMs = 1, previousId = "work") }
+        advanceTimeBy(60 * 60_000L); runCurrent()
+        assertEquals(0L, vm.state.value!!.focus!!.leftMs)
+    }
+
+    @Test fun noFocusOutsideFocusSpace() = runTest(dispatcher) {
+        val vm = vm(current = "work") { it.copy(enteredAtMs = 1) }
+        assertEquals(null, vm.state.value!!.focus)
+    }
+
+    @Test fun endFocusGoesBack() = runTest(dispatcher) {
+        val vm = vm(current = "focus") { it.copy(enteredAtMs = 1, previousId = "family", homeSpaceId = "work") }
+        vm.onEndFocus(); runCurrent()
+        assertEquals("family", store.config.value!!.currentId)
+    }
+
+    @Test fun endFocusWithoutPreviousGoesHome() = runTest(dispatcher) {
+        val vm = vm(current = "focus") { it.copy(enteredAtMs = 1, previousId = null, homeSpaceId = "routine") }
+        vm.onEndFocus(); runCurrent()
+        assertEquals("routine", store.config.value!!.currentId)
     }
 
     @Test fun stateCarriesNextAlarm() = runTest(dispatcher) {

@@ -32,6 +32,26 @@ fun rememberNow(): Long {
     return now
 }
 
+/** Milliseconds left in a Focus session, counting down each second on screen (fixed in tests). */
+@Composable
+fun rememberFocusLeft(endsAtMs: Long, leftMs: Long): Long {
+    if (LocalNow.current != null) return leftMs
+    var left by remember(endsAtMs) { mutableLongStateOf(leftMs) }
+    LaunchedEffect(endsAtMs) {
+        while (left > 0) {
+            left = (endsAtMs - System.currentTimeMillis()).coerceAtLeast(0)
+            delay(1_000 - (left % 1_000).coerceAtMost(999))
+        }
+    }
+    return left
+}
+
+/** 1 452 000 → "24:12". */
+fun countdownText(ms: Long): String {
+    val s = (ms + 999) / 1_000
+    return "%d:%02d".format(s / 60, s % 60)
+}
+
 fun timeText(now: Long): String = SimpleDateFormat("H:mm", Locale.getDefault()).format(Date(now))
 fun dateText(now: Long, pattern: String): String = SimpleDateFormat(pattern, Locale.getDefault()).format(Date(now))
 fun hourOf(now: Long): Int = SimpleDateFormat("H", Locale.US).format(Date(now)).toInt()

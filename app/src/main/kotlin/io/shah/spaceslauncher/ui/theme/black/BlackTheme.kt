@@ -1,6 +1,15 @@
 package io.shah.spaceslauncher.ui.theme.black
 
 import io.shah.spaceslauncher.ui.common.WebSearchRow
+import io.shah.spaceslauncher.ui.common.rememberFocusLeft
+import io.shah.spaceslauncher.ui.common.countdownText
+import io.shah.spaceslauncher.ui.FocusState
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.Canvas
 import io.shah.spaceslauncher.ui.common.searchHint
 import io.shah.spaceslauncher.ui.common.searchOnBottom
 import io.shah.spaceslauncher.ui.common.searchOnTop
@@ -81,9 +90,14 @@ object BlackTheme : HomeTheme {
         Column(Modifier.fillMaxSize().swipeUp(actions::onOpenDrawer).safeDrawingPadding().padding(horizontal = 26.dp)) {
             SpaceName(state.space.name.lowercase(), t, actions::onOpenPicker, onLongClick = { actions.onEditSpace(state.space.id) }, modifier = Modifier.padding(top = 8.dp))
             if (state.searchOnTop) SearchLine(state.searchHint, t, actions::onOpenDrawer, Modifier.padding(top = 16.dp))
-            Spacer(Modifier.height(28.dp))
-            Text(timeText(now), color = t.ink, fontSize = 44.sp, fontWeight = FontWeight.Medium, letterSpacing = (-1).sp)
-            Text(dateText(now, "EEEE d").lowercase(), color = t.muted, fontSize = 20.sp)
+            val focus = state.focus
+            if (focus != null) {
+                FocusSession(focus, state.space.quiet.enabled, t, actions)
+            } else {
+                Spacer(Modifier.height(28.dp))
+                Text(timeText(now), color = t.ink, fontSize = 44.sp, fontWeight = FontWeight.Medium, letterSpacing = (-1).sp)
+                Text(dateText(now, "EEEE d").lowercase(), color = t.muted, fontSize = 20.sp)
+            }
             Spacer(Modifier.weight(1f))
             if (state.showChooseApps) {
                 Word("choose up to 3 apps for ${state.space.name.lowercase()}", t.muted, 22.sp) { actions.onChooseApps() }
@@ -99,6 +113,43 @@ object BlackTheme : HomeTheme {
                 )
             }
         }
+    }
+
+    /** The Focus timer: a thin ring running down, the time left, and a way out. */
+    @Composable
+    private fun FocusSession(f: FocusState, quiet: Boolean, t: ThemeTokens, actions: HomeActions) {
+        val left = rememberFocusLeft(f.endsAtMs, f.leftMs)
+        val done = left <= 0
+        Box(Modifier.fillMaxWidth().padding(top = 32.dp), contentAlignment = Alignment.Center) {
+            val fraction = if (f.totalMs > 0) (left.toFloat() / f.totalMs).coerceIn(0f, 1f) else 0f
+            Canvas(Modifier.size(236.dp)) {
+                val stroke = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
+                val inset = stroke.width / 2
+                val arcSize = Size(size.width - stroke.width, size.height - stroke.width)
+                drawArc(t.panelBorder, 0f, 360f, false, Offset(inset, inset), arcSize, style = stroke)
+                drawArc(t.ink, -90f, 360f * fraction, false, Offset(inset, inset), arcSize, style = stroke)
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                if (done) {
+                    Text("Focus done", color = t.ink, fontSize = 34.sp, fontWeight = FontWeight.Light)
+                } else {
+                    Text(countdownText(left), color = t.ink, fontSize = 56.sp, fontWeight = FontWeight.Light, letterSpacing = (-2).sp)
+                    Text("left · ends ${timeText(f.endsAtMs)}", color = t.muted, fontSize = 15.sp)
+                }
+            }
+        }
+        if (quiet && !done) {
+            Text(
+                "Notifications are held. Everything else is resting until the timer ends.",
+                color = t.muted, fontSize = 15.sp, lineHeight = 22.sp, modifier = Modifier.padding(top = 24.dp),
+            )
+        }
+        val back = if (done) f.backTo?.let { "back to $it" } ?: "leave focus" else "end focus early"
+        Text(
+            back, color = if (done) t.ink else t.muted, fontSize = if (done) 22.sp else 15.sp,
+            modifier = Modifier.padding(top = 12.dp).clip(RoundedCornerShape(12.dp)).clickable(onClick = actions::onEndFocus)
+                .heightIn(min = 48.dp).padding(vertical = 12.dp),
+        )
     }
 
     /** Black text's search bar: just words on a hairline. */

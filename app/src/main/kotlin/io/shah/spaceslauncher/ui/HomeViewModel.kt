@@ -23,6 +23,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 class HomeViewModel(
     private val store: ConfigRepository,
@@ -38,6 +41,7 @@ class HomeViewModel(
 
     companion object {
         const val GESTURE_TIP = "Tip: swipe with three fingers to change Space"
+        const val FOCUS_TICK_MS = 30_000L
     }
 
     sealed interface Nav {
@@ -55,9 +59,19 @@ class HomeViewModel(
     )
 
     private val eph = MutableStateFlow(Ephemeral())
+    /** Bumped while a Focus timer runs, so the time left moves on. */
+    private val tick = MutableStateFlow(0)
     private var pauseJob: Job? = null
 
     init {
+        viewModelScope.launch {
+            store.config.map { c -> c?.let { focusEnd(it) } }.distinctUntilChanged().collectLatest { end ->
+                while (end != null && clock() < end) {
+                    delay(minOf(FOCUS_TICK_MS, end - clock()))
+                    tick.update { it + 1 }
+                }
+            }
+        }
         viewModelScope.launch {
             controller.outcomes.collect { o ->
                 pauseJob?.cancel()
@@ -67,7 +81,7 @@ class HomeViewModel(
     }
 
     val state: StateFlow<HomeUiState?> =
-        combine(store.config, catalog.apps, eph) { c, apps, e -> c?.let { build(it, apps, e) } }
+        combine(store.config, catalog.apps, eph, tick) { c, apps, e, _ -> c?.let { build(it, apps, e) } }
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private fun build(c: LauncherConfig, apps: List<InstalledApp>, e: Ephemeral): HomeUiState {
@@ -78,6 +92,10 @@ class HomeViewModel(
         val pinnedRefs = pinned.mapNotNullTo(mutableSetOf()) { it?.ref }
         return HomeUiState(
             nextAlarmMs = runCatching { nextAlarm() }.getOrNull(),
+            focus = focusEnd(c)?.let { end ->
+                val back = (c.previousId?.takeIf { it != space.id } ?: c.homeSpaceId.takeIf { it != space.id })
+                FocusState(space.focusMinutes * 60_000L, (end - clock()).coerceAtLeast(0), end, c.spaces.firstOrNull { it.id == back }?.name)
+            },
             space = space,
             spaces = c.spaces,
             pinned = pinned,
@@ -94,6 +112,18 @@ class HomeViewModel(
             pauseApps = apps.filter { isPauseApp(it, space) }.mapTo(mutableSetOf()) { it.ref },
             threeFingerSwipe = c.threeFingerSwipe,
         )
+    }
+
+    /** When the current Space's Focus timer ends, if it has one and we know when it was entered. */
+    private fun focusEnd(c: LauncherConfig): Long? {
+        val space = SpaceSwitcher.current(c)
+        if (space.focusMinutes <= 0 || c.enteredAtMs <= 0) return null
+        return c.enteredAtMs + space.focusMinutes * 60_000L
+    }
+
+    override fun onEndFocus() = switchTo { c ->
+        val back = c.previousId?.takeIf { id -> id != c.currentId && c.spaces.any { it.id == id } } ?: c.homeSpaceId
+        SpaceSwitcher.select(c, back)
     }
 
     private fun isPauseApp(app: InstalledApp, space: Space) =

@@ -66,6 +66,18 @@ class TextThemesScreenshotTest {
         assertNotEquals(themeFor(ThemeId.BLACK).tokensFor(work).ink, themeFor(ThemeId.BLACK).tokensFor(sleep).ink)
     }
 
+    @Test fun blackFocusShowsRing() {
+        val state = Sample.state("focus").copy(focus = io.shah.spaceslauncher.ui.FocusState(50 * 60_000L, (24 * 60 + 12) * 1000L, FIXED_NOW + (24 * 60 + 12) * 1000L, "Work"))
+        check("black_focus", state, "end focus early")
+        compose.onNodeWithText("24:12").assertIsDisplayed()
+    }
+
+    @Test fun blackFocusDone() {
+        val state = Sample.state("focus").copy(focus = io.shah.spaceslauncher.ui.FocusState(50 * 60_000L, 0, FIXED_NOW, "Work"))
+        check("black_focus_done", state, "Focus done")
+        compose.onNodeWithText("back to Work").assertIsDisplayed()
+    }
+
     @Test fun themesAreRegistered() {
         assertEquals(GlassTheme, themeFor(ThemeId.GLASS))
         assertEquals(BlackTheme, themeFor(ThemeId.BLACK))
