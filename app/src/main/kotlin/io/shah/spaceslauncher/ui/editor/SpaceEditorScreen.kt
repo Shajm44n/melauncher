@@ -75,6 +75,10 @@ fun SpaceEditorScreen(
     onClose: () -> Unit,
     /** Opens the phone's ringtone picker; the result comes back through [SpaceEditorViewModel.setRingtone]. */
     onPickRingtone: () -> Unit = {},
+    /** Installed packages of a pause group (like social apps), so the editor can list exactly what pauses. */
+    pauseGroups: (io.shah.spaceslauncher.model.RoleGroup) -> Set<String> = { emptySet() },
+    /** Messenger packages offered as one-tap additions to the pause list. */
+    messengers: Set<String> = io.shah.spaceslauncher.apps.RoleResolver.MESSENGERS,
     ringtoneName: (String) -> String = { "Chosen ringtone" },
     /** Installed third-party icon packs (package to label). */
     iconPacks: List<io.shah.spaceslauncher.apps.IconPack> = emptyList(),
@@ -166,6 +170,25 @@ fun SpaceEditorScreen(
             }
         }
         item {
+            // Everything that pauses, in one list: explicit apps plus installed apps of the Space's pause groups.
+            val groupRefs = apps.filter { a -> s.pauseRoles.any { a.ref.pkg in pauseGroups(it) } }.map { it.ref }.toSet()
+            val paused = apps.filter { it.ref in s.pauseApps || it.ref in groupRefs }
+            SectionTitle("Pause before opening")
+            FormCard {
+                if (paused.isEmpty()) FormRow("Nothing pauses in this Space", "Paused apps wait a few seconds, so you can change your mind")
+                paused.forEach { a -> FormRow(a.label) { IconButton(onClick = { vm.unpause(a.ref, groupRefs) }) { Icon(Icons.Outlined.Close, "No pause for ${a.label}", tint = Form.Muted) } } }
+                apps.filter { it.ref.pkg in messengers && it !in paused }.forEach { a ->
+                    FormRow("Pause ${a.label} too", color = Form.Accent, onClick = { vm.togglePause(a.ref) })
+                }
+                FormRow("Add an app to pause", color = Form.Accent, onClick = { picking = Picking.PAUSE })
+                FormRow("Pause length", "${s.pauseSeconds} seconds")
+                Slider(
+                    s.pauseSeconds.toFloat(), { vm.setPauseSeconds(it.toInt()) }, valueRange = 1f..10f, steps = 8,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
+        }
+        item {
             SectionTitle("Notifications")
             FormCard {
                 SwitchRow("Quiet notifications", s.quiet.enabled, "Do Not Disturb while you're in this Space", vm::setQuiet)
@@ -228,18 +251,6 @@ fun SpaceEditorScreen(
                 FormCard {
                     s.hidden.forEach { ref -> FormRow(appLabel(ref), "Found only by typing its full name") { IconButton(onClick = { vm.toggleHidden(ref) }) { Icon(Icons.Outlined.Close, "Unhide", tint = Form.Muted) } } }
                     FormRow("Hide an app", color = Form.Accent, onClick = { picking = Picking.HIDE })
-                }
-            }
-            item {
-                SectionTitle("Pause before opening")
-                FormCard {
-                    s.pauseApps.forEach { ref -> FormRow(appLabel(ref)) { IconButton(onClick = { vm.togglePause(ref) }) { Icon(Icons.Outlined.Close, "No pause", tint = Form.Muted) } } }
-                    FormRow("Add an app to pause", color = Form.Accent, onClick = { picking = Picking.PAUSE })
-                    FormRow("Pause length", "${s.pauseSeconds} seconds")
-                    Slider(
-                        s.pauseSeconds.toFloat(), { vm.setPauseSeconds(it.toInt()) }, valueRange = 1f..10f, steps = 8,
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                    )
                 }
             }
             item {

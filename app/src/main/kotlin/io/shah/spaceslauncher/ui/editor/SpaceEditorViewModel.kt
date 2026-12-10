@@ -78,6 +78,12 @@ class SpaceEditorViewModel(
 
     fun toggleHidden(ref: AppRef) = edit { it.copy(hidden = it.hidden.toggle(ref)) }
     fun togglePause(ref: AppRef) = edit { it.copy(pauseApps = it.pauseApps.toggle(ref)) }
+    /** Stop pausing [ref]. If it pauses as part of a group ([fromGroups]: that group's installed apps), the group
+     *  becomes explicit apps first, so only [ref] stops pausing. */
+    fun unpause(ref: AppRef, fromGroups: Set<AppRef>) = edit { s ->
+        if (ref in s.pauseApps) s.copy(pauseApps = s.pauseApps - ref)
+        else s.copy(pauseApps = s.pauseApps + fromGroups - ref, pauseRoles = emptySet())
+    }
     fun setSearchBar(bar: SearchBar) = edit { it.copy(search = it.search.copy(bar = bar)) }
     fun setSearchHint(hint: String) = edit { it.copy(search = it.search.copy(hint = hint.trim().take(40))) }
     fun setWebSearch(on: Boolean) = edit { it.copy(search = it.search.copy(web = on)) }

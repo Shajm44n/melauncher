@@ -54,7 +54,6 @@ import io.shah.spaceslauncher.apps.IconStyle
 import io.shah.spaceslauncher.apps.InstalledApp
 import io.shah.spaceslauncher.ui.HomeActions
 import io.shah.spaceslauncher.ui.common.SearchGlyph
-import io.shah.spaceslauncher.model.RoleGroup
 import io.shah.spaceslauncher.ui.HomeUiState
 import io.shah.spaceslauncher.ui.common.AppIconView
 import io.shah.spaceslauncher.ui.common.Dock
@@ -99,10 +98,14 @@ object MonoTheme : HomeTheme {
             Column(Modifier.fillMaxWidth().padding(start = 4.dp)) {
                 Text(timeText(now), color = tokens.ink, fontSize = 68.sp, fontWeight = FontWeight.Light, letterSpacing = (-2).sp)
                 Text(dateText(now, "EEEE, d MMMM"), color = tokens.muted, fontSize = 15.sp)
-                if (RoleGroup.SOCIAL in state.space.pauseRoles) {
+                // Names exactly what pauses; tap to change it in the Space editor.
+                val paused = state.allApps.filter { it.ref in state.pauseApps }.map { it.label }
+                if (paused.isNotEmpty()) {
+                    val names = paused.take(2).joinToString(", ") + if (paused.size > 2) " +${paused.size - 2}" else ""
                     Text(
-                        "Social apps pause ${state.space.pauseSeconds} s", color = tokens.ink, fontSize = 13.sp,
-                        modifier = Modifier.padding(top = 16.dp).clip(RoundedCornerShape(16.dp)).background(tileColor).padding(horizontal = 14.dp, vertical = 8.dp),
+                        "$names pause ${state.space.pauseSeconds} s", color = tokens.ink, fontSize = 13.sp,
+                        modifier = Modifier.padding(top = 16.dp).clip(RoundedCornerShape(16.dp)).background(tileColor)
+                            .clickable { actions.onEditSpace(state.space.id) }.padding(horizontal = 14.dp, vertical = 8.dp),
                     )
                 }
             }

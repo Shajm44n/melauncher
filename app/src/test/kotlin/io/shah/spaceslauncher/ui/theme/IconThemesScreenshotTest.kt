@@ -20,6 +20,7 @@ import io.shah.spaceslauncher.ui.theme.art.ArtTheme
 import io.shah.spaceslauncher.ui.theme.mono.MonoTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
+import androidx.compose.ui.test.performClick
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -53,7 +54,22 @@ class IconThemesScreenshotTest {
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/mono_pressed.png")
     }
 
-    @Test fun monoShowsPauseChip() = check("mono_work", Sample.state("work"), "Social apps pause 3 s")
+    @Test fun monoShowsPauseChip() = check("mono_work", Sample.state("work"), "Instagram, YouTube pause 3 s")
+
+    @Test fun monoPauseChipOpensTheSpaceEditor() {
+        var edited: String? = null
+        val actions = object : io.shah.spaceslauncher.ui.HomeActions by NoActions { override fun onEditSpace(id: String) { edited = id } }
+        compose.setContent {
+            CompositionLocalProvider(LocalIconLoader provides Sample.icons, LocalNow provides FIXED_NOW) { HomeHost(Sample.state("work"), actions) }
+        }
+        compose.onNodeWithText("Instagram, YouTube pause 3 s").performClick()
+        org.junit.Assert.assertEquals("work", edited)
+    }
+
+    @Test fun monoHidesPauseChipWhenNothingPauses() {
+        show(Sample.state("work").copy(pauseApps = emptySet()))
+        compose.onNodeWithText("pause 3 s", substring = true).assertDoesNotExist()
+    }
 
     @Test fun artHome() = check("art_home", Sample.state("routine"), "ALARM")
 

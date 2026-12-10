@@ -203,6 +203,7 @@ class HomeActivity : ComponentActivity() {
                     val editor: SpaceEditorViewModel = viewModel(key = "edit-${s.id}", factory = viewModelFactory { initializer { SpaceEditorViewModel(container.store, s.id, onChanged = container.controller::reapplyCurrent) } })
                     SpaceEditorScreen(
                         editor, apps, resolve, quietAccess, onAllowQuiet = ::openQuietAccess,
+                        pauseGroups = container.roles::packagesFor,
                         onPickPhoto = { photoFor = editor; photoSpaceId = s.id; pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                         onPickRingtone = {
                             toneFor = editor

@@ -96,6 +96,7 @@ class RoleResolver(context: Context, private val catalog: AppCatalog) : RoleLook
             "com.instagram.android", "com.facebook.katana", "com.zhiliaoapp.musically", "com.twitter.android",
             "com.snapchat.android", "com.google.android.youtube", "com.reddit.frontpage",
         )
+        val MESSENGERS = setOf("com.whatsapp", "com.whatsapp.w4b", "org.telegram.messenger", "org.thoughtcrime.securesms", "com.facebook.orca")
         val MAIL_APPS = listOf("com.microsoft.office.outlook", "com.google.android.gm", "com.samsung.android.email.provider")
     }
 }

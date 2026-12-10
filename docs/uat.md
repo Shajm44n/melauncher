@@ -32,7 +32,7 @@ Mark each row **Pass**, **Fail** or **Blocked**, and note anything odd in the la
 | 2.3 | Swipe with three fingers left / right on home. | Moves to the next / previous Space. (Settings › Gestures can turn this off.) | | |
 | 2.4 | Long-press the Space name. | That Space's settings (editor) open. | | |
 | 2.5 | Tap a pinned app and a dock app. | They open. | | |
-| 2.6 | In Work, tap a social app (e.g. Instagram). | A pause screen counts down before it opens, with Cancel and Open now. | | |
+| 2.6 | In Work, read the chip under the date, then tap one of the apps it names (e.g. Instagram). | The chip names the apps that pause ("Instagram, YouTube +2 pause 3 s"); the app shows a countdown with Cancel and Open now. Tapping the chip opens Work's editor. | | |
 | 2.7 | Enter Focus. | Black-text home with a timer ring; notifications held; "Focus done" when the timer ends, then you go back to where you were. | | |
 | 2.8 | Check each built-in Space's look. | Work: Monochrome icons. Family: Glass. Daily routine: Art + clock. Focus: Black text. Sleep: Night (dim, warm). | | |
 
@@ -69,7 +69,7 @@ a Space) › **Open apps as**. Pick a style; the line below the chips says what 
 | 5.1 | Name, Look (theme) and Wallpaper (Theme art / Choose a photo…). | Changes show straight away; a photo becomes the home and lock wallpaper. *(phone for wallpaper)* | | |
 | 5.2 | Apps on the home screen: **Add an app**, remove one. | Home updates. | | |
 | 5.3 | Hidden apps: **Hide an app**. | It disappears from this Space's app list and search only. | | |
-| 5.4 | Pause before opening: **Add an app to pause**, set **Pause length**. | That app shows the pause screen for that many seconds. | | |
+| 5.4 | **Pause before opening** (no need for More options): remove one listed app, tap **Pause WhatsApp too**, set **Pause length**. | The list shows exactly what pauses; the removed app opens at once, WhatsApp now pauses for that many seconds, and the home chip updates. | | |
 | 5.5 | Dock for this Space: **Use the usual dock** off, **Add to dock**. | This Space gets its own dock. | | |
 | 5.6 | Icons: **Icon pack** (needs a Nova/ADW-style pack installed), **Change an app's icon**. | Icons change in this Space only; apps the pack lacks keep the theme icons. *(phone)* | | |
 | 5.7 | Search: bar at top / bottom / swipe up only; **Offer web search**. | The home search bar moves or hides; web search row shows or not. | | |

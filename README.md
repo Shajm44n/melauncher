@@ -64,7 +64,7 @@ Swipe up on home and each Space opens its apps in a style that suits it. You can
 
 ## Five views, sorted apps, suggestions
 
-- **Five Spaces, five views.** Work is clean monochrome with a "Social apps pause" chip; Family is frosted glass with big tiles and work mail hidden; Daily routine is the art clock; Focus is a countdown ring ("end focus early" takes you back); Sleep is a dim amber bedside clock with your next alarm and how much sleep is left.
+- **Five Spaces, five views.** Work is clean monochrome with a chip naming the apps that pause (tap it to change them); Family is frosted glass with big tiles and work mail hidden; Daily routine is the art clock; Focus is a countdown ring ("end focus early" takes you back); Sleep is a dim amber bedside clock with your next alarm and how much sleep is left.
 - **Apps sorted for you.** First run asks once for Usage access and fills each Space with the apps you actually use at that time of day. Skip it and each Space keeps its usual apps.
 - **It keeps learning.** Spaces looks at the last week of app use and at which Space was on screen, then suggests small changes: pin an app you open often, unpin one you never open there, or add a pause before an app that eats time. Apply or dismiss in Settings. Nothing leaves your phone.
 

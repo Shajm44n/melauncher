@@ -219,4 +219,24 @@ class SpaceEditorViewModelTest {
         vm.photoFailed()
         assertEquals("Couldn't use that photo", vm.error.value)
     }
+
+    @Test fun unpausingAGroupAppKeepsTheRestAsExplicitApps() = kotlinx.coroutines.test.runTest {
+        val vm = vm("work")
+        val insta = io.shah.spaceslauncher.model.AppRef("com.instagram.android", "Main")
+        val yt = io.shah.spaceslauncher.model.AppRef("com.google.android.youtube", "Main")
+        vm.unpause(insta, fromGroups = setOf(insta, yt))
+        val work = store.config.value!!.spaces.first { it.id == "work" }
+        org.junit.Assert.assertEquals(setOf(yt), work.pauseApps)
+        org.junit.Assert.assertEquals(emptySet<io.shah.spaceslauncher.model.RoleGroup>(), work.pauseRoles)
+    }
+
+    @Test fun unpausingAnExplicitAppLeavesTheGroup() = kotlinx.coroutines.test.runTest {
+        val vm = vm("work")
+        val wa = io.shah.spaceslauncher.model.AppRef("com.whatsapp", "Main")
+        vm.togglePause(wa)
+        vm.unpause(wa, fromGroups = emptySet())
+        val work = store.config.value!!.spaces.first { it.id == "work" }
+        org.junit.Assert.assertEquals(emptySet<io.shah.spaceslauncher.model.AppRef>(), work.pauseApps)
+        org.junit.Assert.assertEquals(setOf(io.shah.spaceslauncher.model.RoleGroup.SOCIAL), work.pauseRoles)
+    }
 }

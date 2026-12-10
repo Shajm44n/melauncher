@@ -241,6 +241,25 @@ class FormsScreenshotTest {
         compose.onNodeWithText("In the Play Store version", substring = true).assertExists()
     }
 
+    @Test fun editorShowsWhatPausesWithoutMoreOptions() {
+        val vm = io.shah.spaceslauncher.ui.editor.SpaceEditorViewModel(store, "work")
+        compose.setContent {
+            FormTheme {
+                io.shah.spaceslauncher.ui.editor.SpaceEditorScreen(
+                    vm, apps, { null }, quietAccess = true, onAllowQuiet = {}, onPickPhoto = {}, onClose = {},
+                    pauseGroups = { setOf(Sample.insta.ref.pkg, Sample.youtube.ref.pkg) }, messengers = setOf(Sample.whatsapp.ref.pkg),
+                )
+            }
+        }
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("PAUSE BEFORE OPENING"))
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Pause WhatsApp too"))
+        compose.onNodeWithText("Instagram").assertExists()
+        compose.onNodeWithText("Pause WhatsApp too").performClick()
+        compose.waitForIdle()
+        assertEquals(true, Sample.whatsapp.ref in store.config.value!!.spaces.first { it.id == "work" }.pauseApps)
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/editor_pause_list.png")
+    }
+
     @Test fun logoPreview() {
         compose.setContent {
             androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(io.shah.spaceslauncher.R.drawable.ic_logo), "Spaces logo", Modifier.size(240.dp))
