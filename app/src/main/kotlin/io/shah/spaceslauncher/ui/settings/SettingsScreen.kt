@@ -239,4 +239,5 @@ private val GALLERY_NOTES = mapOf(
     "drive" to "Maps, music and calls in big type",
     "travel" to "Maps, tickets and translate",
     "workout" to "Timer, music and fitness. Social apps pause",
+    "lounge" to "Evenings in: music, photos and calls on frosted glass",
 )

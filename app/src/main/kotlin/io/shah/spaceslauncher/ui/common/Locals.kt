@@ -54,6 +54,12 @@ fun countdownText(ms: Long): String {
     return "%d:%02d".format(s / 60, s % 60)
 }
 
+/** How much of today has passed, 0–100. */
+fun dayPercent(now: Long): Int {
+    val t = java.time.Instant.ofEpochMilli(now).atZone(java.time.ZoneId.systemDefault()).toLocalTime()
+    return t.toSecondOfDay() * 100 / 86_400
+}
+
 fun timeText(now: Long): String = SimpleDateFormat("H:mm", Locale.getDefault()).format(Date(now))
 fun dateText(now: Long, pattern: String): String = SimpleDateFormat(pattern, Locale.getDefault()).format(Date(now))
 fun hourOf(now: Long): Int = SimpleDateFormat("H", Locale.US).format(Date(now)).toInt()

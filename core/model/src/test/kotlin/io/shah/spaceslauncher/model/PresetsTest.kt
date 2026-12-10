@@ -118,7 +118,9 @@ class PresetsTest {
 
     @Test fun optionalSpacesFollowTable() {
         val o = Presets.optional().associateBy { it.id }
-        assertEquals(listOf("detox", "drive", "travel", "workout"), Presets.optional().map { it.id })
+        assertEquals(listOf("detox", "drive", "travel", "workout", "lounge"), Presets.optional().map { it.id })
+        assertEquals(ThemeId.FROST, o.getValue("lounge").theme)
+        assertEquals(listOf(Role.MUSIC, Role.PHOTOS, Role.CHAT, Role.VIDEO_CALL), o.getValue("lounge").pinned.map { (it as Slot.ForRole).role })
         assertEquals(ThemeId.BLACK, o.getValue("detox").theme)
         assertEquals(true, o.getValue("detox").hiddenAllExceptPinned)
         assertEquals(listOf(Slot.ForRole(Role.MAPS)), o.getValue("detox").pinned)
@@ -144,12 +146,13 @@ class PresetsTest {
             mapOf(
                 "work" to AppAccess.LIST, "family" to AppAccess.DRAWER, "routine" to AppAccess.SPIRAL,
                 "focus" to AppAccess.SEARCH, "sleep" to AppAccess.WHEEL, "detox" to AppAccess.SEARCH,
-                "drive" to AppAccess.TILES, "travel" to AppAccess.GLASS, "workout" to AppAccess.WHEEL,
+                "drive" to AppAccess.TILES, "travel" to AppAccess.GLASS, "workout" to AppAccess.WHEEL, "lounge" to AppAccess.GLASS,
             ),
             all,
         )
         assertEquals(AppAccess.SPIRAL, Space("custom-1", "Mine", ThemeId.ART).access)
         assertEquals(AppAccess.GLASS, Space("custom-2", "Mine", ThemeId.GLASS).access)
+        assertEquals(AppAccess.GLASS, Space("custom-3", "Mine", ThemeId.FROST).access)
         assertEquals(AppAccess.TILES, Space("work", "Work", ThemeId.MONO, appAccess = AppAccess.TILES).access)
     }
 

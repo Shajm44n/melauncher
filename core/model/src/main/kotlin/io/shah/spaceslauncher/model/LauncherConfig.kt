@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 @Serializable
-enum class ThemeId { GLASS, BLACK, MONO, ART, NIGHT }
+enum class ThemeId { GLASS, BLACK, MONO, ART, NIGHT, FROST }
 
 /** What an app is for. Presets pin roles; the app module resolves each to an installed app. */
 @Serializable
@@ -100,7 +100,7 @@ val Space.access: AppAccess
         "sleep", "workout" -> AppAccess.WHEEL
         "drive" -> AppAccess.TILES
         else -> when (theme) {
-            ThemeId.GLASS -> AppAccess.GLASS
+            ThemeId.GLASS, ThemeId.FROST -> AppAccess.GLASS
             ThemeId.ART -> AppAccess.SPIRAL
             ThemeId.NIGHT -> AppAccess.WHEEL
             ThemeId.BLACK, ThemeId.MONO -> AppAccess.LIST

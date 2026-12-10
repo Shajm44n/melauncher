@@ -1,5 +1,6 @@
 package io.shah.spaceslauncher.effects
 
+import io.shah.spaceslauncher.ui.theme.frost.drawLoungeArt
 import android.app.WallpaperManager
 import android.content.Context
 import android.graphics.Bitmap
@@ -63,6 +64,7 @@ class WallpaperApplier(
         CanvasDrawScope().draw(Density(m.density), LayoutDirection.Ltr, Canvas(image), Size(w.toFloat(), h.toFloat())) {
             when (space.theme) {
                 ThemeId.GLASS -> drawGlassArt()
+                ThemeId.FROST -> drawLoungeArt()
                 ThemeId.ART -> ArtGenerator.draw(this, ArtGenerator.palette(Calendar.getInstance().get(Calendar.HOUR_OF_DAY)), ArtTheme.seedFor(space.id))
                 ThemeId.BLACK -> drawRect(Color.Black)
                 ThemeId.NIGHT -> drawRect(Color(0xFF0B0706))

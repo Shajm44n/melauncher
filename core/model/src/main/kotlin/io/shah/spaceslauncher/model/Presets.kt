@@ -77,6 +77,11 @@ object Presets {
             pauseRoles = setOf(RoleGroup.SOCIAL),
             search = SearchStyle(SearchBar.HIDDEN, "search", web = false),
         ),
+        Space(
+            id = "lounge", name = "Lounge", theme = ThemeId.FROST,
+            pinned = roles(Role.MUSIC, Role.PHOTOS, Role.CHAT, Role.VIDEO_CALL),
+            search = SearchStyle(SearchBar.HIDDEN, "Play, watch, call…", web = true),
+        ),
     )
 
     /** Suggested rules for the built-in Spaces, highest priority first. All ship off: one switch turns each on. */
