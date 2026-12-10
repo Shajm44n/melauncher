@@ -38,4 +38,10 @@ class SpaceControllerTest {
         SpaceController(store, effects) { now }.select("work") // a new process: new controller
         assertEquals(1_000_000L, effects.enteredAts.last())
     }
+
+    @Test fun switchRemembersWhereYouCameFrom() = runTest {
+        val from = store.config.value!!.currentId
+        controller.select("focus")
+        assertEquals(from, store.config.value!!.previousId)
+    }
 }

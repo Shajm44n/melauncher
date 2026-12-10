@@ -65,6 +65,7 @@ class WallpaperApplier(
                 ThemeId.GLASS -> drawGlassArt()
                 ThemeId.ART -> ArtGenerator.draw(this, ArtGenerator.palette(Calendar.getInstance().get(Calendar.HOUR_OF_DAY)), ArtTheme.seedFor(space.id))
                 ThemeId.BLACK -> drawRect(Color.Black)
+                ThemeId.NIGHT -> drawRect(Color(0xFF0B0706))
                 ThemeId.MONO -> drawRect(Brush.verticalGradient(listOf(Color(0xFFE9E7E2), Color(0xFFD8D5CE))))
             }
         }

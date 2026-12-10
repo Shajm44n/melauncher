@@ -18,9 +18,14 @@ class PresetsTest {
 
     @Test fun presetThemesMatchSpec() {
         assertEquals(
-            listOf(ThemeId.MONO, ThemeId.GLASS, ThemeId.ART, ThemeId.BLACK, ThemeId.BLACK),
+            listOf(ThemeId.MONO, ThemeId.GLASS, ThemeId.ART, ThemeId.BLACK, ThemeId.NIGHT),
             spaces.map { it.theme },
         )
+    }
+
+    @Test fun focusHasFiftyMinutes() {
+        assertEquals(50, space("focus").focusMinutes)
+        for (id in listOf("work", "family", "routine", "sleep")) assertEquals(0, space(id).focusMinutes)
     }
 
     @Test fun presetPinnedRoles() {

@@ -62,7 +62,7 @@ class TextThemesScreenshotTest {
         check("black_sleep", Sample.state("sleep"), "audiobook")
         val sleep = Sample.state("sleep").space
         val work = Sample.state("work", ThemeId.BLACK).space
-        assertEquals(ThemeId.BLACK, sleep.theme)
+        assertEquals(ThemeId.NIGHT, sleep.theme) // Sleep has its own view now
         assertNotEquals(themeFor(ThemeId.BLACK).tokensFor(work).ink, themeFor(ThemeId.BLACK).tokensFor(sleep).ink)
     }
 

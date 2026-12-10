@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 @Serializable
-enum class ThemeId { GLASS, BLACK, MONO, ART }
+enum class ThemeId { GLASS, BLACK, MONO, ART, NIGHT }
 
 /** What an app is for. Presets pin roles; the app module resolves each to an installed app. */
 @Serializable
@@ -64,6 +64,8 @@ data class Space(
     /** Package name → role glyph name chosen by the user. */
     val iconOverrides: Map<String, String> = emptyMap(),
     val search: SearchStyle = SearchStyle(),
+    /** Length of a focus session when this Space is entered; 0 = no timer. */
+    val focusMinutes: Int = 0,
 )
 
 /** Where a Space shows its search bar on the home screen. HIDDEN: no bar, swipe up still searches. */
@@ -94,6 +96,8 @@ data class LauncherConfig(
     val gestureHintShown: Boolean = false,
     /** When the current Space was entered (epoch ms; 0 = unknown), so "time in Space" survives a restart. */
     val enteredAtMs: Long = 0,
+    /** The Space left on the last switch, for "end focus early". */
+    val previousId: String? = null,
 ) {
     companion object { const val SCHEMA = 1 }
 }

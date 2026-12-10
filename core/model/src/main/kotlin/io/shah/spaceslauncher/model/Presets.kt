@@ -32,9 +32,10 @@ object Presets {
             pauseSeconds = 5,
             quiet = QuietRule(enabled = true),
             search = SearchStyle(SearchBar.HIDDEN, "Only what you need", web = false),
+            focusMinutes = 50,
         ),
         Space(
-            id = "sleep", name = "Sleep", theme = ThemeId.BLACK,
+            id = "sleep", name = "Sleep", theme = ThemeId.NIGHT,
             pinned = roles(Role.ALARM, Role.AUDIOBOOK),
             dockOverride = roles(Role.PHONE, Role.ALARM, Role.AUDIOBOOK),
             pauseRoles = setOf(RoleGroup.SOCIAL),
