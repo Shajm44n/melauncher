@@ -205,6 +205,8 @@ class HomeActivity : ComponentActivity() {
         notesAccess = io.shah.spaceslauncher.notify.SpacesNotificationListener.hasAccess(this)
         // Look at app use again now and then (at most every six hours), off the main thread.
         lifecycleScope.launch { container.store.config.first()?.takeIf { it.firstRunDone }?.let { container.suggestions.refresh(it) } }
+        // Alarms are inexact: catch up on a rule change that happened while the phone slept.
+        container.scope.launch { container.auto.check() }
     }
 
     override fun onNewIntent(intent: Intent) {

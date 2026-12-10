@@ -80,6 +80,18 @@ class AppContainer(context: Context) {
 
     val usage = io.shah.spaceslauncher.apps.UsageReader(app)
 
+    /** Automatic switching: rules, the phone's sensors, alarms and the heads-up. */
+    val devices = io.shah.spaceslauncher.auto.ConnectedDevices(app)
+    val headsUp = io.shah.spaceslauncher.auto.HeadsUp(app)
+    private val alarms = io.shah.spaceslauncher.auto.RuleAlarms(app)
+    /** The Wi-Fi network's name while the launcher runs (needs precise location), else null. */
+    @Volatile var wifiSsid: String? = null
+    val auto = io.shah.spaceslauncher.auto.AutoSwitcher(
+        store, controller,
+        sensors = { io.shah.spaceslauncher.auto.Sensors(devices.all(), wifiSsid) },
+        onArm = { alarms.arm(it, System.currentTimeMillis(), java.time.ZoneId.systemDefault()) },
+    )
+
     /** What the usage learner suggests, from last week's app use and Space switches. */
     val suggestions = io.shah.spaceslauncher.learn.Suggestions { config ->
         kotlinx.coroutines.withContext(Dispatchers.Default) {
@@ -108,6 +120,13 @@ class AppContainer(context: Context) {
                 runCatching { WallpaperFiles.prune(WallpaperFiles.dir(app), c) }
             }
         }
+        // Rules, skips or heads-up changed: check now and re-arm the alarms.
+        scope.launch {
+            store.config.filterNotNull()
+                .distinctUntilChanged { a, b -> a.rules == b.rules && a.skips == b.skips && a.headsUpMinutes == b.headsUpMinutes }
+                .collect { auto.check() }
+        }
+        io.shah.spaceslauncher.auto.WifiWatcher.start(app) { ssid -> if (ssid != wifiSsid) { wifiSsid = ssid; scope.launch { auto.check() } } }
         scope.launch {
             store.config.filterNotNull()
                 .distinctUntilChanged { a, b ->
