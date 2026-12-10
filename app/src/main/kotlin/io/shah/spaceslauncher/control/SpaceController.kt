@@ -32,6 +32,14 @@ class SpaceController(
     suspend fun next() = switch(SpaceSwitcher::next)
     suspend fun previous() = switch(SpaceSwitcher::previous)
 
+    /** Apply the current Space's effects without leaving another (after first run). */
+    suspend fun enterCurrent(): SwitchOutcome? = mutex.withLock {
+        val c = store.config.first() ?: return@withLock null
+        val result = effects.onEnter(SpaceSwitcher.current(c))
+        enteredAt = clock()
+        SwitchOutcome(null, result.hint).also { _outcomes.tryEmit(it) }
+    }
+
     /** Null when nothing changed. */
     suspend fun switch(transform: (LauncherConfig) -> LauncherConfig): SwitchOutcome? = mutex.withLock {
         val c = store.config.first() ?: return@withLock null

@@ -41,3 +41,12 @@ fun themeFor(id: ThemeId): HomeTheme = when (id) {
     ThemeId.MONO -> io.shah.spaceslauncher.ui.theme.mono.MonoTheme
     ThemeId.ART -> io.shah.spaceslauncher.ui.theme.art.ArtTheme
 }
+
+/** The name people see for a theme. */
+val ThemeId.displayName: String
+    get() = when (this) {
+        ThemeId.GLASS -> "Glass"
+        ThemeId.BLACK -> "Black text"
+        ThemeId.MONO -> "Monochrome icons"
+        ThemeId.ART -> "Art + clock"
+    }

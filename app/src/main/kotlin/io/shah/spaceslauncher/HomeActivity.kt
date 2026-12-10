@@ -1,6 +1,11 @@
 package io.shah.spaceslauncher
 
+import android.app.role.RoleManager
 import android.content.Intent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.remember
+import io.shah.spaceslauncher.ui.firstrun.FirstRunScreen
+import kotlinx.coroutines.flow.map
 import android.service.quicksettings.TileService
 import io.shah.spaceslauncher.system.SwitchSpaceReceiver
 import android.os.Bundle
@@ -42,15 +47,15 @@ class HomeActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = vm.onHome()
         })
-        // Until first run exists (Task 12): start with all built-in Spaces.
-        lifecycleScope.launch {
-            if (container.store.config.first() == null) {
-                container.store.replace(Presets.initialConfig(Presets.builtIn().map { it.id }.toSet(), ThemeId.GLASS))
-            }
-        }
         if (savedInstanceState == null) handleSwitchIntent(intent)
         container.syncSystemSurfaces(this)
         setContent {
+            // null = still loading; false = no config yet, so first run.
+            val configured by remember { container.store.config.map { it != null } }.collectAsStateWithLifecycle(null)
+            if (configured == false) {
+                FirstRunScreen(onRequestHome = ::requestHomeRole, onFinish = ::finishFirstRun)
+                return@setContent
+            }
             val state by vm.state.collectAsStateWithLifecycle()
             val wallpaperSpec = state?.space?.wallpaper
             val photo = androidx.compose.runtime.remember(wallpaperSpec) { state?.space?.let(container.wallpaper::currentBitmap) }
@@ -78,6 +83,23 @@ class HomeActivity : ComponentActivity() {
     }
 
     companion object { const val EXTRA_OPEN_PICKER = "open_picker" }
+
+    private val homeRole = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
+
+    /** The only system request in first run: ask to be the Home app (the user may say no). */
+    private fun requestHomeRole() {
+        val rm = getSystemService(RoleManager::class.java) ?: return
+        if (rm.isRoleAvailable(RoleManager.ROLE_HOME) && !rm.isRoleHeld(RoleManager.ROLE_HOME)) {
+            runCatching { homeRole.launch(rm.createRequestRoleIntent(RoleManager.ROLE_HOME)) }
+        }
+    }
+
+    private fun finishFirstRun(chosen: Set<String>, theme: ThemeId) {
+        lifecycleScope.launch {
+            container.store.replace(Presets.initialConfig(chosen, theme).copy(firstRunDone = true))
+            container.controller.enterCurrent() // wallpaper and quiet for the first Space
+        }
+    }
 
     private fun navigate(nav: HomeViewModel.Nav) {
         // Editor and settings arrive in Task 13.
