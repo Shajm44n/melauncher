@@ -1,0 +1,86 @@
+package io.shah.spaceslauncher.model
+
+import io.shah.spaceslauncher.model.Slot.ForRole
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PresetsTest {
+    private val spaces = Presets.builtIn()
+    private fun space(id: String) = spaces.first { it.id == id }
+    private fun roles(slots: List<Slot>?) = slots?.map { (it as ForRole).role }
+
+    @Test fun builtInHasFiveSpacesInOrder() {
+        assertEquals(listOf("work", "family", "routine", "focus", "sleep"), spaces.map { it.id })
+        assertEquals(listOf("Work", "Family", "Daily routine", "Focus", "Sleep"), spaces.map { it.name })
+    }
+
+    @Test fun presetThemesMatchSpec() {
+        assertEquals(
+            listOf(ThemeId.MONO, ThemeId.GLASS, ThemeId.ART, ThemeId.BLACK, ThemeId.BLACK),
+            spaces.map { it.theme },
+        )
+    }
+
+    @Test fun presetPinnedRoles() {
+        assertEquals(listOf(Role.MAIL, Role.CALENDAR, Role.CHAT, Role.DOCS), roles(space("work").pinned))
+        assertEquals(listOf(Role.MESSAGES, Role.PHOTOS, Role.VIDEO_CALL), roles(space("family").pinned))
+        assertEquals(listOf(Role.ALARM, Role.FITNESS, Role.MUSIC, Role.NEWS), roles(space("routine").pinned))
+        assertEquals(emptyList<Role>(), roles(space("focus").pinned))
+        assertEquals(listOf(Role.ALARM, Role.AUDIOBOOK), roles(space("sleep").pinned))
+    }
+
+    @Test fun quietAndPauseDefaults() {
+        for (id in listOf("focus", "sleep")) {
+            assertTrue(space(id).quiet.enabled)
+            assertEquals(5, space(id).pauseSeconds)
+        }
+        for (id in listOf("work", "family", "routine")) {
+            assertEquals(false, space(id).quiet.enabled)
+            assertEquals(3, space(id).pauseSeconds)
+        }
+        assertEquals(setOf(RoleGroup.SOCIAL), space("work").pauseRoles)
+        assertEquals(setOf(RoleGroup.SOCIAL), space("sleep").pauseRoles)
+        assertEquals(setOf(RoleGroup.WORK_MAIL), space("family").hiddenRoles)
+        assertTrue(space("focus").hiddenAllExceptPinned)
+    }
+
+    @Test fun dockOverrides() {
+        assertEquals(listOf(Role.PHONE, Role.ALARM, Role.AUDIOBOOK), roles(space("sleep").dockOverride))
+        assertEquals(listOf(Role.PHONE, Role.TIMER), roles(space("focus").dockOverride))
+        for (id in listOf("work", "family", "routine")) assertNull(space(id).dockOverride)
+        assertEquals(listOf(Role.PHONE, Role.MESSAGES, Role.CAMERA), roles(Presets.defaultDock()))
+    }
+
+    @Test fun effectiveDockAlwaysStartsWithPhone() {
+        val config = Presets.initialConfig(setOf("work"), ThemeId.MONO)
+            .copy(dock = listOf(ForRole(Role.CAMERA), ForRole(Role.PHONE)))
+        val dock = config.spaces.first().effectiveDock(config)
+        assertEquals(ForRole(Role.PHONE), dock.first())
+        assertEquals(1, dock.count { it == ForRole(Role.PHONE) })
+        assertEquals(listOf(Role.PHONE, Role.CAMERA), roles(dock))
+    }
+
+    @Test fun initialConfigKeepsOnlyChosenAndAppliesTheme() {
+        val c = Presets.initialConfig(setOf("work", "sleep"), ThemeId.GLASS)
+        assertEquals(listOf("work", "sleep"), c.spaces.map { it.id })
+        assertTrue(c.spaces.all { it.theme == ThemeId.GLASS })
+        assertEquals("work", c.currentId)
+        assertEquals("work", c.homeSpaceId)
+        assertEquals("routine", Presets.initialConfig(setOf("work", "routine"), ThemeId.ART).homeSpaceId)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun initialConfigRejectsEmptyChoice() {
+        Presets.initialConfig(emptySet(), ThemeId.GLASS)
+    }
+
+    @Test fun configRoundTripsThroughJson() {
+        val c = Presets.initialConfig(setOf("work", "family", "routine", "focus", "sleep"), ThemeId.ART)
+        val json = ConfigJson.format.encodeToString(LauncherConfig.serializer(), c)
+        assertEquals(c, ConfigJson.format.decodeFromString(LauncherConfig.serializer(), json))
+        val withExtra = json.replaceFirst("{", "{\"futureField\":1,")
+        assertEquals(c, ConfigJson.format.decodeFromString(LauncherConfig.serializer(), withExtra))
+    }
+}

@@ -1,0 +1,58 @@
+package io.shah.spaceslauncher.model
+
+import io.shah.spaceslauncher.model.Slot.ForRole
+
+object Presets {
+    const val HOME_SPACE_ID = "routine"
+
+    private fun roles(vararg r: Role): List<Slot> = r.map { ForRole(it) }
+
+    fun builtIn(): List<Space> = listOf(
+        Space(
+            id = "work", name = "Work", theme = ThemeId.MONO,
+            pinned = roles(Role.MAIL, Role.CALENDAR, Role.CHAT, Role.DOCS),
+            pauseRoles = setOf(RoleGroup.SOCIAL),
+        ),
+        Space(
+            id = "family", name = "Family", theme = ThemeId.GLASS,
+            pinned = roles(Role.MESSAGES, Role.PHOTOS, Role.VIDEO_CALL),
+            hiddenRoles = setOf(RoleGroup.WORK_MAIL),
+        ),
+        Space(
+            id = "routine", name = "Daily routine", theme = ThemeId.ART,
+            pinned = roles(Role.ALARM, Role.FITNESS, Role.MUSIC, Role.NEWS),
+        ),
+        Space(
+            id = "focus", name = "Focus", theme = ThemeId.BLACK,
+            dockOverride = roles(Role.PHONE, Role.TIMER),
+            hiddenAllExceptPinned = true,
+            pauseSeconds = 5,
+            quiet = QuietRule(enabled = true),
+        ),
+        Space(
+            id = "sleep", name = "Sleep", theme = ThemeId.BLACK,
+            pinned = roles(Role.ALARM, Role.AUDIOBOOK),
+            dockOverride = roles(Role.PHONE, Role.ALARM, Role.AUDIOBOOK),
+            pauseRoles = setOf(RoleGroup.SOCIAL),
+            pauseSeconds = 5,
+            quiet = QuietRule(enabled = true),
+        ),
+    )
+
+    fun defaultDock(userChoice: Slot? = null): List<Slot> =
+        roles(Role.PHONE, Role.MESSAGES, Role.CAMERA) + listOfNotNull(userChoice)
+
+    /** The config saved at the end of first run: the chosen built-in Spaces, all in one theme. */
+    fun initialConfig(chosen: Set<String>, theme: ThemeId): LauncherConfig {
+        val spaces = builtIn().filter { it.id in chosen }.map { it.copy(theme = theme) }
+        require(spaces.isNotEmpty()) { "Choose at least one Space" }
+        val home = spaces.firstOrNull { it.id == HOME_SPACE_ID } ?: spaces.first()
+        return LauncherConfig(
+            spaces = spaces,
+            currentId = spaces.first().id,
+            homeSpaceId = home.id,
+            dock = defaultDock(),
+            firstRunDone = true,
+        )
+    }
+}

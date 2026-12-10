@@ -1,0 +1,95 @@
+package io.shah.spaceslauncher.model
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+@Serializable
+enum class ThemeId { GLASS, BLACK, MONO, ART }
+
+/** What an app is for. Presets pin roles; the app module resolves each to an installed app. */
+@Serializable
+enum class Role {
+    PHONE, MESSAGES, CAMERA, MAIL, CALENDAR, CHAT, DOCS, PHOTOS, VIDEO_CALL,
+    ALARM, TIMER, FITNESS, MUSIC, NEWS, AUDIOBOOK, BROWSER, MAPS,
+}
+
+/** A family of apps (resolved to installed packages by the app module). */
+@Serializable
+enum class RoleGroup { SOCIAL, WORK_MAIL }
+
+/** One launchable activity for one user profile (personal, work profile, Secure Folder). */
+@Serializable
+data class AppRef(val pkg: String, val activity: String, val userSerial: Long = 0)
+
+@Serializable
+sealed interface Slot {
+    @Serializable @SerialName("role")
+    data class ForRole(val role: Role) : Slot
+
+    @Serializable @SerialName("app")
+    data class Fixed(val app: AppRef) : Slot
+}
+
+@Serializable
+sealed interface WallpaperSpec {
+    @Serializable @SerialName("art")
+    data object ThemeArt : WallpaperSpec
+
+    @Serializable @SerialName("photo")
+    data class Photo(val fileName: String) : WallpaperSpec
+}
+
+@Serializable
+data class QuietRule(val enabled: Boolean = false, val allow: Allow = Allow.STARRED) {
+    @Serializable
+    enum class Allow { NONE, STARRED, REPEAT_CALLERS }
+}
+
+@Serializable
+data class Space(
+    val id: String,
+    val name: String,
+    val theme: ThemeId,
+    val wallpaper: WallpaperSpec = WallpaperSpec.ThemeArt,
+    val pinned: List<Slot> = emptyList(),
+    val dockOverride: List<Slot>? = null,
+    val hidden: Set<AppRef> = emptySet(),
+    val hiddenRoles: Set<RoleGroup> = emptySet(),
+    val hiddenAllExceptPinned: Boolean = false,
+    val pauseApps: Set<AppRef> = emptySet(),
+    val pauseRoles: Set<RoleGroup> = emptySet(),
+    val pauseSeconds: Int = 3,
+    val quiet: QuietRule = QuietRule(),
+    /** Package name → role glyph name chosen by the user. */
+    val iconOverrides: Map<String, String> = emptyMap(),
+)
+
+@Serializable
+data class LauncherConfig(
+    val schema: Int = SCHEMA,
+    val spaces: List<Space>,
+    val currentId: String,
+    val homeSpaceId: String,
+    val dock: List<Slot>,
+    val dockEnabled: Boolean = true,
+    val threeFingerSwipe: Boolean = true,
+    val firstRunDone: Boolean = false,
+    val gestureHintShown: Boolean = false,
+) {
+    companion object { const val SCHEMA = 1 }
+}
+
+/** The Space's dock: its override or the shared dock, with Phone always in slot 1. */
+fun Space.effectiveDock(config: LauncherConfig): List<Slot> {
+    val phone = Slot.ForRole(Role.PHONE)
+    return listOf(phone) + (dockOverride ?: config.dock).filter { it != phone }
+}
+
+object ConfigJson {
+    val format: Json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+        classDiscriminator = "kind"
+    }
+}
