@@ -19,7 +19,7 @@ fun HomeHost(state: HomeUiState, actions: HomeActions, modifier: Modifier = Modi
     val tokens = theme.tokensFor(state.space)
     val swipeOn = state.threeFingerSwipe && !state.drawerOpen && !state.pickerOpen && state.pause == null
     Box(modifier.fillMaxSize().threeFingerSwipe(swipeOn, actions::onNextSpace, actions::onPreviousSpace)) {
-        theme.Home(state, actions)
+        androidx.compose.runtime.CompositionLocalProvider(io.shah.spaceslauncher.ui.common.LocalBadges provides state.badges) { theme.Home(state, actions) }
         state.held?.let { HeldCard(it, tokens, actions::onDismissHeld, Modifier.align(Alignment.TopCenter)) }
         state.hint?.let { HintBar(it, tokens, actions::onDismissHint, Modifier.align(Alignment.BottomCenter)) }
         if (state.pickerOpen) {

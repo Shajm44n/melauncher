@@ -71,6 +71,7 @@ class SettingsViewModel(
 
     fun setDockEnabled(on: Boolean) = change { it.copy(dockEnabled = on) }
     fun setThreeFingerSwipe(on: Boolean) = change { it.copy(threeFingerSwipe = on) }
+    fun setNotesOnHome(on: Boolean) = change { it.copy(notesOnHome = on) }
     fun setHomeSpace(id: String) = change { c -> if (c.spaces.any { it.id == id }) c.copy(homeSpaceId = id) else c }
 
     /** Adds a Space from the gallery; null if it's already there. Returns its id. */

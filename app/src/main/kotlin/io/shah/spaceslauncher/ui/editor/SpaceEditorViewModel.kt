@@ -86,6 +86,8 @@ class SpaceEditorViewModel(
         it.copy(roleApps = if (app == null) it.roleApps - role else it.roleApps + (role to app))
     }
 
+    fun setFeed(on: Boolean) = edit { it.copy(feed = on) }
+
     fun setPauseSeconds(n: Int) = edit { it.copy(pauseSeconds = n.coerceIn(1, 10)) }
     fun setQuiet(enabled: Boolean) = edit(reapply = true) { it.copy(quiet = it.quiet.copy(enabled = enabled)) }
     fun setAllow(allow: QuietRule.Allow) = edit(reapply = true) { it.copy(quiet = it.quiet.copy(allow = allow)) }

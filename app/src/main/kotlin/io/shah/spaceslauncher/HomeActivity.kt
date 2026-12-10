@@ -57,6 +57,7 @@ class HomeActivity : ComponentActivity() {
 
     private var screen by mutableStateOf<Screen>(Screen.Home)
     private var quietAccess by mutableStateOf(false)
+    private var notesAccess by mutableStateOf(false)
 
     private val vm: HomeViewModel by viewModels {
         viewModelFactory {
@@ -65,6 +66,7 @@ class HomeActivity : ComponentActivity() {
                     container.store, container.catalog, container.roles, container.effects, navigate = ::navigate, controller = container.controller,
                     nextAlarm = { getSystemService(android.app.AlarmManager::class.java)?.nextAlarmClock?.triggerTime },
                     suggestionCount = container.suggestions.state.map { it?.list?.size ?: 0 },
+                    notes = container.notes.notes, openNote = container.notes::open,
                 )
             }
         }
@@ -153,6 +155,8 @@ class HomeActivity : ComponentActivity() {
                         onImport = { importBackup.launch(arrayOf("application/zip", "application/octet-stream")) },
                         onClose = { screen = Screen.Home },
                         onAllowUsage = ::openUsageAccess,
+                        notesAccess = notesAccess,
+                        onAllowNotes = { runCatching { startActivity(io.shah.spaceslauncher.notify.SpacesNotificationListener.requestAccessIntent()) } },
                     )
                 }
                 Screen.Home -> {
@@ -173,6 +177,7 @@ class HomeActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         quietAccess = container.quiet.hasAccess()
+        notesAccess = io.shah.spaceslauncher.notify.SpacesNotificationListener.hasAccess(this)
         // Look at app use again now and then (at most every six hours), off the main thread.
         lifecycleScope.launch { container.store.config.first()?.takeIf { it.firstRunDone }?.let { container.suggestions.refresh(it) } }
     }

@@ -1,5 +1,9 @@
 package io.shah.spaceslauncher.ui.theme.mono
 
+import io.shah.spaceslauncher.ui.common.badgeSuffix
+import io.shah.spaceslauncher.ui.common.LocalBadges
+import io.shah.spaceslauncher.ui.common.Badge
+import io.shah.spaceslauncher.ui.common.NoteFeed
 import io.shah.spaceslauncher.ui.common.WebSearchRow
 import io.shah.spaceslauncher.ui.common.searchHint
 import io.shah.spaceslauncher.ui.common.searchOnBottom
@@ -102,6 +106,7 @@ object MonoTheme : HomeTheme {
                     )
                 }
             }
+            NoteFeed(state, actions, tokens, Modifier.padding(top = 20.dp))
             Spacer(Modifier.weight(1f))
             if (state.showChooseApps) {
                 Text(
@@ -140,14 +145,17 @@ object MonoTheme : HomeTheme {
         val source = remember { MutableInteractionSource() }
         val pressed by source.collectIsPressedAsState()
         Column(
-            Modifier.width(72.dp).clip(RoundedCornerShape(16.dp)).clickable(source, indication = null, role = Role.Button, onClick = onClick),
+            Modifier.width(72.dp).clickable(source, indication = null, role = Role.Button, onClick = onClick),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(
-                Modifier.size(60.dp).clip(tileShape).background(if (pressed) tokens.accent else tileColor),
-                contentAlignment = Alignment.Center,
-            ) {
-                AppIconView(app, IconStyle.MONO_LINE, if (pressed) Color.White else if (paused) tokens.muted else tokens.ink, 28.dp)
+            Box(Modifier.size(60.dp)) {
+                Box(
+                    Modifier.size(60.dp).clip(tileShape).background(if (pressed) tokens.accent else tileColor),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AppIconView(app, IconStyle.MONO_LINE, if (pressed) Color.White else if (paused) tokens.muted else tokens.ink, 28.dp)
+                }
+                Badge(app.ref.pkg, tokens)
             }
             Text(
                 app.label, color = if (paused) tokens.muted else tokens.ink, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,

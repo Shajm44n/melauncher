@@ -1,5 +1,9 @@
 package io.shah.spaceslauncher.ui.theme.black
 
+import io.shah.spaceslauncher.ui.common.badgeSuffix
+import io.shah.spaceslauncher.ui.common.LocalBadges
+import io.shah.spaceslauncher.ui.common.Badge
+import io.shah.spaceslauncher.ui.common.NoteFeed
 import io.shah.spaceslauncher.ui.common.WebSearchRow
 import io.shah.spaceslauncher.ui.common.rememberFocusLeft
 import io.shah.spaceslauncher.ui.common.countdownText
@@ -98,11 +102,12 @@ object BlackTheme : HomeTheme {
                 Text(timeText(now), color = t.ink, fontSize = 44.sp, fontWeight = FontWeight.Medium, letterSpacing = (-1).sp)
                 Text(dateText(now, "EEEE d").lowercase(), color = t.muted, fontSize = 20.sp)
             }
+            NoteFeed(state, actions, t, Modifier.padding(top = 20.dp))
             Spacer(Modifier.weight(1f))
             if (state.showChooseApps) {
                 Word("choose up to 3 apps for ${state.space.name.lowercase()}", t.muted, 22.sp) { actions.onChooseApps() }
             }
-            state.homePinned.forEach { app -> Word(app.label.lowercase(), t.ink, 34.sp) { actions.onAppTap(app) } }
+            state.homePinned.forEach { app -> Word(app.label.lowercase() + badgeSuffix(LocalBadges.current, app.ref.pkg), t.ink, 34.sp) { actions.onAppTap(app) } }
             Spacer(Modifier.height(28.dp))
             Dock(state.dock, t, actions::onAppTap)
             if (state.searchOnBottom) SearchLine(state.searchHint, t, actions::onOpenDrawer, Modifier.padding(top = 12.dp))

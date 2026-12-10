@@ -1,5 +1,9 @@
 package io.shah.spaceslauncher.ui.theme.glass
 
+import io.shah.spaceslauncher.ui.common.badgeSuffix
+import io.shah.spaceslauncher.ui.common.LocalBadges
+import io.shah.spaceslauncher.ui.common.Badge
+import io.shah.spaceslauncher.ui.common.NoteFeed
 import io.shah.spaceslauncher.ui.common.WebSearchRow
 import io.shah.spaceslauncher.ui.common.searchHint
 import io.shah.spaceslauncher.ui.common.searchOnBottom
@@ -119,6 +123,7 @@ object GlassTheme : HomeTheme {
                     Text("Work mail hidden", color = tokens.ink, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
                 }
             }
+            NoteFeed(state, actions, tokens, Modifier.padding(top = 20.dp))
             Spacer(Modifier.weight(1f))
             val pinned = state.homePinned
             if (state.showChooseApps) {
@@ -171,7 +176,7 @@ object GlassTheme : HomeTheme {
                 Modifier.fillMaxSize().clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(16.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                AppIconView(app, IconStyle.MONO_LINE, tokens.ink, 24.dp)
+                Box { AppIconView(app, IconStyle.MONO_LINE, tokens.ink, 24.dp); Badge(app.ref.pkg, tokens) }
                 Text(app.label, color = tokens.ink, fontSize = 17.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
         }

@@ -30,6 +30,11 @@ class SpaceEditorViewModelTest {
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
     @After fun tearDown() = Dispatchers.resetMain()
 
+    @Test fun feedToggle() {
+        vm().setFeed(false)
+        assertEquals(false, store.config.value!!.spaces.first { it.id == "work" }.feed)
+    }
+
     @Test fun setPreferredApp() {
         val vm = vm()
         val ref = io.shah.spaceslauncher.model.AppRef("com.brave", "a")

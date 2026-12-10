@@ -182,7 +182,8 @@ fun HeldCard(held: HeldSummary, tokens: ThemeTokens, onDismiss: () -> Unit, modi
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            "You were in ${held.spaceName} for ${durationText(held.minutes)}. Notifications were held. Pull down to see them.",
+            "You were in ${held.spaceName} for ${durationText(held.minutes)}. Notifications were held" +
+                (if (held.byApp.isEmpty()) "" else ": " + held.byApp.joinToString(" · ") { (app, n) -> "$app $n" }) + ". Pull down to see them.",
             color = if (tokens.dark) Color.White else Color(0xFF16161A), fontFamily = tokens.bodyFont, fontSize = 15.sp,
             modifier = Modifier.weight(1f),
         )

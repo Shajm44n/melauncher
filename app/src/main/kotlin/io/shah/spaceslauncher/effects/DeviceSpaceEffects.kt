@@ -13,6 +13,8 @@ class DeviceSpaceEffects(
     private val clock: () -> Long = System::currentTimeMillis,
     /** Null: write the wallpaper inline (tests). Otherwise in the background, latest switch wins. */
     private val wallpaperScope: CoroutineScope? = null,
+    /** Apps (by name) whose notifications arrived since a time, most first; empty without notification access. */
+    private val heldApps: (Long) -> List<Pair<String, Int>> = { emptyList() },
 ) : SpaceEffects {
     private var wallpaperJob: Job? = null
     /** Spaces whose "allow access" hint was already shown in this run, so it isn't repeated on every entry. */
@@ -48,6 +50,6 @@ class DeviceSpaceEffects(
         val held = quiet.isHolding()
         if (held) quiet.leave()
         val minutes = ((clock() - enteredAtMs) / 60_000).toInt()
-        return if (held && minutes >= 10) HeldSummary(space.name, minutes) else null
+        return if (held && minutes >= 10) HeldSummary(space.name, minutes, heldApps(enteredAtMs).take(3)) else null
     }
 }

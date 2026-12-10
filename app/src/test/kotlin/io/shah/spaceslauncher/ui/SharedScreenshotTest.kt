@@ -68,6 +68,24 @@ class SharedScreenshotTest {
         assertEquals(0, compose.onAllNodesWithText("suggestion", substring = true).fetchSemanticsNodes().size)
     }
 
+    @Test fun heldCardShowsApps() {
+        show(Sample.state("routine").copy(held = HeldSummary("Focus", 80, listOf("WhatsApp" to 7, "Gmail" to 3))))
+        compose.onNodeWithText("WhatsApp 7 · Gmail 3", substring = true).assertIsDisplayed()
+        capture("shared_held_apps")
+    }
+
+    @Test fun monoFeed() {
+        show(Sample.state("work").copy(notes = listOf(io.shah.spaceslauncher.notify.Note("k", "com.slack", "Ana: lunch at 1?", "In #team", FIXED_NOW - 4 * 60_000)), badges = mapOf("pkg.mail" to 3)))
+        compose.onNodeWithText("Ana: lunch at 1?").assertIsDisplayed()
+        capture("mono_feed")
+    }
+
+    @Test fun glassFeed() {
+        show(Sample.state("family").copy(notes = listOf(io.shah.spaceslauncher.notify.Note("k", "com.whatsapp", "Mum", "Dinner at 8", FIXED_NOW - 60_000))))
+        compose.onNodeWithText("Dinner at 8").assertIsDisplayed()
+        capture("glass_feed")
+    }
+
     @Test fun heldCardShowsTime() {
         val s = Sample.state("routine").copy(held = HeldSummary("Focus", 80))
         show(s)

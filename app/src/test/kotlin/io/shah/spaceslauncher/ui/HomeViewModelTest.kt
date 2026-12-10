@@ -42,6 +42,9 @@ class HomeViewModelTest {
 
     private var alarm: Long? = null
     private val tipCount = kotlinx.coroutines.flow.MutableStateFlow(0)
+    private val notes = kotlinx.coroutines.flow.MutableStateFlow(emptyList<io.shah.spaceslauncher.notify.Note>())
+    private fun note(app: io.shah.spaceslauncher.apps.InstalledApp, key: String = app.label) = io.shah.spaceslauncher.notify.Note(key, app.ref.pkg, "from ${app.label}", "hi", 1)
+    private val notesOn: (io.shah.spaceslauncher.model.LauncherConfig) -> io.shah.spaceslauncher.model.LauncherConfig = { it.copy(notesOnHome = true) }
 
     private lateinit var store: FakeConfigRepository
 
@@ -62,6 +65,7 @@ class HomeViewModelTest {
             clock = { testScheduler.currentTime },
             nextAlarm = { alarm },
             suggestionCount = tipCount,
+            notes = notes,
         )
         runCurrent()
         return vm
@@ -119,6 +123,32 @@ class HomeViewModelTest {
         val vm = workPrefers(Role.BROWSER, camera)
         vm.onWebSearch("weather"); runCurrent()
         assertEquals(camera.ref.pkg, source.webBrowsers.last())
+    }
+
+    @Test fun feedSkipsHiddenAndPausedApps() = runTest(dispatcher) {
+        // Work pauses social apps (Instagram); Family hides work mail.
+        notes.value = listOf(note(insta), note(camera), note(mail))
+        val vm = vm(current = "work", tweak = notesOn)
+        assertEquals(listOf("from Camera", "from Gmail"), vm.state.value!!.notes.map { it.title })
+    }
+
+    @Test fun feedOffInSpaceWithoutFeed() = runTest(dispatcher) {
+        notes.value = listOf(note(camera))
+        val vm = vm(current = "focus", tweak = notesOn)
+        assertEquals(emptyList<Any>(), vm.state.value!!.notes)
+    }
+
+    @Test fun nothingWhenNotesOff() = runTest(dispatcher) {
+        notes.value = listOf(note(camera))
+        val vm = vm(current = "work")
+        assertEquals(emptyList<Any>(), vm.state.value!!.notes)
+        assertEquals(emptyMap<String, Int>(), vm.state.value!!.badges)
+    }
+
+    @Test fun badgesCountByPackage() = runTest(dispatcher) {
+        notes.value = listOf(note(camera, "1"), note(camera, "2"), note(mail, "3"))
+        val vm = vm(current = "work", tweak = notesOn)
+        assertEquals(mapOf(camera.ref.pkg to 2, mail.ref.pkg to 1), vm.state.value!!.badges)
     }
 
     @Test fun stateCarriesNextAlarm() = runTest(dispatcher) {

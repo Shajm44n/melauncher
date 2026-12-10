@@ -39,6 +39,10 @@ class HomeViewModel(
     private val nextAlarm: () -> Long? = { null },
     /** How many usage suggestions wait in Settings. */
     private val suggestionCount: kotlinx.coroutines.flow.Flow<Int> = kotlinx.coroutines.flow.flowOf(0),
+    /** The phone's current notifications (empty without notification access). */
+    private val notes: kotlinx.coroutines.flow.Flow<List<io.shah.spaceslauncher.notify.Note>> = kotlinx.coroutines.flow.flowOf(emptyList()),
+    /** Opens what a notification opens; false if it can't. */
+    private val openNote: (String) -> Boolean = { false },
 ) : ViewModel(), HomeActions {
 
     companion object {
@@ -83,7 +87,9 @@ class HomeViewModel(
     }
 
     val state: StateFlow<HomeUiState?> =
-        combine(store.config, catalog.apps, eph, tick, suggestionCount) { c, apps, e, _, tips -> c?.let { build(it, apps, e).copy(suggestionCount = tips) } }
+        combine(store.config, catalog.apps, eph, combine(tick, suggestionCount, notes, ::Triple)) { c, apps, e, (_, tips, list) ->
+            c?.let { build(it, apps, e).let { s -> withNotes(s, c, list).copy(suggestionCount = tips) } }
+        }
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private fun build(c: LauncherConfig, apps: List<InstalledApp>, e: Ephemeral): HomeUiState {
@@ -115,6 +121,23 @@ class HomeViewModel(
             pauseApps = apps.filter { isPauseApp(it, space) }.mapTo(mutableSetOf()) { it.ref },
             threeFingerSwipe = c.threeFingerSwipe,
         )
+    }
+
+    /** The feed (visible, not paused apps, up to three) and badges, when notifications on home are on. */
+    private fun withNotes(s: HomeUiState, c: LauncherConfig, list: List<io.shah.spaceslauncher.notify.Note>): HomeUiState {
+        if (!c.notesOnHome || list.isEmpty()) return s
+        val onHome = (s.allApps + s.pinned.filterNotNull() + s.dock.filterNotNull()).mapTo(mutableSetOf()) { it.ref.pkg }
+        val paused = s.pauseApps.mapTo(mutableSetOf()) { it.pkg }
+        val shown = list.filter { it.pkg in onHome && it.pkg !in paused }
+        return s.copy(
+            notes = if (s.space.feed) shown.take(3) else emptyList(),
+            badges = shown.groupingBy { it.pkg }.eachCount(),
+        )
+    }
+
+    override fun onNoteTap(note: io.shah.spaceslauncher.notify.Note) {
+        if (openNote(note.key)) return
+        catalog.findPackage(note.pkg)?.let { onAppTap(it) }
     }
 
     /** When the current Space's Focus timer ends, if it has one and we know when it was entered. */

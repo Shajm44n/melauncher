@@ -68,6 +68,8 @@ data class Space(
     val focusMinutes: Int = 0,
     /** This Space's own app for a role (browser, mail, music, maps, camera); others use the phone's usual app. */
     val roleApps: Map<Role, AppRef> = emptyMap(),
+    /** Show recent notifications on this Space's home (when notifications on home are on). */
+    val feed: Boolean = true,
 )
 
 /** Where a Space shows its search bar on the home screen. HIDDEN: no bar, swipe up still searches. */
@@ -108,6 +110,8 @@ data class LauncherConfig(
     val visits: List<SpaceVisit> = emptyList(),
     /** Suggestions the user said no to (by [Suggestion.id]); they never come back. */
     val dismissedTips: Set<String> = emptySet(),
+    /** Notifications on home (feed and badges); needs notification access. */
+    val notesOnHome: Boolean = false,
 ) {
     companion object { const val SCHEMA = 1 }
 }

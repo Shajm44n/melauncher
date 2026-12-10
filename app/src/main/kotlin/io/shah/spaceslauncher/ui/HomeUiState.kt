@@ -5,7 +5,8 @@ import io.shah.spaceslauncher.model.Space
 
 data class PauseState(val app: InstalledApp, val secondsLeft: Int)
 
-data class HeldSummary(val spaceName: String, val minutes: Int)
+/** On leaving a quiet Space: how long, and which apps sent the most while it was on (top three). */
+data class HeldSummary(val spaceName: String, val minutes: Int, val byApp: List<Pair<String, Int>> = emptyList())
 
 data class HomeUiState(
     val space: Space,
@@ -33,6 +34,10 @@ data class HomeUiState(
     val focus: FocusState? = null,
     /** How many usage suggestions are waiting in Settings. */
     val suggestionCount: Int = 0,
+    /** Up to three recent notifications for this Space's home (empty when off or not allowed). */
+    val notes: List<io.shah.spaceslauncher.notify.Note> = emptyList(),
+    /** Package → number of notifications, for badges on home. */
+    val badges: Map<String, Int> = emptyMap(),
 )
 
 /** A Focus session: how long, how much is left (never below 0), when it ends, and the Space to go back to. */
@@ -58,6 +63,8 @@ interface HomeActions {
     fun onWebSearch(query: String)
     /** Leave a Focus session for the Space you came from (or the Home Space). */
     fun onEndFocus() {}
+    /** Open what a notification in the feed opens. */
+    fun onNoteTap(note: io.shah.spaceslauncher.notify.Note) {}
 }
 
 /** Pinned apps to show on home: an app already in the dock is not repeated. */

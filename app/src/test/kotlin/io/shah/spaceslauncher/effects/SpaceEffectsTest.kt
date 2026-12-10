@@ -54,6 +54,17 @@ class SpaceEffectsTest {
         assertNull(effects.onLeave(family, entered)) // not a quiet Space
     }
 
+    @Test fun heldSummaryListsTopApps() = runTest {
+        shadowOf(nm).setNotificationPolicyAccessGranted(true)
+        var since = -1L
+        val fx = DeviceSpaceEffects(WallpaperApplier(context), QuietNotifications(context), clock = { now }, heldApps = { ms -> since = ms; listOf("WhatsApp" to 7, "Gmail" to 3) })
+        val entered = now
+        fx.onEnter(focus)
+        now = entered + 80 * 60_000
+        assertEquals(HeldSummary("Focus", 80, listOf("WhatsApp" to 7, "Gmail" to 3)), fx.onLeave(focus, entered))
+        assertEquals(entered, since)
+    }
+
     @Test fun leaveRestoresEvenIfSpaceNoLongerQuiet() = runTest {
         shadowOf(nm).setNotificationPolicyAccessGranted(true)
         effects.onEnter(focus)

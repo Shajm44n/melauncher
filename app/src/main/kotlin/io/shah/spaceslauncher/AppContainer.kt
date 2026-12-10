@@ -54,7 +54,14 @@ class AppContainer(context: Context) {
     val wallpaper = WallpaperApplier(app)
     val quiet = QuietNotifications(app)
     // Lazy: [scope] is declared below. Wallpaper writes run there, latest switch wins.
-    val effects: SpaceEffects by lazy { DeviceSpaceEffects(wallpaper, quiet, wallpaperScope = scope) }
+    val effects: SpaceEffects by lazy {
+        DeviceSpaceEffects(wallpaper, quiet, wallpaperScope = scope, heldApps = { since ->
+            notes.countsSince(since).map { (pkg, n) -> (catalog.findPackage(pkg)?.label ?: pkg) to n }
+        })
+    }
+
+    /** Notifications from the listener service, in memory only. */
+    val notes = io.shah.spaceslauncher.notify.NotificationHub()
 
     /** Work that outlives a screen: tile taps, intents, shortcut publishing. */
     val scope = CoroutineScope(

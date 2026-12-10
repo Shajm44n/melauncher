@@ -39,6 +39,8 @@ fun SettingsScreen(
     onImport: () -> Unit,
     onClose: () -> Unit,
     onAllowUsage: () -> Unit = {},
+    notesAccess: Boolean = false,
+    onAllowNotes: () -> Unit = {},
 ) {
     val config by vm.config.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
@@ -98,6 +100,13 @@ fun SettingsScreen(
         item {
             SectionTitle("Gestures")
             FormCard { SwitchRow("Three-finger swipe changes Space", c.threeFingerSwipe, onChange = vm::setThreeFingerSwipe) }
+        }
+        item {
+            SectionTitle("Notifications on home")
+            FormCard {
+                SwitchRow("Show notifications and badges", c.notesOnHome, onChange = { on -> vm.setNotesOnHome(on); if (on && !notesAccess) onAllowNotes() })
+                if (c.notesOnHome && !notesAccess) FormRow("Allow notification access", "Needed to show them. They stay on your phone.", color = Form.Accent, onClick = onAllowNotes)
+            }
         }
         item {
             SectionTitle("Do Not Disturb")

@@ -1,5 +1,9 @@
 package io.shah.spaceslauncher.ui.theme.art
 
+import io.shah.spaceslauncher.ui.common.badgeSuffix
+import io.shah.spaceslauncher.ui.common.LocalBadges
+import io.shah.spaceslauncher.ui.common.Badge
+import io.shah.spaceslauncher.ui.common.NoteFeed
 import io.shah.spaceslauncher.ui.common.WebSearchRow
 import io.shah.spaceslauncher.ui.common.searchHint
 import io.shah.spaceslauncher.ui.common.searchOnBottom
@@ -90,9 +94,10 @@ object ArtTheme : HomeTheme {
             Spacer(Modifier.height(if (state.searchOnTop) 24.dp else 40.dp))
             Text(timeText(now), color = tokens.ink, fontSize = 92.sp, fontFamily = tokens.displayFont, fontWeight = FontWeight.Normal, letterSpacing = (-2).sp)
             Text(dateText(now, "EEEE · d MMMM").uppercase(), color = tokens.muted, fontSize = 13.sp, letterSpacing = 3.sp)
+            NoteFeed(state, actions, tokens, Modifier.padding(top = 20.dp))
             Spacer(Modifier.weight(1f))
             if (state.showChooseApps) Word("CHOOSE UP TO 3 APPS", actions::onChooseApps)
-            state.homePinned.forEach { app -> Word(app.label.uppercase()) { actions.onAppTap(app) } }
+            state.homePinned.forEach { app -> Word(app.label.uppercase() + badgeSuffix(LocalBadges.current, app.ref.pkg)) { actions.onAppTap(app) } }
             Spacer(Modifier.height(20.dp))
             Dock(state.dock, tokens, actions::onAppTap)
             when {

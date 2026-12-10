@@ -33,6 +33,7 @@ object Presets {
             quiet = QuietRule(enabled = true),
             search = SearchStyle(SearchBar.HIDDEN, "Only what you need", web = false),
             focusMinutes = 50,
+            feed = false,
         ),
         Space(
             id = "sleep", name = "Sleep", theme = ThemeId.NIGHT,
@@ -42,6 +43,7 @@ object Presets {
             pauseSeconds = 5,
             quiet = QuietRule(enabled = true),
             search = SearchStyle(SearchBar.HIDDEN, "search", web = false),
+            feed = false,
         ),
     )
 
@@ -52,6 +54,7 @@ object Presets {
             pinned = roles(Role.MAPS),
             hiddenAllExceptPinned = true,
             search = SearchStyle(SearchBar.HIDDEN, "Only the basics", web = false),
+            feed = false,
         ),
         Space(
             id = "drive", name = "Drive", theme = ThemeId.BLACK,
@@ -59,6 +62,7 @@ object Presets {
             dockOverride = roles(Role.PHONE, Role.MAPS, Role.MUSIC),
             hiddenAllExceptPinned = true,
             search = SearchStyle(SearchBar.HIDDEN, "search", web = false),
+            feed = false,
         ),
         Space(
             id = "travel", name = "Travel", theme = ThemeId.GLASS,

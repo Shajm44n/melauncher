@@ -134,6 +134,7 @@ fun SpaceEditorScreen(
             SectionTitle("Notifications")
             FormCard {
                 SwitchRow("Quiet notifications", s.quiet.enabled, "Do Not Disturb while you're in this Space", vm::setQuiet)
+                SwitchRow("Notifications on home", s.feed, "The latest three, when turned on in Settings", vm::setFeed)
                 if (s.quiet.enabled && !quietAccess) {
                     FormRow("Needs Do Not Disturb access.", color = Form.Accent, onClick = onAllowQuiet) { TextButton(onClick = onAllowQuiet) { Text("Allow") } }
                 }

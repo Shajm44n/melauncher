@@ -1,5 +1,6 @@
 package io.shah.spaceslauncher.ui.theme.night
 
+import io.shah.spaceslauncher.ui.common.Badge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -109,7 +110,7 @@ object NightTheme : HomeTheme {
             modifier.clip(RoundedCornerShape(24.dp)).background(tile).clickable(role = Role.Button, onClick = onClick).padding(vertical = 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            AppIconView(app, IconStyle.MONO_LINE, tokens.ink, 26.dp)
+            Box { AppIconView(app, IconStyle.MONO_LINE, tokens.ink, 26.dp); Badge(app.ref.pkg, tokens) }
             Text(app.label, color = tokens.ink, fontSize = 13.sp, maxLines = 1)
         }
     }

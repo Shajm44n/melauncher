@@ -53,6 +53,12 @@ class SettingsViewModelTest {
         assertEquals(c.spaces, start.spaces)
     }
 
+    @Test fun notesOnHomeToggles() {
+        val vm = vm()
+        vm.setNotesOnHome(true)
+        assertEquals(true, c.notesOnHome)
+    }
+
     @Test fun galleryAddsOnce() {
         val vm = vm()
         assertEquals("drive", vm.addFromGallery("drive"))

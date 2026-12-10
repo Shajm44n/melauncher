@@ -39,9 +39,9 @@ fun Dock(apps: List<InstalledApp?>, tokens: ThemeTokens, onTap: (InstalledApp) -
             ) {
                 when {
                     app == null -> Box(Modifier.size(10.dp).border(1.dp, tokens.panelBorder, CircleShape))
-                    tokens.iconStyle != null -> AppIconView(app, tokens.iconStyle, tokens.ink, 28.dp)
+                    tokens.iconStyle != null -> Box { AppIconView(app, tokens.iconStyle, tokens.ink, 28.dp); Badge(app.ref.pkg, tokens) }
                     else -> androidx.compose.foundation.text.BasicText(
-                        app.label.lowercase(),
+                        app.label.lowercase() + badgeSuffix(LocalBadges.current, app.ref.pkg),
                         style = androidx.compose.ui.text.TextStyle(color = tokens.ink, fontFamily = tokens.bodyFont),
                         autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp),
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
