@@ -1,6 +1,9 @@
 package io.shah.spaceslauncher.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Column
@@ -47,9 +50,16 @@ fun HomeHost(state: HomeUiState, actions: HomeActions, modifier: Modifier = Modi
             Box(Modifier.weight(1f).fillMaxWidth().then(if (cards) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)) {
                 androidx.compose.runtime.CompositionLocalProvider(io.shah.spaceslauncher.ui.common.LocalBadges provides state.badges, io.shah.spaceslauncher.ui.common.LocalIconPack provides state.space.iconPack) {
                     // The theme draws home; the Space's own style draws its app list on top.
-                    // Only the drawer slides over home; the other styles take the whole screen.
-                    val overHome = state.space.access == io.shah.spaceslauncher.model.AppAccess.DRAWER
-                    if (!state.drawerOpen || overHome) theme.Home(state.copy(drawerOpen = false), actions)
+                    // The drawer slides over home and Glass frosts it; the other styles take the whole screen.
+                    val access = state.space.access
+                    val overHome = access == io.shah.spaceslauncher.model.AppAccess.DRAWER || access == io.shah.spaceslauncher.model.AppAccess.GLASS
+                    val frosted = state.drawerOpen && access == io.shah.spaceslauncher.model.AppAccess.GLASS
+                    if (!state.drawerOpen || overHome) {
+                        // Blur needs Android 12; before that the glass view's own tint does the frosting.
+                        Box(if (frosted) Modifier.fillMaxSize().testTag("glass-backdrop").blur(28.dp) else Modifier.fillMaxSize()) {
+                            theme.Home(state.copy(drawerOpen = false), actions)
+                        }
+                    }
                     if (state.drawerOpen) io.shah.spaceslauncher.ui.access.AppAccessView(state, actions, tokens)
                 }
             }

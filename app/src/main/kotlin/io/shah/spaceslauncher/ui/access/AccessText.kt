@@ -10,6 +10,7 @@ val AppAccess.label: String
         AppAccess.SEARCH -> "Search only"
         AppAccess.WHEEL -> "Wheel"
         AppAccess.TILES -> "Big tiles"
+        AppAccess.GLASS -> "Glass"
     }
 
 /** One line in the editor saying what the style is good for. */
@@ -21,4 +22,5 @@ val AppAccess.about: String
         AppAccess.SEARCH -> "Nothing to browse: type a name to open an app."
         AppAccess.WHEEL -> "One big name at a time; flick to turn, tap to open."
         AppAccess.TILES -> "Two large tiles per row, easy to hit."
+        AppAccess.GLASS -> "Frosted-glass cards float over your blurred home screen."
     }

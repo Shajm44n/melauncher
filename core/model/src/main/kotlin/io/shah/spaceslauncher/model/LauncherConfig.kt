@@ -87,19 +87,20 @@ data class Space(
 
 /** Ways of opening a Space's app list. */
 @Serializable
-enum class AppAccess { LIST, DRAWER, SPIRAL, SEARCH, WHEEL, TILES }
+enum class AppAccess { LIST, DRAWER, SPIRAL, SEARCH, WHEEL, TILES, GLASS }
 
 /** The Space's way of opening apps: its own choice, else the default for its kind, else for its look. */
 val Space.access: AppAccess
     get() = appAccess ?: when (id) {
         "work" -> AppAccess.LIST
-        "family", "travel" -> AppAccess.DRAWER
+        "family" -> AppAccess.DRAWER
+        "travel" -> AppAccess.GLASS
         "routine" -> AppAccess.SPIRAL
         "focus", "detox" -> AppAccess.SEARCH
         "sleep", "workout" -> AppAccess.WHEEL
         "drive" -> AppAccess.TILES
         else -> when (theme) {
-            ThemeId.GLASS -> AppAccess.DRAWER
+            ThemeId.GLASS -> AppAccess.GLASS
             ThemeId.ART -> AppAccess.SPIRAL
             ThemeId.NIGHT -> AppAccess.WHEEL
             ThemeId.BLACK, ThemeId.MONO -> AppAccess.LIST

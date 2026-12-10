@@ -144,11 +144,12 @@ class PresetsTest {
             mapOf(
                 "work" to AppAccess.LIST, "family" to AppAccess.DRAWER, "routine" to AppAccess.SPIRAL,
                 "focus" to AppAccess.SEARCH, "sleep" to AppAccess.WHEEL, "detox" to AppAccess.SEARCH,
-                "drive" to AppAccess.TILES, "travel" to AppAccess.DRAWER, "workout" to AppAccess.WHEEL,
+                "drive" to AppAccess.TILES, "travel" to AppAccess.GLASS, "workout" to AppAccess.WHEEL,
             ),
             all,
         )
         assertEquals(AppAccess.SPIRAL, Space("custom-1", "Mine", ThemeId.ART).access)
+        assertEquals(AppAccess.GLASS, Space("custom-2", "Mine", ThemeId.GLASS).access)
         assertEquals(AppAccess.TILES, Space("work", "Work", ThemeId.MONO, appAccess = AppAccess.TILES).access)
     }
 

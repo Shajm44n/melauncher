@@ -60,6 +60,7 @@ fun AppAccessView(state: HomeUiState, actions: HomeActions, themeTokens: ThemeTo
     val textOnly = state.space.theme == io.shah.spaceslauncher.model.ThemeId.BLACK || state.space.theme == io.shah.spaceslauncher.model.ThemeId.NIGHT
     val tokens = if (themeTokens.iconStyle == null && !textOnly) themeTokens.copy(iconStyle = io.shah.spaceslauncher.apps.IconStyle.MONO_LINE) else themeTokens
     if (access == AppAccess.DRAWER) { DrawerAccess(state, actions, tokens); return }
+    if (access == AppAccess.GLASS) { GlassAccess(state, actions, tokens); return }
     Box(Modifier.fillMaxSize().background(tokens.background).tapEmptyToClose(actions::onHome)) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(horizontal = 20.dp)) {
             SearchField(state, actions, tokens, autoFocus = access == AppAccess.SEARCH, modifier = Modifier.padding(top = 12.dp))

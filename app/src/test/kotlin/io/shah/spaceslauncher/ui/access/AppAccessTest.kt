@@ -69,6 +69,23 @@ class AppAccessTest {
         assertEquals(Sample.gmail, opened.single())
     }
 
+    @Test fun glassFloatsFrostedCardsOverBlurredHome() {
+        var closed = 0
+        val s = Sample.state("family").let { it.copy(space = it.space.copy(appAccess = AppAccess.GLASS), drawerOpen = true) }
+        val acts = object : HomeActions by NoActions {
+            override fun onAppTap(app: InstalledApp) { opened += app }
+            override fun onHome() { closed++ }
+        }
+        compose.setContent { CompositionLocalProvider(LocalIconLoader provides Sample.icons, LocalNow provides FIXED_NOW) { HomeHost(s, acts) } }
+        compose.onNodeWithTag("glass-backdrop").assertExists() // home stays underneath, blurred
+        compose.onNodeWithTag("glass").assertExists()
+        shot("glass")
+        compose.onNodeWithText("Gmail").performClick()
+        assertEquals(Sample.gmail, opened.single())
+        compose.onNodeWithTag("glass-close").performClick()
+        assertEquals(1, closed)
+    }
+
     @Test fun spiralWithManyApps() {
         open("routine", AppAccess.SPIRAL) { it.copy(allApps = many) }
         val shown = compose.onAllNodes(hasContentDescription("App ", substring = true)).fetchSemanticsNodes().size
