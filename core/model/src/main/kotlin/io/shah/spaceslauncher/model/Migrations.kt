@@ -26,12 +26,12 @@ object Migrations {
                 else s.copy(name = if (s.name == "Family") "Home" else s.name, theme = if (s.theme == ThemeId.GLASS) ThemeId.HEARTH else s.theme)
             })
         }
-        if (c.schema < 4) {
-            // Real photos for the time of day moved from Home to Work (in its own look; another look keeps its art).
+        if (c.schema < 5) {
+            // Home keeps its real photos for the time of day; Work (in its own look) draws Home's sky, which follows the hour.
             out = out.copy(spaces = out.spaces.map { s ->
                 when (s.id) {
-                    "work" -> s.copy(timePhotos = s.theme == ThemeId.MONO)
-                    "family" -> s.copy(timePhotos = false)
+                    "work" -> s.copy(timePhotos = false, drawnSky = s.theme == ThemeId.MONO)
+                    "family" -> s.copy(timePhotos = true)
                     else -> s
                 }
             })

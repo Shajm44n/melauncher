@@ -304,17 +304,16 @@ class FormsScreenshotTest {
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/editor_photos_top.png")
     }
 
-    /** Work's city photos for the time of day sit in its editor, under the look, and can be turned off. */
-    @Test fun workEditorTurnsTheTimeOfDayPhotosOff() {
-        kotlinx.coroutines.runBlocking { store.update { c -> c.copy(spaces = c.spaces.map { if (it.id == "work") it.copy(theme = ThemeId.MONO) else it }) } }
+    /** Work borrows Home's drawn sky; a switch under its look turns it off. */
+    @Test fun workEditorTurnsHomesSkyOff() {
+        kotlinx.coroutines.runBlocking { store.update { c -> c.copy(spaces = c.spaces.map { if (it.id == "work") it.copy(theme = ThemeId.MONO, drawnSky = true) else it }) } }
         val vm = io.shah.spaceslauncher.ui.editor.SpaceEditorViewModel(store, "work")
         compose.setContent { FormTheme { io.shah.spaceslauncher.ui.editor.SpaceEditorScreen(vm, apps, { null }, quietAccess = true, onAllowQuiet = {}, onPickPhoto = {}, onClose = {}) } }
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Real photos for the time of day"))
-        compose.onNodeWithText("Add photos").assertDoesNotExist()
-        assertEquals(true, store.config.value!!.spaces.first { it.id == "work" }.timePhotos)
-        compose.onNodeWithText("Real photos for the time of day").performClick()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Home's sky"))
+        compose.onNodeWithText("Real photos for the time of day").assertDoesNotExist()
+        compose.onNodeWithText("Home's sky").performClick()
         compose.waitForIdle()
-        assertEquals(false, store.config.value!!.spaces.first { it.id == "work" }.timePhotos)
+        assertEquals(false, store.config.value!!.spaces.first { it.id == "work" }.drawnSky)
     }
 
     @Test fun movingBackgroundsCanBeTurnedOff() {

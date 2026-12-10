@@ -115,7 +115,7 @@ object HearthTheme : HomeTheme {
     override fun Home(state: HomeUiState, actions: HomeActions) {
         val wallpaper = LocalWallpaper.current
         var rootSize by remember { mutableStateOf(IntSize.Zero) }
-        // Your photos first; else a photo wallpaper; else a real photo for the time of day (when turned on); else the drawn scene.
+        // Your photos first; else a photo wallpaper; else a real photo for the time of day; else the drawn sky.
         val now = rememberNow()
         val hour = remember(now) { Calendar.getInstance().apply { timeInMillis = now }.let { it.get(Calendar.HOUR_OF_DAY) + it.get(Calendar.MINUTE) / 60f } }
         val shown = state.space.photos.ifEmpty { listOfNotNull(timePhotoFor(state.space, hour)?.takeIf { wallpaper == null }) }

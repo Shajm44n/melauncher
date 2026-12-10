@@ -50,16 +50,4 @@ class WallpaperApplierTest {
         val px = written!!.getPixel(written!!.width / 2, written!!.height / 2)
         assertEquals(true, android.graphics.Color.red(px) > 200 && android.graphics.Color.green(px) < 60)
     }
-
-    /** Work's lock screen shows the same real photo for the time of day as its home. */
-    @Test fun workPutsTheTimeOfDayPhotoOnTheLockScreen() = runTest {
-        val work = Presets.builtIn().first { it.id == "work" }
-        var written: android.graphics.Bitmap? = null
-        WallpaperApplier(context, write = { written = it }).apply(work)
-        val c = java.util.Calendar.getInstance()
-        val expected = io.shah.spaceslauncher.ui.backdrop.timePhotoFor(work, c.get(java.util.Calendar.HOUR_OF_DAY) + c.get(java.util.Calendar.MINUTE) / 60f)!!
-        val photo = WallpaperFiles.load(context, expected, thumb = false)!!
-        assertEquals(photo.width, written!!.width)
-        assertEquals(photo.getPixel(photo.width / 2, photo.height / 3), written!!.getPixel(written!!.width / 2, written!!.height / 3))
-    }
 }

@@ -120,7 +120,7 @@ fun SpacePicker(
 @Composable
 private fun SpaceCard(space: Space, current: Boolean, index: Int, live: Boolean, onSelect: () -> Unit, onEdit: () -> Unit, modifier: Modifier) {
     val t = themeFor(space.theme).tokensFor(space)
-    val scene = rememberSceneDrawer(sceneFor(space.theme), live)
+    val scene = rememberSceneDrawer(sceneFor(space), live)
     // Cards ease in one after another when the sheet opens.
     val pinned = LocalNow.current != null // screenshot tests: no entrance animation
     val enter = remember { Animatable(if (pinned) 1f else 0f) }

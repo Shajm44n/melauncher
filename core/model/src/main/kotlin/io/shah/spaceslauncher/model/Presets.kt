@@ -13,13 +13,14 @@ object Presets {
             pinned = roles(Role.MAIL, Role.CALENDAR, Role.CHAT, Role.DOCS),
             pauseRoles = setOf(RoleGroup.SOCIAL),
             search = SearchStyle(SearchBar.BOTTOM, "Search work", web = true),
-            timePhotos = true,
+            drawnSky = true,
         ),
         Space(
             id = "family", name = "Home", theme = ThemeId.HEARTH,
             pinned = roles(Role.MESSAGES, Role.PHOTOS, Role.VIDEO_CALL),
             hiddenRoles = setOf(RoleGroup.WORK_MAIL),
             search = SearchStyle(SearchBar.BOTTOM, "Find an app or a moment", web = true),
+            timePhotos = true,
         ),
         Space(
             id = "routine", name = "Daily routine", theme = ThemeId.ART,

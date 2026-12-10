@@ -85,8 +85,10 @@ data class Space(
     val appAccess: AppAccess? = null,
     /** Photos (file names in app storage) the Hearth look shows behind home, in order. */
     val photos: List<String> = emptyList(),
-    /** Show a real photo for the time of day behind home ([showsTimePhotos] says where); else the look's own art. */
+    /** Until there are [photos], the Hearth look shows a real photo for the time of day (else its drawn sky). */
     val timePhotos: Boolean = false,
+    /** The Monochrome look draws Home's sky behind home (it follows the hour) instead of its soft colours. */
+    val drawnSky: Boolean = false,
     /** Android widgets on this Space's home, top to bottom. */
     val widgets: List<WidgetRef> = emptyList(),
 )
@@ -101,9 +103,13 @@ const val MAX_WIDGETS = 4
 /** This Space with [ref] added at the bottom, or null when it already has [MAX_WIDGETS]. */
 fun Space.plusWidget(ref: WidgetRef): Space? = if (widgets.size >= MAX_WIDGETS) null else copy(widgets = widgets + ref)
 
-/** The Monochrome look (Work) and the Hearth look can sit on a real photo for the time of day; your own photos come first. */
+/** The Hearth look (Home) sits on a real photo for the time of day until you add your own. */
 val Space.showsTimePhotos: Boolean
-    get() = timePhotos && photos.isEmpty() && (theme == ThemeId.MONO || theme == ThemeId.HEARTH)
+    get() = timePhotos && photos.isEmpty() && theme == ThemeId.HEARTH
+
+/** The Monochrome look (Work) draws Home's sky, which follows the hour. */
+val Space.showsDrawnSky: Boolean
+    get() = drawnSky && theme == ThemeId.MONO
 
 /** Black text and Night are about fewer distractions, so they show no widgets. */
 val Space.showsWidgets: Boolean get() = theme != ThemeId.BLACK && theme != ThemeId.NIGHT
@@ -183,7 +189,7 @@ data class LauncherConfig(
     val skips: List<RuleSkip> = emptyList(),
     val lastAuto: AutoSwitch? = null,
 ) {
-    companion object { const val SCHEMA = 4 }
+    companion object { const val SCHEMA = 5 }
 }
 
 /** The Space's dock: its override or the shared dock, with Phone always in slot 1. */

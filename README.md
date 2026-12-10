@@ -8,7 +8,7 @@ lock) and, for Focus and Sleep, Do Not Disturb. The aim is a phone that looks th
 
 | Work | Home | Daily routine | Focus | Sleep |
 |---|---|---|---|---|
-| ![Work](docs/screenshots/work_afternoon.jpg) | ![Home](docs/screenshots/home_hearth.jpg) | ![Daily routine](docs/screenshots/routine_view.jpg) | ![Focus](docs/screenshots/focus_view.jpg) | ![Sleep](docs/screenshots/sleep_view.jpg) |
+| ![Work](docs/screenshots/work_afternoon.jpg) | ![Home](docs/screenshots/home_afternoon.jpg) | ![Daily routine](docs/screenshots/routine_view.jpg) | ![Focus](docs/screenshots/focus_view.jpg) | ![Sleep](docs/screenshots/sleep_view.jpg) |
 
 | Pick a Space | Suggestions from your app use | Pause before a distracting app |
 |---|---|---|
@@ -79,9 +79,15 @@ Swipe up on home and each Space opens its apps in a style that suits it. You can
 
 What a launcher can't change: the notification shade, system settings and the keyboard stay the phone's own. Pauses apply to apps opened from Spaces, not from notifications.
 
-## New: Work on a real photo for the time of day; Home for your people's photos, and widgets
+## New: Home, your people's photos, and widgets
 
-| Work: morning | Afternoon | Evening | Dusk | Night |
+| Morning | Afternoon | Evening | Dusk | Night |
+|---|---|---|---|---|
+| ![](docs/screenshots/home_morning.jpg) | ![](docs/screenshots/home_afternoon.jpg) | ![](docs/screenshots/home_evening.jpg) | ![](docs/screenshots/home_dusk.jpg) | ![](docs/screenshots/home_night.jpg) |
+
+Work borrows Home's drawn sky, which follows the hour:
+
+| Morning | Afternoon | Evening | Dusk | Night |
 |---|---|---|---|---|
 | ![](docs/screenshots/work_morning.jpg) | ![](docs/screenshots/work_afternoon.jpg) | ![](docs/screenshots/work_evening.jpg) | ![](docs/screenshots/work_dusk.jpg) | ![](docs/screenshots/work_night.jpg) |
 
@@ -90,8 +96,8 @@ What a launcher can't change: the notification shade, system settings and the ke
 | ![Home](docs/screenshots/home_hearth.jpg) | ![Widget](docs/screenshots/home_widget.jpg) | ![Editor](docs/screenshots/editor_widgets.jpg) | ![Picker](docs/screenshots/widget_picker.jpg) |
 
 - **Family is now Home**, so it fits everyone: the people who feel like home, whoever they are. An existing Space keeps any name you gave it.
-- **Hearth look:** a greeting for the time of day, warm frosted cards, people apps as big round buttons. Pick up to 12 photos of your people and they fill the screen, each drifting and zooming slowly, then fading into the next; the first one goes on the lock screen. Until you add some, Home shows a drawn golden-hour sky with lit windows and fireflies.
-- **Work on real photos for the time of day:** sunrise in the morning, a sunny meadow in the afternoon, a riverside house at golden hour, dusk over homes, a moonlit balcony at night (CC0 photos, [credits](docs/photo-credits.md)). The words turn light over them; turn it off in Work's editor (under Look) for the paper look. Home can have them too (its photos section).
+- **Hearth look:** a greeting for the time of day, warm frosted cards, people apps as big round buttons. Pick up to 12 photos of your people and they fill the screen, each drifting and zooming slowly, then fading into the next; the first one goes on the lock screen. Until you add some, Home shows a **real photo for the time of day**: sunrise in the morning, a sunny meadow in the afternoon, a riverside house at golden hour, dusk over homes, a moonlit balcony at night (CC0 photos, [credits](docs/photo-credits.md)); turn that off for Home's drawn sky.
+- **Home's drawn sky follows the hour:** dawn, a bright day over green hills, golden evening, dusk, then a moon, stars, lit windows and fireflies. **Work** wears it too (the words turn light over it); turn it off in Work's editor, under Look, for the paper look.
 - **Widgets in any lively look** (Hearth, Glass, Monochrome, Art, Frosted): up to 4 per Space, Small, Medium or Large, in the free space above your apps. Black text and Night stay widget-free on purpose.
 
 ## New: living backgrounds

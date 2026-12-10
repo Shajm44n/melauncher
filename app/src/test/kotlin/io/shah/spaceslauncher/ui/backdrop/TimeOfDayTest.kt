@@ -22,10 +22,10 @@ class TimeOfDayTest {
         assertEquals("asset:hearth/dusk.jpg", TimeOfDay.DUSK.photo)
     }
 
-    @Test fun aSpaceGetsThePhotoForNowOnlyWhenItShowsThem() {
-        val work = Space("work", "Work", ThemeId.MONO, timePhotos = true)
-        assertEquals("asset:hearth/afternoon.jpg", timePhotoFor(work, 14f))
-        assertNull(timePhotoFor(work.copy(timePhotos = false), 14f))
-        assertNull(timePhotoFor(work.copy(theme = ThemeId.GLASS), 14f))
+    @Test fun homeGetsThePhotoForNowWorkDoesNot() {
+        val home = Space("family", "Home", ThemeId.HEARTH, timePhotos = true)
+        assertEquals("asset:hearth/afternoon.jpg", timePhotoFor(home, 14f))
+        assertNull(timePhotoFor(home.copy(timePhotos = false), 14f))
+        assertNull(timePhotoFor(Space("work", "Work", ThemeId.MONO, timePhotos = true), 14f))
     }
 }

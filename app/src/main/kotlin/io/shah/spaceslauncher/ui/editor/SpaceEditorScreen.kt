@@ -160,11 +160,11 @@ fun SpaceEditorScreen(
         item {
             SectionTitle("Look")
             ChipRow(ThemeId.entries, s.theme, { it.displayName }, vm::setTheme)
-            // Work's look sits on a real photo for the time of day (Hearth's switch is with its photos).
+            // Work's look can borrow Home's drawn sky (Hearth's photo switch is with its photos).
             if (s.theme == ThemeId.MONO) Box(Modifier.padding(top = 10.dp)) { FormCard {
                 SwitchRow(
-                    "Real photos for the time of day", s.timePhotos,
-                    "Sunrise, a sunny meadow, golden evening, dusk, a moonlit night", vm::setTimePhotos,
+                    "Home's sky", s.drawnSky,
+                    "The sky follows the hour: dawn, a bright day, golden evening, dusk, then stars and lit windows", vm::setDrawnSky,
                 )
             } }
         }

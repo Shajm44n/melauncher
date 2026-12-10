@@ -60,6 +60,21 @@ class ScenesTest {
         assertTrue("noon and night look alike: $share", share > 0.5f)
     }
 
+    /** Home's sky (which Work borrows) follows the hour: a bright day and a starry night don't look alike. */
+    @Test fun homesSkyFollowsTheHour() {
+        val share = changed(render(Scene.HEARTH, 0f, hour = 13f), render(Scene.HEARTH, 0f, hour = 23f))
+        assertTrue("noon and night look alike: $share", share > 0.5f)
+        val dawnDusk = changed(render(Scene.HEARTH, 0f, hour = 7f), render(Scene.HEARTH, 0f, hour = 13f))
+        assertTrue("dawn and noon look alike: $dawnDusk", dawnDusk > 0.3f)
+    }
+
+    @Test fun workDrawsHomesSky() {
+        val work = io.shah.spaceslauncher.model.Presets.builtIn().first { it.id == "work" }
+        assertEquals(Scene.HEARTH, sceneFor(work))
+        assertEquals(Scene.HOLO, sceneFor(work.copy(drawnSky = false)))
+        assertEquals(Scene.LIQUID, sceneFor(work.copy(theme = ThemeId.GLASS)))
+    }
+
     @Test fun eachThemeHasItsScene() {
         assertEquals(
             mapOf(ThemeId.MONO to Scene.HOLO, ThemeId.GLASS to Scene.LIQUID, ThemeId.ART to Scene.SKY, ThemeId.BLACK to Scene.COSMOS,

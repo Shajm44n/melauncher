@@ -15,12 +15,9 @@ import io.shah.spaceslauncher.ui.common.searchOnTop
 import io.shah.spaceslauncher.ui.common.keepTaps
 import io.shah.spaceslauncher.ui.common.tapEmptyToClose
 import androidx.compose.foundation.background
-import androidx.compose.foundation.Canvas
 import io.shah.spaceslauncher.model.Space
-import io.shah.spaceslauncher.model.showsTimePhotos
-import io.shah.spaceslauncher.ui.backdrop.rememberPhotoBackdrop
-import io.shah.spaceslauncher.ui.backdrop.timePhotoFor
-import java.util.Calendar
+import io.shah.spaceslauncher.model.showsDrawnSky
+import io.shah.spaceslauncher.ui.backdrop.sceneFor
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -81,7 +78,7 @@ object MonoTheme : HomeTheme {
     private val tileShape = RoundedCornerShape(18.dp)
     /** Frosted white, so the moving colours show through softly. */
     private val tileColor = Color(0xB8FFFFFF)
-    /** A soft shadow under light words, so they read on bright skies too. */
+    /** A soft shadow under light words, so they read on a bright noon sky too. */
     private val shadow = TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color(0x99000000), androidx.compose.ui.geometry.Offset(0f, 2f), 12f))
 
     override val tokens = ThemeTokens(
@@ -91,24 +88,20 @@ object MonoTheme : HomeTheme {
         displayFont = FontFamily.SansSerif, bodyFont = FontFamily.SansSerif, iconStyle = IconStyle.MONO_LINE, dark = false,
     )
 
-    /** Over a real photo the words turn light; the frosted tiles keep their dark line icons. */
-    private val photoTokens = tokens.copy(
-        background = Brush.verticalGradient(listOf(Color(0xFF1E2630), Color(0xFF0E1318))),
-        ink = Color(0xFFF7F6F2), muted = Color(0xD9E9E6DF), accent = Color(0xFF8FD3B0),
+    /** Under Home's sky the words turn light; the frosted tiles keep their dark line icons. */
+    private val skyTokens = tokens.copy(
+        background = Brush.verticalGradient(listOf(Color(0xFF241233), Color(0xFFF58A62))),
+        ink = Color(0xFFF7F6F2), muted = Color(0xD9EFEBE4), accent = Color(0xFF8FD3B0),
         panel = Color(0x33FFFFFF), panelBorder = Color(0x55FFFFFF), dark = true,
     )
 
-    override fun tokensFor(space: Space) = if (space.showsTimePhotos) photoTokens else tokens
+    override fun tokensFor(space: Space) = if (space.showsDrawnSky) skyTokens else tokens
 
     @Composable
     override fun Home(state: HomeUiState, actions: HomeActions) {
         val t = tokensFor(state.space)
-        val now = rememberNow()
-        val hour = remember(now) { Calendar.getInstance().apply { timeInMillis = now }.let { it.get(Calendar.HOUR_OF_DAY) + it.get(Calendar.MINUTE) / 60f } }
-        val photo = rememberPhotoBackdrop(listOfNotNull(timePhotoFor(state.space, hour)), state.liveBackgrounds, cool = true)
         Box(Modifier.fillMaxSize().background(t.background)) {
-            if (photo != null) Canvas(Modifier.matchParentSize()) { photo() }
-            else LiveScene(Scene.HOLO, state.liveBackgrounds, Modifier.matchParentSize())
+            LiveScene(sceneFor(state.space), state.liveBackgrounds, Modifier.matchParentSize())
             Rest(state, actions, t)
         }
     }

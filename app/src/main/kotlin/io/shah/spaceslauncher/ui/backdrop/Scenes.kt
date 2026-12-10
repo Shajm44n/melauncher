@@ -8,7 +8,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
+import io.shah.spaceslauncher.model.Space
 import io.shah.spaceslauncher.model.ThemeId
+import io.shah.spaceslauncher.model.showsDrawnSky
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -27,6 +29,9 @@ fun sceneFor(theme: ThemeId): Scene = when (theme) {
     ThemeId.HEARTH -> Scene.HEARTH
 }
 
+/** A Space's scene: Work (the Monochrome look) can borrow Home's sky, which follows the hour. */
+fun sceneFor(space: Space): Scene = if (space.showsDrawnSky) Scene.HEARTH else sceneFor(space.theme)
+
 /**
  * [t]: seconds, [tilt]: -1..1 on each axis (left/right, forward/back), [hour]: 0..24 local time.
  * Everything is a pure function of these, so the same moment always looks the same (tests, the lock-screen still).
@@ -40,7 +45,7 @@ fun DrawScope.drawScene(scene: Scene, t: Float, tilt: Offset, hour: Float) {
         Scene.COSMOS -> cosmos(time, tilt)
         Scene.MOONLIT -> moonlit(time, tilt)
         Scene.EMBERS -> embers(time, tilt)
-        Scene.HEARTH -> hearth(time, tilt)
+        Scene.HEARTH -> hearth(time, tilt, hour)
     }
 }
 
@@ -312,47 +317,92 @@ private val homeLights = Random(41).let { r -> List(26) { Star(r.nextFloat(), r.
 private val fireflies = Random(43).let { r -> List(28) { Star(r.nextFloat(), 0.45f + r.nextFloat() * 0.5f, 1.2f + r.nextFloat() * 1.8f, r.nextFloat() * 6f, 0.4f + r.nextFloat() * 1.2f) } }
 private val duskClouds = Random(47).let { r -> List(5) { Cloud(r.nextFloat(), 0.30f + r.nextFloat() * 0.2f, 0.8f + r.nextFloat() * 0.9f, 3f + r.nextFloat() * 5f) } }
 
-private fun DrawScope.hearth(t: Float, tilt: Offset) {
-    drawRect(Brush.verticalGradient(0f to Color(0xFF241233), 0.30f to Color(0xFF5B2550), 0.50f to Color(0xFFB4506A), 0.64f to Color(0xFFF58A62), 0.74f to Color(0xFFFFC27E), 1f to Color(0xFFFFC27E)))
-    // A low, breathing sun just above the hills.
-    val sun = Offset(size.width * 0.30f, size.height * 0.655f) + shift(tilt, 0.3f)
-    glow(Color(0xFFFFB061), sun, size.width * 0.95f, 0.55f + 0.06f * sin(t * 0.4f))
-    glow(Color(0xFFFFE2A8), sun, 90f * u, 0.85f)
-    drawCircle(Brush.radialGradient(listOf(Color(0xFFFFF4D8), Color(0xFFFFC77A)), sun, 40f * u), 40f * u, sun)
-    // The first stars, high up where it's already dusk.
+/** Home's sky at one hour: five sky stops (top to horizon), three hills (far to near), and how much is lit or shining. */
+private class HomeKey(
+    val hour: Float, val sky: List<Long>, val hills: List<Long>,
+    val windows: Float, val flies: Float, val stars: Float, val warm: Float,
+)
+private val homeKeys = listOf(
+    HomeKey(0f, listOf(0xFF060A1F, 0xFF0E1636, 0xFF18204A, 0xFF242754, 0xFF34305C), listOf(0xFF1E2244, 0xFF151833, 0xFF0B0C1E), 1f, 0.8f, 1f, 0f),
+    HomeKey(5f, listOf(0xFF0A1030, 0xFF1A2050, 0xFF2D2A5E, 0xFF4A3466, 0xFF6A4470), listOf(0xFF2A2A52, 0xFF1C1C3C, 0xFF0F0F24), 0.8f, 0.2f, 0.9f, 0.3f),
+    HomeKey(6.5f, listOf(0xFF1E2A5A, 0xFF4A4C86, 0xFFB46A82, 0xFFF59A7A, 0xFFFFC890), listOf(0xFF6A4A78, 0xFF483556, 0xFF261A30), 0.5f, 0f, 0.25f, 1f),
+    HomeKey(9f, listOf(0xFF3A78C8, 0xFF6EA2DC, 0xFFA8CBEB, 0xFFF2DDB8, 0xFFFFE6BE), listOf(0xFF7E98B2, 0xFF4F7A62, 0xFF2E4A38), 0f, 0f, 0f, 0.35f),
+    HomeKey(13f, listOf(0xFF2D6FD0, 0xFF5E9BE6, 0xFF93C2F2, 0xFFC9E3FA, 0xFFE4F1FF), listOf(0xFF86A6C2, 0xFF4E8262, 0xFF2C5038), 0f, 0f, 0f, 0f),
+    HomeKey(16.5f, listOf(0xFF3460B8, 0xFF7FA0D8, 0xFFE0B49A, 0xFFFFC890, 0xFFFFDDA0), listOf(0xFF9A7E8E, 0xFF6A5A5A, 0xFF3A2E30), 0.1f, 0f, 0f, 0.7f),
+    HomeKey(18.5f, listOf(0xFF241233, 0xFF5B2550, 0xFFB4506A, 0xFFF58A62, 0xFFFFC27E), listOf(0xFF7A3550, 0xFF4A2040, 0xFF26122A), 0.8f, 1f, 0.35f, 1f),
+    HomeKey(20f, listOf(0xFF0E1440, 0xFF2A2458, 0xFF5E3460, 0xFF9A4A5E, 0xFFC2685E), listOf(0xFF3E2648, 0xFF281A36, 0xFF140C1E), 1f, 1f, 0.8f, 0.6f),
+    HomeKey(21.5f, listOf(0xFF060A1F, 0xFF0E1636, 0xFF18204A, 0xFF242754, 0xFF34305C), listOf(0xFF1E2244, 0xFF151833, 0xFF0B0C1E), 1f, 0.8f, 1f, 0f),
+    HomeKey(24f, listOf(0xFF060A1F, 0xFF0E1636, 0xFF18204A, 0xFF242754, 0xFF34305C), listOf(0xFF1E2244, 0xFF151833, 0xFF0B0C1E), 1f, 0.8f, 1f, 0f),
+)
+
+/** Home's sky blended between the two nearest hours. */
+private class HomeSky(val sky: List<Color>, val hills: List<Color>, val windows: Float, val flies: Float, val stars: Float, val warm: Float)
+private fun homeSkyAt(hour: Float): HomeSky {
+    val h = ((hour % 24f) + 24f) % 24f
+    val i = homeKeys.indexOfLast { it.hour <= h }.coerceIn(0, homeKeys.size - 2)
+    val a = homeKeys[i]; val b = homeKeys[i + 1]
+    val f = ((h - a.hour) / (b.hour - a.hour)).coerceIn(0f, 1f)
+    fun mix(x: List<Long>, y: List<Long>) = x.indices.map { lerp(Color(x[it]), Color(y[it]), f) }
+    fun mix(x: Float, y: Float) = x + (y - x) * f
+    return HomeSky(mix(a.sky, b.sky), mix(a.hills, b.hills), mix(a.windows, b.windows), mix(a.flies, b.flies), mix(a.stars, b.stars), mix(a.warm, b.warm))
+}
+
+private fun DrawScope.hearth(t: Float, tilt: Offset, hour: Float) {
+    val h = ((hour % 24f) + 24f) % 24f
+    val k = homeSkyAt(h)
+    drawRect(Brush.verticalGradient(0f to k.sky[0], 0.30f to k.sky[1], 0.50f to k.sky[2], 0.64f to k.sky[3], 0.74f to k.sky[4], 1f to k.sky[4]))
+    // Stars come out as it gets dark; at golden hour only the first few, high up.
     val s = shift(tilt, 0.15f)
-    warmStars.forEach { st ->
-        drawCircle(Color(0xFFFFE6C8).copy(alpha = (0.1f + 0.4f * twinkle(st, t, 0.5f)) * (1f - st.y)), st.r * 0.8f * u, Offset(size.width * st.x, size.height * 0.32f * st.y) + s)
+    if (k.stars > 0f) warmStars.forEach { st ->
+        drawCircle(Color(0xFFFFF0DC).copy(alpha = k.stars * (0.15f + 0.6f * twinkle(st, t, 0.5f)) * (1f - st.y * 0.6f)), st.r * 0.8f * u, Offset(size.width * st.x, size.height * 0.5f * st.y) + s)
     }
-    // Long, soft clouds catching the light.
+    // The sun crosses the sky by day, low and warm at the edges of the day, high and white at noon; the moon by night.
+    val body = shift(tilt, 0.3f)
+    if (h in 5.8f..19.8f) {
+        val p = ((h - 5.8f) / 14f).coerceIn(0f, 1f)
+        val high = sin(p * PI.toFloat())
+        val sun = Offset(size.width * (0.12f + 0.76f * p), size.height * (0.68f - 0.48f * high)) + body
+        val warmSun = lerp(Color(0xFFFFF6E0), Color(0xFFFFB061), k.warm)
+        glow(warmSun, sun, size.width * (0.55f + 0.4f * k.warm), (0.35f + 0.25f * k.warm) + 0.06f * sin(t * 0.4f))
+        glow(lerp(Color(0xFFFFFFFF), Color(0xFFFFE2A8), k.warm), sun, 90f * u, 0.85f)
+        drawCircle(Brush.radialGradient(listOf(Color(0xFFFFFBF0), lerp(Color(0xFFFFF0C8), Color(0xFFFFC77A), k.warm)), sun, 40f * u), 40f * u, sun)
+    } else {
+        val moon = Offset(size.width * 0.74f, size.height * 0.2f) + body
+        glow(Color(0xFFDDE4FF), moon, 120f * u, 0.35f)
+        drawCircle(Color(0xFFF2F0E6), 26f * u, moon)
+        drawCircle(k.sky[1].copy(alpha = 0.5f), 22f * u, moon + Offset(9f * u, -6f * u))
+    }
+    // Long, soft clouds catching the light: white by day, glowing at the edges of the day, faint at night.
     val span = size.width + 440f * u
+    val cloud = lerp(Color(0xFFFFFFFF), Color(0xFFFFB38A), k.warm)
+    val cloudAlpha = 0.16f * (1f - 0.7f * k.stars)
     duskClouds.forEach { cl ->
         val x = ((cl.x * span + t * cl.speed * u) % span) - 220f * u
         val c = Offset(x, size.height * cl.y) + shift(tilt, 0.5f)
-        for (k in -2..2) glow(Color(0xFFFFB38A), c + Offset(k * 46f * u * cl.scale, (k * k) * 3f * u), 70f * u * cl.scale, 0.16f)
+        for (j in -2..2) glow(cloud, c + Offset(j * 46f * u * cl.scale, (j * j) * 3f * u), 70f * u * cl.scale, cloudAlpha)
     }
-    // Hills, far to near, with the lit windows of homes scattered on them.
+    // Hills, far to near, with the lit windows of homes scattered on them once the day goes.
     val far = shift(tilt, 0.5f); val mid = shift(tilt, 0.9f); val near = shift(tilt, 1.4f)
-    ridge(size.height * 0.70f, 26f * u, 51, Color(0xFF7A3550), far)
-    homeLights.take(12).forEach { l -> window(l, t, Offset(size.width * l.x, size.height * (0.73f + 0.05f * l.y)) + far, 0.8f) }
-    ridge(size.height * 0.78f, 34f * u, 52, Color(0xFF4A2040), mid)
-    homeLights.drop(12).forEach { l -> window(l, t, Offset(size.width * l.x, size.height * (0.82f + 0.06f * l.y)) + mid, 1.1f) }
-    ridge(size.height * 0.88f, 24f * u, 53, Color(0xFF26122A), near)
-    // Fireflies wander and blink in front of everything.
-    fireflies.forEach { f ->
+    ridge(size.height * 0.70f, 26f * u, 51, k.hills[0], far)
+    if (k.windows > 0f) homeLights.take(12).forEach { l -> window(l, t, Offset(size.width * l.x, size.height * (0.73f + 0.05f * l.y)) + far, 0.8f, k.windows) }
+    ridge(size.height * 0.78f, 34f * u, 52, k.hills[1], mid)
+    if (k.windows > 0f) homeLights.drop(12).forEach { l -> window(l, t, Offset(size.width * l.x, size.height * (0.82f + 0.06f * l.y)) + mid, 1.1f, k.windows) }
+    ridge(size.height * 0.88f, 24f * u, 53, k.hills[2], near)
+    // Fireflies wander and blink in front of everything, from golden hour into the night.
+    if (k.flies > 0f) fireflies.forEach { f ->
         val p = Offset(
             size.width * f.x + sin(t * f.speed * 0.3f + f.phase) * 40f * u,
             size.height * f.y + cos(t * f.speed * 0.23f + f.phase * 1.7f) * 30f * u,
         ) + shift(tilt, 1.6f)
-        val a = (0.5f + 0.5f * sin(t * f.speed + f.phase)).let { it * it }
+        val a = (0.5f + 0.5f * sin(t * f.speed + f.phase)).let { it * it } * k.flies
         glow(Color(0xFFFFD36B), p, 12f * u * f.r, 0.5f * a)
-        drawCircle(Color(0xFFFFF2C2).copy(alpha = 0.3f + 0.7f * a), f.r * u, p)
+        drawCircle(Color(0xFFFFF2C2).copy(alpha = (0.3f + 0.7f * a) * k.flies), f.r * u, p)
     }
 }
 
 /** A small warm window, glowing a little brighter now and then. */
-private fun DrawScope.window(l: Star, t: Float, at: Offset, scale: Float) {
-    val a = 0.65f + 0.35f * twinkle(l, t, 0.15f)
+private fun DrawScope.window(l: Star, t: Float, at: Offset, scale: Float, lit: Float = 1f) {
+    val a = (0.65f + 0.35f * twinkle(l, t, 0.15f)) * lit
     glow(Color(0xFFFFB45C), at, 14f * u * scale, 0.45f * a)
     val w = 3.2f * u * scale * l.r; val h = 2.6f * u * scale * l.r
     drawRect(Color(0xFFFFE0A0).copy(alpha = a), at - Offset(w / 2, h / 2), Size(w, h))

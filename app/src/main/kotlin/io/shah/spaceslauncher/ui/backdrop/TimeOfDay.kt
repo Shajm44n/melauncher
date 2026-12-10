@@ -5,7 +5,7 @@ import io.shah.spaceslauncher.model.showsTimePhotos
 
 /**
  * Parts of the day, each with real photos bundled in the app (CC0, from the WordPress Photo Directory;
- * credits in docs/photo-credits.md). Work shows the one for now; Home can too, until you add your own.
+ * credits in docs/photo-credits.md). Home shows the one for now until you add photos of your own.
  */
 enum class TimeOfDay {
     MORNING, AFTERNOON, EVENING, DUSK, NIGHT;

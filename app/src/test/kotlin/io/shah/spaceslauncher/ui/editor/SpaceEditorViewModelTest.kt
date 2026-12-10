@@ -280,4 +280,10 @@ class SpaceEditorViewModelTest {
         vm.setTimePhotos(false)
         assertEquals(false, store.config.value!!.spaces.first { it.id == "family" }.timePhotos)
     }
+
+    @Test fun worksSkyCanBeSwitchedOff() {
+        val vm = vm("work")
+        vm.setDrawnSky(false)
+        assertEquals(false, store.config.value!!.spaces.first { it.id == "work" }.drawnSky)
+    }
 }
