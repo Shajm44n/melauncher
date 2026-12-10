@@ -1,5 +1,8 @@
 package io.shah.spaceslauncher.ui.theme.art
 
+import io.shah.spaceslauncher.ui.backdrop.Scene
+import io.shah.spaceslauncher.ui.backdrop.rememberSceneDrawer
+import io.shah.spaceslauncher.ui.backdrop.LiveScene
 import io.shah.spaceslauncher.ui.common.badgeSuffix
 import io.shah.spaceslauncher.ui.common.LocalBadges
 import io.shah.spaceslauncher.ui.common.Badge
@@ -48,7 +51,6 @@ import io.shah.spaceslauncher.ui.common.Dock
 import io.shah.spaceslauncher.ui.common.LocalWallpaper
 import io.shah.spaceslauncher.ui.common.SpaceName
 import io.shah.spaceslauncher.ui.common.dateText
-import io.shah.spaceslauncher.ui.common.hourOf
 import io.shah.spaceslauncher.ui.common.rememberNow
 import io.shah.spaceslauncher.ui.common.swipeUp
 import io.shah.spaceslauncher.ui.common.timeText
@@ -72,11 +74,11 @@ object ArtTheme : HomeTheme {
     @Composable
     override fun Home(state: HomeUiState, actions: HomeActions) {
         val now = rememberNow()
-        val palette = ArtGenerator.palette(hourOf(now))
         val wallpaper = LocalWallpaper.current
+        val scene = rememberSceneDrawer(Scene.SKY, state.liveBackgrounds)
         Box(Modifier.fillMaxSize()) {
             Canvas(Modifier.fillMaxSize()) {
-                if (wallpaper != null) drawCover(wallpaper, size) else ArtGenerator.draw(this, palette, seedFor(state.space.id))
+                if (wallpaper != null) drawCover(wallpaper, size) else scene()
             }
             Rest(state, actions, now)
         }

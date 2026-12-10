@@ -132,6 +132,7 @@ class HomeViewModel(
             pauseApps = apps.filter { isPauseApp(it, space) }.mapTo(mutableSetOf()) { it.ref },
             threeFingerSwipe = c.threeFingerSwipe,
             doubleTapLock = c.doubleTapLock,
+            liveBackgrounds = c.liveBackgrounds,
             banner = banner(c),
         )
     }

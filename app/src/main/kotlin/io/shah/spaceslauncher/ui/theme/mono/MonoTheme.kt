@@ -1,5 +1,8 @@
 package io.shah.spaceslauncher.ui.theme.mono
 
+import io.shah.spaceslauncher.ui.backdrop.Scene
+import io.shah.spaceslauncher.ui.backdrop.rememberSceneDrawer
+import io.shah.spaceslauncher.ui.backdrop.LiveScene
 import io.shah.spaceslauncher.ui.common.badgeSuffix
 import io.shah.spaceslauncher.ui.common.LocalBadges
 import io.shah.spaceslauncher.ui.common.Badge
@@ -69,7 +72,8 @@ import io.shah.spaceslauncher.ui.theme.ThemeTokens
 /** Warm paper, one-line icons on rounded tiles; a pressed tile turns green. */
 object MonoTheme : HomeTheme {
     private val tileShape = RoundedCornerShape(18.dp)
-    private val tileColor = Color(0xFFF7F6F3)
+    /** Frosted white, so the moving colours show through softly. */
+    private val tileColor = Color(0xB8FFFFFF)
 
     override val tokens = ThemeTokens(
         background = Brush.verticalGradient(listOf(Color(0xFFECEAE5), Color(0xFFE2DFD9))),
@@ -81,6 +85,7 @@ object MonoTheme : HomeTheme {
     @Composable
     override fun Home(state: HomeUiState, actions: HomeActions) {
         Box(Modifier.fillMaxSize().background(tokens.background)) {
+            LiveScene(Scene.HOLO, state.liveBackgrounds, Modifier.matchParentSize())
             Rest(state, actions)
         }
     }

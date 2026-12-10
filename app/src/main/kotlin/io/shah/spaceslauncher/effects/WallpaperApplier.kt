@@ -1,14 +1,11 @@
 package io.shah.spaceslauncher.effects
 
-import io.shah.spaceslauncher.ui.theme.frost.drawLoungeArt
 import android.app.WallpaperManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -18,13 +15,12 @@ import androidx.compose.ui.unit.LayoutDirection
 import io.shah.spaceslauncher.model.Space
 import io.shah.spaceslauncher.model.ThemeId
 import io.shah.spaceslauncher.model.WallpaperSpec
-import io.shah.spaceslauncher.ui.theme.art.ArtGenerator
-import io.shah.spaceslauncher.ui.theme.art.ArtTheme
-import io.shah.spaceslauncher.ui.theme.glass.drawGlassArt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Calendar
+import io.shah.spaceslauncher.ui.backdrop.drawScene
+import io.shah.spaceslauncher.ui.backdrop.sceneFor
 
 /** Sets the home and lock wallpaper for a Space; skips the write when nothing changed. */
 class WallpaperApplier(
@@ -54,7 +50,7 @@ class WallpaperApplier(
     private fun sourceKey(space: Space): String = when (val w = space.wallpaper) {
         is WallpaperSpec.Photo -> File(dir, w.fileName).let { "photo:${it.name}:${it.length()}:${it.lastModified()}" }
         WallpaperSpec.ThemeArt -> "art:${space.theme}:${space.id}:" +
-            if (space.theme == ThemeId.ART) ArtGenerator.palette(Calendar.getInstance().get(Calendar.HOUR_OF_DAY)).hashCode() else 0
+            if (space.theme == ThemeId.ART) Calendar.getInstance().get(Calendar.HOUR_OF_DAY) else 0
     }
 
     private fun renderArt(space: Space): ImageBitmap {
@@ -62,14 +58,9 @@ class WallpaperApplier(
         val w = m.widthPixels.coerceAtLeast(1); val h = m.heightPixels.coerceAtLeast(1)
         val image = ImageBitmap(w, h)
         CanvasDrawScope().draw(Density(m.density), LayoutDirection.Ltr, Canvas(image), Size(w.toFloat(), h.toFloat())) {
-            when (space.theme) {
-                ThemeId.GLASS -> drawGlassArt()
-                ThemeId.FROST -> drawLoungeArt()
-                ThemeId.ART -> ArtGenerator.draw(this, ArtGenerator.palette(Calendar.getInstance().get(Calendar.HOUR_OF_DAY)), ArtTheme.seedFor(space.id))
-                ThemeId.BLACK -> drawRect(Color.Black)
-                ThemeId.NIGHT -> drawRect(Color(0xFF0B0706))
-                ThemeId.MONO -> drawRect(Brush.verticalGradient(listOf(Color(0xFFE9E7E2), Color(0xFFD8D5CE))))
-            }
+            // The lock screen gets a still of the same scene the home screen shows.
+            val hour = Calendar.getInstance().let { it.get(Calendar.HOUR_OF_DAY) + it.get(Calendar.MINUTE) / 60f }
+            drawScene(sceneFor(space.theme), 0f, androidx.compose.ui.geometry.Offset.Zero, hour)
         }
         return image
     }

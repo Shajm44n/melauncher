@@ -1,5 +1,8 @@
 package io.shah.spaceslauncher.ui.theme.glass
 
+import io.shah.spaceslauncher.ui.backdrop.Scene
+import io.shah.spaceslauncher.ui.backdrop.rememberSceneDrawer
+import io.shah.spaceslauncher.ui.backdrop.LiveScene
 import io.shah.spaceslauncher.ui.common.badgeSuffix
 import io.shah.spaceslauncher.ui.common.LocalBadges
 import io.shah.spaceslauncher.ui.common.Badge
@@ -98,8 +101,9 @@ object GlassTheme : HomeTheme {
     override fun Home(state: HomeUiState, actions: HomeActions) {
         val wallpaper = LocalWallpaper.current
         var rootSize by remember { mutableStateOf(IntSize.Zero) }
+        val scene = rememberSceneDrawer(Scene.LIQUID, state.liveBackgrounds)
         val backdrop: DrawScope.() -> Unit = {
-            if (wallpaper != null) drawCover(wallpaper, rootSize.toSize()) else drawGlassArt(rootSize.toSize())
+            if (wallpaper != null) drawCover(wallpaper, rootSize.toSize()) else scene()
         }
         Box(Modifier.fillMaxSize().onSizeChanged { rootSize = it }) {
             Canvas(Modifier.fillMaxSize()) { backdrop() }
@@ -199,7 +203,12 @@ object GlassTheme : HomeTheme {
         var origin by remember { mutableStateOf(Offset.Zero) }
         Box(modifier.onGloballyPositioned { origin = it.positionInRoot() }.clip(shape)) {
             Canvas(Modifier.matchParentSize().blur(24.dp)) { translate(-origin.x, -origin.y) { backdrop() } }
-            Box(Modifier.matchParentSize().background(tokens.panel).border(1.dp, tokens.panelBorder, shape))
+            // Liquid glass: a soft sheen from the top, and a rim that catches light top-left and fades bottom-right.
+            Box(
+                Modifier.matchParentSize()
+                    .background(Brush.verticalGradient(listOf(Color(0x38FFFFFF), Color(0x14FFFFFF))))
+                    .border(1.dp, Brush.linearGradient(listOf(Color(0xB3FFFFFF), Color(0x1AFFFFFF), Color(0x4DFFFFFF))), shape),
+            )
             content()
         }
     }

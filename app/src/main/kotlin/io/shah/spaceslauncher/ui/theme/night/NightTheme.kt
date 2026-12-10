@@ -1,5 +1,8 @@
 package io.shah.spaceslauncher.ui.theme.night
 
+import io.shah.spaceslauncher.ui.backdrop.Scene
+import io.shah.spaceslauncher.ui.backdrop.rememberSceneDrawer
+import io.shah.spaceslauncher.ui.backdrop.LiveScene
 import io.shah.spaceslauncher.ui.common.Badge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -66,6 +69,7 @@ object NightTheme : HomeTheme {
     @Composable
     override fun Home(state: HomeUiState, actions: HomeActions) {
         Box(Modifier.fillMaxSize().background(bg)) {
+            LiveScene(Scene.MOONLIT, state.liveBackgrounds, Modifier.matchParentSize())
             Rest(state, actions)
         }
     }

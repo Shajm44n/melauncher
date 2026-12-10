@@ -135,6 +135,18 @@ a Space) › **Open apps as**. Pick a style; the line below the chips says what 
 | 10.3 | Turn on large font / display size. | Text stays readable; nothing important is cut off. *(phone)* | | |
 | 10.4 | Use the phone a full day across Spaces. | No crashes, no unexpected switches, battery normal. *(phone)* | | |
 
+## 12. Living backgrounds (new)
+
+| # | Steps | Expected | Result | Notes |
+|---|---|---|---|---|
+| 12.1 | Open each Space and watch the home screen for 10 seconds. | The background drifts slowly: Work's silk lines, Family's bubbles rise, Routine's clouds, Focus's stars turn, Sleep's mist, Lounge's bokeh. Text stays readable. *(phone)* | | |
+| 12.2 | Tilt the phone left/right and forward/back. | Layers shift by different amounts (depth); still again when you hold it still. *(phone)* | | |
+| 12.3 | Daily routine at different times (morning, noon, evening, night). | Sky colours, sun or moon position and stars match the time. *(phone)* | | |
+| 12.4 | Settings › Look › turn off **Moving backgrounds**. | Backgrounds stop moving and ignore tilt. | | |
+| 12.5 | Android Settings › Accessibility › Remove animations on. | Backgrounds stay still. *(phone)* | | |
+| 12.6 | Leave home open with the screen on for 30 min, then check battery use for Spaces. | Small; nothing runs while another app is open or the screen is off. *(phone)* | | |
+| 12.7 | Switch Space, then lock the phone. | The lock screen shows a still of that Space's scene. *(phone)* | | |
+
 ## 11. Usage stats (new)
 
 | # | Steps | Expected | Result | Notes |

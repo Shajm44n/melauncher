@@ -1,5 +1,8 @@
 package io.shah.spaceslauncher.ui.theme.black
 
+import io.shah.spaceslauncher.ui.backdrop.Scene
+import io.shah.spaceslauncher.ui.backdrop.rememberSceneDrawer
+import io.shah.spaceslauncher.ui.backdrop.LiveScene
 import io.shah.spaceslauncher.ui.common.badgeSuffix
 import io.shah.spaceslauncher.ui.common.LocalBadges
 import io.shah.spaceslauncher.ui.common.Badge
@@ -84,6 +87,7 @@ object BlackTheme : HomeTheme {
     override fun Home(state: HomeUiState, actions: HomeActions) {
         val t = tokensFor(state.space)
         Box(Modifier.fillMaxSize().background(Color.Black)) {
+            LiveScene(Scene.COSMOS, state.liveBackgrounds, Modifier.matchParentSize())
             Rest(state, actions, t)
         }
     }

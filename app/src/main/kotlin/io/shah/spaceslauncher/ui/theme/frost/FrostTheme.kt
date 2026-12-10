@@ -1,5 +1,8 @@
 package io.shah.spaceslauncher.ui.theme.frost
 
+import io.shah.spaceslauncher.ui.backdrop.Scene
+import io.shah.spaceslauncher.ui.backdrop.rememberSceneDrawer
+import io.shah.spaceslauncher.ui.backdrop.LiveScene
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -101,8 +104,9 @@ object FrostTheme : HomeTheme {
     override fun Home(state: HomeUiState, actions: HomeActions) {
         val wallpaper = LocalWallpaper.current
         var rootSize by remember { mutableStateOf(IntSize.Zero) }
+        val scene = rememberSceneDrawer(Scene.EMBERS, state.liveBackgrounds)
         val backdrop: DrawScope.() -> Unit = {
-            if (wallpaper != null) drawCover(wallpaper, rootSize.toSize()) else drawLoungeArt(rootSize.toSize())
+            if (wallpaper != null) drawCover(wallpaper, rootSize.toSize()) else scene()
         }
         Box(Modifier.fillMaxSize().onSizeChanged { rootSize = it }.testTag("frost")) {
             Canvas(Modifier.fillMaxSize()) { backdrop() }
@@ -296,22 +300,5 @@ object FrostTheme : HomeTheme {
     private fun untilText(now: Long, at: Long): String {
         val m = ((at - now) / 60_000).coerceAtLeast(0)
         return if (m < 60) "$m min" else "${m / 60} h"
-    }
-}
-
-/** Frosted's own wallpaper: a dim room lit by warm lamps, out of focus. Also rendered as the system wallpaper. */
-fun DrawScope.drawLoungeArt(size: Size = this.size) {
-    drawRect(Brush.linearGradient(listOf(Color(0xFF2A1F19), Color(0xFF15110F), Color(0xFF1B1A1C)), Offset.Zero, Offset(size.width, size.height)))
-    fun glow(c: Color, fx: Float, fy: Float, r: Float) =
-        drawCircle(Brush.radialGradient(listOf(c, c.copy(alpha = 0f)), Offset(size.width * fx, size.height * fy), size.width * r), size.width * r, Offset(size.width * fx, size.height * fy))
-    glow(Color(0xFFFFB25C), 0.12f, 0.16f, 0.62f) // the big lamp
-    glow(Color(0xCCFF8A3D), 0.88f, 0.08f, 0.30f)
-    glow(Color(0x8CFFC27A), 0.72f, 0.46f, 0.22f)
-    glow(Color(0x66FF9F55), 0.20f, 0.62f, 0.18f)
-    glow(Color(0x553E6A78), 0.90f, 0.80f, 0.55f) // cool window light
-    glow(Color(0x99FFB870), 0.45f, 0.92f, 0.26f)
-    // Small out-of-focus lights.
-    listOf(0.30f to 0.30f, 0.62f to 0.24f, 0.80f to 0.62f, 0.08f to 0.84f, 0.55f to 0.70f).forEachIndexed { i, (fx, fy) ->
-        glow(Color(0x73FFD3A0), fx, fy, 0.05f + 0.015f * i)
     }
 }

@@ -79,6 +79,17 @@ Swipe up on home and each Space opens its apps in a style that suits it. You can
 
 What a launcher can't change: the notification shade, system settings and the keyboard stay the phone's own. Pauses apply to apps opened from Spaces, not from notifications.
 
+## New: living backgrounds
+
+![Live backgrounds](docs/screenshots/live-backgrounds.jpg)
+
+Every Space has a background that moves slowly and shifts in layers when you tilt the phone: Work is a light
+holographic flow with silk lines, Family is liquid glass with floating bubbles, Daily routine is the real sky right
+now (the sun or moon where it is, clouds, stars at night), Focus a quiet turning starfield, Sleep warm moonlight and
+mist, Lounge drifting amber bokeh. It runs only while home is on screen (about 30 frames a second), stays still when
+Android's "Remove animations" is on, and can be turned off in Settings › Look › Moving backgrounds. The lock screen
+gets a still of the same scene.
+
 ## Usage stats (opt-in)
 
 Off until the user turns it on in Settings › Help improve Spaces. Sends which features and styles get used, never

@@ -133,6 +133,12 @@ fun SettingsScreen(
             io.shah.spaceslauncher.ui.common.ChipRow(listOf(0, 5, 10, 15), c.headsUpMinutes, { if (it == 0) "Off" else "$it min" }, vm::setHeadsUp)
         }
         item {
+            SectionTitle("Look")
+            FormCard {
+                SwitchRow("Moving backgrounds", c.liveBackgrounds, "Backgrounds drift slowly and follow the tilt of your phone. Only while home is on screen.", onChange = vm::setLiveBackgrounds)
+            }
+        }
+        item {
             SectionTitle("Gestures")
             FormCard {
                 SwitchRow("Three-finger swipe changes Space", c.threeFingerSwipe, onChange = vm::setThreeFingerSwipe)

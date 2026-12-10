@@ -394,4 +394,9 @@ class HomeViewModelTest {
         vm.onPauseOpenNow(); runCurrent()
         assertEquals(listOf("cancelled", "opened"), tracked.filter { it.name == "pause_shown" }.map { it.props["outcome"] })
     }
+
+    @Test fun stateCarriesMovingBackgrounds() = runTest(dispatcher) {
+        assertEquals(true, vm().state.value!!.liveBackgrounds)
+        assertEquals(false, vm(tweak = { it.copy(liveBackgrounds = false) }).state.value!!.liveBackgrounds)
+    }
 }

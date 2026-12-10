@@ -137,6 +137,8 @@ data class LauncherConfig(
     val threeFingerSwipe: Boolean = true,
     /** Double-tap on empty home locks the phone (through the Accessibility service). */
     val doubleTapLock: Boolean = false,
+    /** Theme backgrounds drift and follow the phone's tilt while home is on screen. */
+    val liveBackgrounds: Boolean = true,
     val firstRunDone: Boolean = false,
     val gestureHintShown: Boolean = false,
     /** When the current Space was entered (epoch ms; 0 = unknown), so "time in Space" survives a restart. */

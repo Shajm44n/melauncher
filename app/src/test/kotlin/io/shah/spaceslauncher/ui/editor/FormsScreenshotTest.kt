@@ -260,6 +260,16 @@ class FormsScreenshotTest {
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/editor_pause_list.png")
     }
 
+    @Test fun movingBackgroundsCanBeTurnedOff() {
+        val vm = SettingsViewModel(store, tmp.root)
+        compose.setContent { FormTheme { SettingsScreen(vm, apps, { null }, quietAccess = true, onAllowQuiet = {}, onEditSpace = {}, onExport = {}, onImport = {}, onClose = {}) } }
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Moving backgrounds"))
+        assertEquals(true, store.config.value!!.liveBackgrounds)
+        compose.onNodeWithText("Moving backgrounds").performClick()
+        compose.waitForIdle()
+        assertEquals(false, store.config.value!!.liveBackgrounds)
+    }
+
     @Test fun logoPreview() {
         compose.setContent {
             androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(io.shah.spaceslauncher.R.drawable.ic_logo), "Spaces logo", Modifier.size(240.dp))
