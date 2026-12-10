@@ -3,6 +3,7 @@ package io.shah.spaceslauncher.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.shah.spaceslauncher.apps.AppCatalog
+import io.shah.spaceslauncher.control.SpaceController
 import io.shah.spaceslauncher.apps.InstalledApp
 import io.shah.spaceslauncher.apps.RoleLookup
 import io.shah.spaceslauncher.data.ConfigRepository
@@ -22,8 +23,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 class HomeViewModel(
     private val store: ConfigRepository,
@@ -32,7 +31,12 @@ class HomeViewModel(
     private val effects: SpaceEffects,
     private val clock: () -> Long = System::currentTimeMillis,
     private val navigate: (Nav) -> Unit = {},
+    private val controller: SpaceController = SpaceController(store, effects, clock),
 ) : ViewModel(), HomeActions {
+
+    companion object {
+        const val GESTURE_TIP = "Tip: swipe with three fingers to change Space"
+    }
 
     sealed interface Nav {
         data class EditSpace(val id: String) : Nav
@@ -49,9 +53,16 @@ class HomeViewModel(
     )
 
     private val eph = MutableStateFlow(Ephemeral())
-    private val switching = Mutex()
     private var pauseJob: Job? = null
-    private var enteredAt = clock()
+
+    init {
+        viewModelScope.launch {
+            controller.outcomes.collect { o ->
+                pauseJob?.cancel()
+                eph.value = Ephemeral(held = o.held, hint = o.hint)
+            }
+        }
+    }
 
     val state: StateFlow<HomeUiState?> =
         combine(store.config, catalog.apps, eph) { c, apps, e -> c?.let { build(it, apps, e) } }
@@ -75,7 +86,7 @@ class HomeViewModel(
             held = e.held,
             pickerOpen = e.pickerOpen,
             drawerOpen = e.drawerOpen,
-            hint = e.hint,
+            hint = e.hint ?: GESTURE_TIP.takeIf { c.firstRunDone && c.threeFingerSwipe && !c.gestureHintShown },
             showChooseApps = space.pinned.isEmpty(),
             pauseApps = apps.filter { isPauseApp(it, space) }.mapTo(mutableSetOf()) { it.ref },
             threeFingerSwipe = c.threeFingerSwipe,
@@ -120,30 +131,20 @@ class HomeViewModel(
     override fun onNextSpace() = switchTo(SpaceSwitcher::next)
     override fun onPreviousSpace() = switchTo(SpaceSwitcher::previous)
 
-    /** Leave old → persist → enter new. Serialised so quick repeated switches each see the latest config. */
     private fun switchTo(transform: (LauncherConfig) -> LauncherConfig) {
-        viewModelScope.launch {
-            switching.withLock {
-                val c = store.config.first() ?: return@withLock
-                val next = transform(c)
-                val old = SpaceSwitcher.current(c)
-                val new = SpaceSwitcher.current(next)
-                if (old.id == new.id) return@withLock
-                pauseJob?.cancel()
-                val held = effects.onLeave(old, enteredAt)
-                store.replace(next)
-                val result = effects.onEnter(new)
-                enteredAt = clock()
-                eph.update { Ephemeral(held = held, hint = result.hint) }
-            }
-        }
+        viewModelScope.launch { controller.switch(transform) }
     }
 
     override fun onOpenPicker() = eph.update { it.copy(pickerOpen = true) }
     override fun onOpenDrawer() = eph.update { it.copy(drawerOpen = true) }
     override fun onClosePicker() = eph.update { it.copy(pickerOpen = false) }
     override fun onDismissHeld() = eph.update { it.copy(held = null) }
-    override fun onDismissHint() = eph.update { it.copy(hint = null) }
+    override fun onDismissHint() {
+        if (eph.value.hint == null && state.value?.hint == GESTURE_TIP) {
+            viewModelScope.launch { store.update { it.copy(gestureHintShown = true) } }
+        }
+        eph.update { it.copy(hint = null) }
+    }
 
     override fun onHome() {
         pauseJob?.cancel()

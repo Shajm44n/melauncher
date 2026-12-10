@@ -1,6 +1,8 @@
 package io.shah.spaceslauncher
 
 import android.content.Intent
+import android.service.quicksettings.TileService
+import io.shah.spaceslauncher.system.SwitchSpaceReceiver
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
@@ -28,7 +30,7 @@ class HomeActivity : ComponentActivity() {
     private val vm: HomeViewModel by viewModels {
         viewModelFactory {
             initializer {
-                HomeViewModel(container.store, container.catalog, container.roles, container.effects, navigate = ::navigate)
+                HomeViewModel(container.store, container.catalog, container.roles, container.effects, navigate = ::navigate, controller = container.controller)
             }
         }
     }
@@ -46,6 +48,8 @@ class HomeActivity : ComponentActivity() {
                 container.store.replace(Presets.initialConfig(Presets.builtIn().map { it.id }.toSet(), ThemeId.GLASS))
             }
         }
+        if (savedInstanceState == null) handleSwitchIntent(intent)
+        container.syncSystemSurfaces(this)
         setContent {
             val state by vm.state.collectAsStateWithLifecycle()
             val wallpaperSpec = state?.space?.wallpaper
@@ -59,7 +63,21 @@ class HomeActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.hasCategory(Intent.CATEGORY_HOME)) vm.onHome()
+        handleSwitchIntent(intent)
     }
+
+    /** Shortcuts switch Space; a long-press on the Quick Settings tile opens the picker. */
+    private fun handleSwitchIntent(intent: Intent?) {
+        when {
+            intent == null -> Unit
+            intent.action == SwitchSpaceReceiver.ACTION ->
+                intent.getStringExtra(SwitchSpaceReceiver.EXTRA_ID)?.let(vm::onSelectSpace)
+            intent.action == TileService.ACTION_QS_TILE_PREFERENCES || intent.getBooleanExtra(EXTRA_OPEN_PICKER, false) ->
+                vm.onOpenPicker()
+        }
+    }
+
+    companion object { const val EXTRA_OPEN_PICKER = "open_picker" }
 
     private fun navigate(nav: HomeViewModel.Nav) {
         // Editor and settings arrive in Task 13.

@@ -3,6 +3,11 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!-- A launcher must see every app (Play policy allows this for launchers). -->
+    <!-- Only apps signed with our key may switch Space by broadcast (opened up for the Samsung bridge in stage 4). -->
+    <permission
+        android:name="io.shah.spaceslauncher.permission.SWITCH_SPACE"
+        android:protectionLevel="signature" />
+
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <uses-permission
@@ -35,6 +40,30 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Long-press on the Quick Settings tile opens the Space picker. -->
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
+            </intent-filter>
         </activity>
+
+        <receiver
+            android:name=".system.SwitchSpaceReceiver"
+            android:exported="true"
+            android:permission="io.shah.spaceslauncher.permission.SWITCH_SPACE">
+            <intent-filter>
+                <action android:name="io.shah.spaceslauncher.action.SWITCH_SPACE" />
+            </intent-filter>
+        </receiver>
+
+        <service
+            android:name=".system.SpaceTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_space"
+            android:label="Space"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

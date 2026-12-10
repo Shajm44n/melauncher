@@ -169,4 +169,21 @@ class HomeViewModelTest {
         vm.onPreviousSpace(); vm.onPreviousSpace(); runCurrent()
         assertEquals("sleep", vm.state.value!!.space.id)
     }
+
+    @Test fun gestureTipShowsOnceAfterFirstRun() = runTest(dispatcher) {
+        val store = FakeConfigRepository(Presets.initialConfig(setOf("work", "family"), ThemeId.MONO).copy(firstRunDone = true))
+        val vm = HomeViewModel(store, AppCatalog(source), FakeRoles(), effects, clock = { testScheduler.currentTime })
+        runCurrent()
+        assertEquals(HomeViewModel.GESTURE_TIP, vm.state.value!!.hint)
+        vm.onDismissHint(); runCurrent()
+        assertEquals(true, store.config.value!!.gestureHintShown)
+        assertEquals(null, vm.state.value!!.hint)
+    }
+
+    @Test fun noGestureTipBeforeFirstRunOrWhenSwipeOff() = runTest(dispatcher) {
+        val store = FakeConfigRepository(Presets.initialConfig(setOf("work"), ThemeId.MONO).copy(firstRunDone = true, threeFingerSwipe = false))
+        val vm = HomeViewModel(store, AppCatalog(source), FakeRoles(), effects, clock = { testScheduler.currentTime })
+        runCurrent()
+        assertEquals(null, vm.state.value!!.hint)
+    }
 }

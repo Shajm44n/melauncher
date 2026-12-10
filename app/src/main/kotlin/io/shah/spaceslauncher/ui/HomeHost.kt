@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import io.shah.spaceslauncher.ui.common.threeFingerSwipe
 import io.shah.spaceslauncher.ui.common.HeldCard
 import io.shah.spaceslauncher.ui.common.HintBar
 import io.shah.spaceslauncher.ui.common.PauseOverlay
@@ -16,7 +17,8 @@ import io.shah.spaceslauncher.ui.theme.themeFor
 fun HomeHost(state: HomeUiState, actions: HomeActions, modifier: Modifier = Modifier) {
     val theme = themeFor(state.space.theme)
     val tokens = theme.tokensFor(state.space)
-    Box(modifier.fillMaxSize()) {
+    val swipeOn = state.threeFingerSwipe && !state.drawerOpen && !state.pickerOpen && state.pause == null
+    Box(modifier.fillMaxSize().threeFingerSwipe(swipeOn, actions::onNextSpace, actions::onPreviousSpace)) {
         theme.Home(state, actions)
         state.held?.let { HeldCard(it, tokens, actions::onDismissHeld, Modifier.align(Alignment.TopCenter)) }
         state.hint?.let { HintBar(it, tokens, actions::onDismissHint, Modifier.align(Alignment.BottomCenter)) }

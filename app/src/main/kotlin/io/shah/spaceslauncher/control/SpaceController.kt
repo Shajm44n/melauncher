@@ -1,0 +1,48 @@
+package io.shah.spaceslauncher.control
+
+import io.shah.spaceslauncher.data.ConfigRepository
+import io.shah.spaceslauncher.effects.SpaceEffects
+import io.shah.spaceslauncher.model.LauncherConfig
+import io.shah.spaceslauncher.switching.SpaceSwitcher
+import io.shah.spaceslauncher.ui.HeldSummary
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+/** What a switch left behind for the home screen to show. */
+data class SwitchOutcome(val held: HeldSummary?, val hint: String?)
+
+/**
+ * The one way to change Space, for the home screen, the tile, shortcuts and the intent:
+ * leave old → persist → enter new, serialised so quick repeated switches each see the latest config.
+ */
+class SpaceController(
+    private val store: ConfigRepository,
+    private val effects: SpaceEffects,
+    private val clock: () -> Long = System::currentTimeMillis,
+) {
+    private val mutex = Mutex()
+    private var enteredAt = clock()
+    private val _outcomes = MutableSharedFlow<SwitchOutcome>(extraBufferCapacity = 8)
+    val outcomes: SharedFlow<SwitchOutcome> = _outcomes
+
+    suspend fun select(id: String) = switch { SpaceSwitcher.select(it, id) }
+    suspend fun next() = switch(SpaceSwitcher::next)
+    suspend fun previous() = switch(SpaceSwitcher::previous)
+
+    /** Null when nothing changed. */
+    suspend fun switch(transform: (LauncherConfig) -> LauncherConfig): SwitchOutcome? = mutex.withLock {
+        val c = store.config.first() ?: return@withLock null
+        val next = transform(c)
+        val old = SpaceSwitcher.current(c)
+        val new = SpaceSwitcher.current(next)
+        if (old.id == new.id) return@withLock null
+        val held = effects.onLeave(old, enteredAt)
+        store.replace(next)
+        val result = effects.onEnter(new)
+        enteredAt = clock()
+        SwitchOutcome(held, result.hint).also { _outcomes.tryEmit(it) }
+    }
+}

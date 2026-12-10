@@ -1,6 +1,18 @@
 package io.shah.spaceslauncher
 
+import android.content.ComponentName
 import android.content.Context
+import android.service.quicksettings.TileService
+import io.shah.spaceslauncher.switching.SpaceSwitcher
+import io.shah.spaceslauncher.system.SpaceShortcuts
+import io.shah.spaceslauncher.system.SpaceTileService
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
+import io.shah.spaceslauncher.control.SpaceController
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import io.shah.spaceslauncher.apps.AppCatalog
 import io.shah.spaceslauncher.apps.IconLoader
 import io.shah.spaceslauncher.apps.InstalledApp
@@ -36,4 +48,27 @@ class AppContainer(context: Context) {
     val wallpaper = WallpaperApplier(app)
     val quiet = QuietNotifications(app)
     val effects: SpaceEffects = DeviceSpaceEffects(wallpaper, quiet)
+
+    /** Work that outlives a screen: tile taps, intents, shortcut publishing. */
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val controller = SpaceController(store, effects)
+
+    /** Keep shortcuts and the Quick Settings tile in step with the Spaces. Started by the home screen. */
+    fun syncSystemSurfaces(context: Context) {
+        if (syncing) return
+        syncing = true
+        scope.launch {
+            store.config.filterNotNull()
+                .distinctUntilChanged { a, b ->
+                    a.spaces.map { it.id to it.name } == b.spaces.map { it.id to it.name } &&
+                        SpaceSwitcher.current(a).id == SpaceSwitcher.current(b).id
+                }
+                .collect { c ->
+                    SpaceShortcuts.publish(app, c)
+                    runCatching { TileService.requestListeningState(app, ComponentName(app, SpaceTileService::class.java)) }
+                }
+        }
+    }
+
+    @Volatile private var syncing = false
 }
