@@ -85,6 +85,13 @@ class SharedScreenshotTest {
         assertTrue(undone)
     }
 
+    @Test fun bannerPushesHomeDown() {
+        show(Sample.state("work").copy(banner = "Switched to Work · weekday schedule"))
+        val banner = compose.onNodeWithText("Switched to Work · weekday schedule").fetchSemanticsNode().boundsInRoot
+        val top = compose.onAllNodesWithText("Work").fetchSemanticsNodes().minOf { it.boundsInRoot.top }
+        assertTrue("Space name at $top starts above the banner's bottom ${banner.bottom}", top >= banner.bottom)
+    }
+
     @Test fun monoFeed() {
         show(Sample.state("work").copy(notes = listOf(io.shah.spaceslauncher.notify.Note("k", "com.slack", "Ana: lunch at 1?", "In #team", FIXED_NOW - 4 * 60_000)), badges = mapOf("pkg.mail" to 3)))
         compose.onNodeWithText("Ana: lunch at 1?").assertIsDisplayed()

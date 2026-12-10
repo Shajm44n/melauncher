@@ -99,8 +99,12 @@ class SpaceEditorViewModel(
     }
 
     /** New rules go last (lowest priority) and start on. */
+    /** New schedules go last; a device or Wi-Fi rule goes above the first schedule, since it's the more specific one. */
     private fun addRule(trigger: io.shah.spaceslauncher.model.Trigger) = rulesChange { rs ->
-        rs + io.shah.spaceslauncher.model.Rule("$spaceId-${java.util.UUID.randomUUID().toString().take(8)}", spaceId, trigger, enabled = true)
+        val rule = io.shah.spaceslauncher.model.Rule("$spaceId-${java.util.UUID.randomUUID().toString().take(8)}", spaceId, trigger, enabled = true)
+        val firstSchedule = rs.indexOfFirst { it.trigger is io.shah.spaceslauncher.model.Trigger.Schedule }
+        if (trigger is io.shah.spaceslauncher.model.Trigger.Schedule || firstSchedule < 0) rs + rule
+        else rs.toMutableList().apply { add(firstSchedule, rule) }
     }
 
     fun addSchedule(days: Set<Int>, startMinute: Int, endMinute: Int) {

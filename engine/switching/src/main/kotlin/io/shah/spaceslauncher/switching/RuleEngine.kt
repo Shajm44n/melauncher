@@ -94,6 +94,16 @@ object RuleEngine {
         return withSkip(c, RuleSkip(ruleId, until), nowMs)
     }
 
+    /** A rule held back by Skip ([skipped]) or Later, until [untilMs]. */
+    data class Paused(val skipped: Boolean, val untilMs: Long)
+
+    fun paused(c: LauncherConfig, ruleId: String, nowMs: Long, zone: ZoneId): Paused? {
+        val skip = c.skips.firstOrNull { it.ruleId == ruleId && it.untilMs > nowMs } ?: return null
+        val t = c.rules.firstOrNull { it.id == ruleId }?.trigger as? Trigger.Schedule ?: return null
+        // Skip holds the rule to the end of its run; Later only to a quarter-hour after its start.
+        return Paused(skipped = occurrences(t, skip.untilMs - 1, zone).any { it.second == skip.untilMs }, untilMs = skip.untilMs)
+    }
+
     /** Start [ruleId] [LATER_MINUTES] after its next start. */
     fun later(c: LauncherConfig, ruleId: String, nowMs: Long, zone: ZoneId): LauncherConfig {
         val r = c.rules.firstOrNull { it.id == ruleId } ?: return c

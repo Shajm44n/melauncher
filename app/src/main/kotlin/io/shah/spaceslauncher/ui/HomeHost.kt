@@ -1,6 +1,11 @@
 package io.shah.spaceslauncher.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
@@ -21,17 +26,25 @@ fun HomeHost(state: HomeUiState, actions: HomeActions, modifier: Modifier = Modi
     val tokens = theme.tokensFor(state.space)
     val swipeOn = state.threeFingerSwipe && !state.drawerOpen && !state.pickerOpen && state.pause == null
     Box(modifier.fillMaxSize().threeFingerSwipe(swipeOn, actions::onNextSpace, actions::onPreviousSpace)) {
-        androidx.compose.runtime.CompositionLocalProvider(io.shah.spaceslauncher.ui.common.LocalBadges provides state.badges, io.shah.spaceslauncher.ui.common.LocalIconPack provides state.space.iconPack) {
-            // The theme draws home; the Space's own style draws its app list on top.
-            // Only the drawer slides over home; the other styles take the whole screen.
-            val overHome = state.space.access == io.shah.spaceslauncher.model.AppAccess.DRAWER
-            if (!state.drawerOpen || overHome) theme.Home(state.copy(drawerOpen = false), actions)
-            if (state.drawerOpen) io.shah.spaceslauncher.ui.access.AppAccessView(state, actions, tokens)
-        }
-        // The column takes the status bar's inset once, so the cards inside don't each add it.
-        androidx.compose.foundation.layout.Column(Modifier.align(Alignment.TopCenter).statusBarsPadding()) {
-            state.banner?.let { io.shah.spaceslauncher.ui.common.SwitchBanner(it, tokens, actions::onUndoSwitch, actions::onDismissBanner) }
-            state.held?.let { HeldCard(it, tokens, actions::onDismissHeld) }
+        // The banner and held card sit above home and push it down, so they never cover the Space's name or search.
+        val cards = state.banner != null || state.held != null
+        Column(Modifier.fillMaxSize()) {
+            if (cards) {
+                // The column takes the status bar's inset once, so the cards inside don't each add it.
+                Column(Modifier.fillMaxWidth().statusBarsPadding()) {
+                    state.banner?.let { io.shah.spaceslauncher.ui.common.SwitchBanner(it, tokens, actions::onUndoSwitch, actions::onDismissBanner) }
+                    state.held?.let { HeldCard(it, tokens, actions::onDismissHeld) }
+                }
+            }
+            Box(Modifier.weight(1f).fillMaxWidth().then(if (cards) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)) {
+                androidx.compose.runtime.CompositionLocalProvider(io.shah.spaceslauncher.ui.common.LocalBadges provides state.badges, io.shah.spaceslauncher.ui.common.LocalIconPack provides state.space.iconPack) {
+                    // The theme draws home; the Space's own style draws its app list on top.
+                    // Only the drawer slides over home; the other styles take the whole screen.
+                    val overHome = state.space.access == io.shah.spaceslauncher.model.AppAccess.DRAWER
+                    if (!state.drawerOpen || overHome) theme.Home(state.copy(drawerOpen = false), actions)
+                    if (state.drawerOpen) io.shah.spaceslauncher.ui.access.AppAccessView(state, actions, tokens)
+                }
+            }
         }
         state.hint?.let { HintBar(it, tokens, actions::onDismissHint, Modifier.align(Alignment.BottomCenter)) }
         if (state.pickerOpen) {

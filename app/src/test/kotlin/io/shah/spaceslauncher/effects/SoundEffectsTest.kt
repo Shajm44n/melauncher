@@ -41,6 +41,13 @@ class SoundEffectsTest {
         assertEquals(AudioManager.RINGER_MODE_NORMAL, audio.ringerMode)
     }
 
+    @Test fun silentWithoutDndAccessSaysSo() {
+        val denied = SoundEffects(context, canWrite = { true }, getRingtone = { ringtone }, setRingtone = { ringtone = it },
+            setRinger = { throw SecurityException("Not allowed to change Do Not Disturb state") })
+        assertEquals(SoundEffects.DND_HINT, denied.enter(SoundRule(SoundMode.SILENT)))
+        assertEquals(AudioManager.RINGER_MODE_NORMAL, audio.ringerMode)
+    }
+
     @Test fun keepChangesNothing() {
         audio.ringerMode = AudioManager.RINGER_MODE_VIBRATE
         sound.enter(SoundRule())

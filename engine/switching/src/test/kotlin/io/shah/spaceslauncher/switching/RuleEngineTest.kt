@@ -98,6 +98,14 @@ class RuleEngineTest {
         assertEquals(listOf(work), RuleEngine.active(c, ctx(at(14, 9, 15))))
     }
 
+    @Test fun pausedSaysSkippedOrDelayed() {
+        val skipped = RuleEngine.skipToday(cfg(listOf(work)), "r-work", at(14, 8, 55), zone)
+        assertEquals(RuleEngine.Paused(skipped = true, untilMs = at(14, 17, 30)), RuleEngine.paused(skipped, "r-work", at(14, 9), zone))
+        val later = RuleEngine.later(cfg(listOf(work)), "r-work", at(14, 8, 55), zone)
+        assertEquals(RuleEngine.Paused(skipped = false, untilMs = at(14, 9, 15)), RuleEngine.paused(later, "r-work", at(14, 9), zone))
+        assertEquals(null, RuleEngine.paused(later, "r-work", at(14, 9, 15), zone))
+    }
+
     @Test fun nextChange() {
         val c = cfg(listOf(work, family))
         assertEquals(at(14, 9), RuleEngine.nextChange(c, at(14, 8), zone))

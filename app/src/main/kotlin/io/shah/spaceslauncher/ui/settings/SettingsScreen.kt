@@ -1,6 +1,7 @@
 package io.shah.spaceslauncher.ui.settings
 
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.foundation.layout.Column
 import io.shah.spaceslauncher.model.Presets
 import androidx.compose.foundation.layout.Row
@@ -43,6 +44,8 @@ fun SettingsScreen(
     notesAccess: Boolean = false,
     onAllowNotes: () -> Unit = {},
     is24Hour: Boolean = true,
+    /** "Skipped today" / "Starts at 9:15 today" for a rule held back from the heads-up. */
+    ruleNote: (io.shah.spaceslauncher.model.Rule) -> String? = { null },
 ) {
     val config by vm.config.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
@@ -105,10 +108,15 @@ fun SettingsScreen(
                 if (c.rules.isEmpty()) FormRow("No rules yet", "Add them in a Space: Switch automatically")
                 c.rules.forEachIndexed { i, r ->
                     val space = c.spaces.firstOrNull { it.id == r.spaceId }?.name ?: return@forEachIndexed
-                    FormRow("$space · ${io.shah.spaceslauncher.ui.common.ruleTitle(r, is24Hour)}", if (r.enabled) "On" else "Off", onClick = { onEditSpace(r.spaceId) }) {
+                    val note = if (r.enabled) ruleNote(r) else null
+                    FormRow("$space · ${io.shah.spaceslauncher.ui.common.ruleTitle(r, is24Hour)}", note ?: if (r.enabled) "On" else "Off", onClick = { vm.setRuleEnabled(r.id, !r.enabled) }) {
                         if (i > 0) androidx.compose.material3.IconButton(onClick = { vm.moveRule(r.id, up = true) }) {
                             androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.KeyboardArrowUp, "Higher priority", tint = Form.Muted)
                         }
+                        if (i < c.rules.lastIndex) androidx.compose.material3.IconButton(onClick = { vm.moveRule(r.id, up = false) }) {
+                            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.KeyboardArrowDown, "Lower priority", tint = Form.Muted)
+                        }
+                        androidx.compose.material3.Switch(r.enabled, onCheckedChange = { vm.setRuleEnabled(r.id, it) }, colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = Form.Accent, checkedThumbColor = Form.Bg))
                     }
                 }
                 if (c.rules.size > 1) FormRow("Higher in the list wins when rules overlap", color = Form.Muted)

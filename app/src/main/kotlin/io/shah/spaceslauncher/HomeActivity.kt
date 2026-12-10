@@ -70,9 +70,22 @@ class HomeActivity : ComponentActivity() {
         refreshRuleAccess()
         if (wifiAccess) container.startWifi()
     }
-    private fun ask(vararg permissions: String) {
+    /** Asks for what's missing; once Android has stopped showing its dialog, opens this app's settings page instead. */
+    private fun ask(vararg permissions: String, openSettings: Boolean = true) {
         val missing = permissions.filterNot(::granted)
-        if (missing.isNotEmpty()) askPermissions.launch(missing.toTypedArray())
+        if (missing.isEmpty()) return
+        val asked = getSharedPreferences("permissions", MODE_PRIVATE)
+        val next = io.shah.spaceslauncher.permissions.PermissionAsk.next(
+            askedBefore = missing.all { asked.getBoolean(it, false) },
+            showRationale = missing.any(::shouldShowRequestPermissionRationale),
+        )
+        if (next == io.shah.spaceslauncher.permissions.PermissionAsk.Next.OPEN_SETTINGS) {
+            if (!openSettings) return
+            runCatching { startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$packageName"))) }
+            return
+        }
+        asked.edit().apply { missing.forEach { putBoolean(it, true) } }.apply()
+        askPermissions.launch(missing.toTypedArray())
     }
 
     /** Paired devices for Bluetooth rules; null until "Nearby devices" is allowed. */
@@ -111,15 +124,18 @@ class HomeActivity : ComponentActivity() {
     private var photoFor: SpaceEditorViewModel? = null
     private var toneFor: SpaceEditorViewModel? = null
 
-    /** The phone's ringtone picker; then, if needed, "Modify system settings" so the tone can be applied. */
+    /** The phone's ringtone picker. If "Modify system settings" is missing, the editor says so and offers Allow. */
     private val pickTone = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode != RESULT_OK) return@registerForActivityResult
         @Suppress("DEPRECATION")
         val uri = result.data?.getParcelableExtra<android.net.Uri>(android.media.RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
         toneFor?.setRingtone(uri?.toString())
-        if (uri != null && !android.provider.Settings.System.canWrite(this)) {
-            runCatching { startActivity(Intent(android.provider.Settings.ACTION_MANAGE_WRITE_SETTINGS, android.net.Uri.parse("package:$packageName"))) }
-        }
+    }
+
+    private var writeSettings by mutableStateOf(true)
+
+    private fun openWriteSettings() {
+        runCatching { startActivity(Intent(android.provider.Settings.ACTION_MANAGE_WRITE_SETTINGS, android.net.Uri.parse("package:$packageName"))) }
     }
 
     private fun ringtoneName(uri: String): String =
@@ -194,13 +210,15 @@ class HomeActivity : ComponentActivity() {
                             )
                         },
                         ringtoneName = ::ringtoneName,
+                        writeSettings = writeSettings,
+                        onAllowWriteSettings = ::openWriteSettings,
                         iconPacks = remember { io.shah.spaceslauncher.apps.IconPacks(this@HomeActivity).installed() },
                         bluetoothDevices = ::pairedDevices,
                         onAllowBluetooth = { if (android.os.Build.VERSION.SDK_INT >= 31) ask(android.Manifest.permission.BLUETOOTH_CONNECT) },
                         wifiAccess = wifiAccess,
                         currentWifi = { container.wifiSsid },
                         onAllowWifi = { ask(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION) },
-                        onScheduleOn = { if (android.os.Build.VERSION.SDK_INT >= 33) ask(android.Manifest.permission.POST_NOTIFICATIONS) },
+                        onScheduleOn = { if (android.os.Build.VERSION.SDK_INT >= 33) ask(android.Manifest.permission.POST_NOTIFICATIONS, openSettings = false) },
                         is24Hour = android.text.format.DateFormat.is24HourFormat(this@HomeActivity),
                         onClose = { screen = Screen.Home },
                     )
@@ -216,6 +234,11 @@ class HomeActivity : ComponentActivity() {
                         notesAccess = notesAccess,
                         onAllowNotes = { runCatching { startActivity(io.shah.spaceslauncher.notify.SpacesNotificationListener.requestAccessIntent()) } },
                         is24Hour = android.text.format.DateFormat.is24HourFormat(this@HomeActivity),
+                        ruleNote = { r ->
+                            settingsVm.config.value?.let { c ->
+                                io.shah.spaceslauncher.ui.common.pauseNote(c, r, System.currentTimeMillis(), java.time.ZoneId.systemDefault(), android.text.format.DateFormat.is24HourFormat(this@HomeActivity))
+                            }
+                        },
                     )
                 }
                 Screen.Home -> {
@@ -236,6 +259,7 @@ class HomeActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         quietAccess = container.quiet.hasAccess()
+        writeSettings = android.provider.Settings.System.canWrite(this)
         notesAccess = io.shah.spaceslauncher.notify.SpacesNotificationListener.hasAccess(this)
         refreshRuleAccess()
         // Look at app use again now and then (at most every six hours), off the main thread.

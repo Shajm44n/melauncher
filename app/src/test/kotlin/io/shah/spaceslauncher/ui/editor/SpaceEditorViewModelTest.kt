@@ -60,7 +60,15 @@ class SpaceEditorViewModelTest {
         val vm = vm()
         vm.addBluetooth("AA:BB", "Car")
         vm.addWifi("  Office  ")
-        assertEquals(listOf(io.shah.spaceslauncher.model.Trigger.Bluetooth("AA:BB", "Car"), io.shah.spaceslauncher.model.Trigger.Wifi("Office")), rules.takeLast(2).map { it.trigger })
+        assertEquals(listOf(io.shah.spaceslauncher.model.Trigger.Bluetooth("AA:BB", "Car"), io.shah.spaceslauncher.model.Trigger.Wifi("Office")), rules.take(2).map { it.trigger })
+    }
+
+    @Test fun deviceRulesGoAboveSchedulesNewSchedulesLast() {
+        val vm = vm()
+        vm.addWifi("Office")
+        assertEquals(io.shah.spaceslauncher.model.Trigger.Wifi("Office"), rules.first().trigger)
+        vm.addSchedule(setOf(6), 600, 660)
+        assertEquals(io.shah.spaceslauncher.model.Trigger.Schedule(setOf(6), 600, 660), rules.last().trigger)
     }
 
     @Test fun toggleRule() {

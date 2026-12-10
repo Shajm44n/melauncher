@@ -2,6 +2,9 @@ package io.shah.spaceslauncher.ui.editor
 
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performClick
@@ -46,6 +49,17 @@ class FormsScreenshotTest {
         compose.onNodeWithText("More options").performClick()
         compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Pause length"))
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/editor_more.png")
+    }
+
+    @Test fun editorSoundNeedsAccess() {
+        val vm = SpaceEditorViewModel(store, "sleep")
+        vm.setSoundMode(io.shah.spaceslauncher.model.SoundMode.SILENT)
+        vm.setRingtone("content://tone/new")
+        compose.setContent { FormTheme { SpaceEditorScreen(vm, apps, { null }, quietAccess = false, onAllowQuiet = {}, onPickPhoto = {}, onClose = {}, writeSettings = false) } }
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Ringtone"))
+        compose.onNodeWithText("Needs Do Not Disturb access to change the ringer.").assertExists()
+        compose.onNodeWithText("Not applied · allow “Modify system settings”").assertExists()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/editor_sound_access.png")
     }
 
     @Test fun editorSearchSection() {
@@ -131,7 +145,7 @@ class FormsScreenshotTest {
         compose.onNodeWithText("Add a Bluetooth device").performClick()
         compose.onNodeWithText("Car").performClick()
         compose.waitForIdle()
-        assertEquals(io.shah.spaceslauncher.model.Trigger.Bluetooth("AA:BB:CC:DD:EE:FF", "Car"), store.config.value!!.rules.last().trigger)
+        assertEquals(io.shah.spaceslauncher.model.Trigger.Bluetooth("AA:BB:CC:DD:EE:FF", "Car"), store.config.value!!.rules.first().trigger)
         compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Add a Wi-Fi network"))
         compose.onNodeWithText("When Car connects").assertExists()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/editor_rules.png")
@@ -152,5 +166,39 @@ class FormsScreenshotTest {
         compose.waitForIdle()
         assertEquals("work-weekdays", store.config.value!!.rules.first().id)
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings_rules.png")
+    }
+
+    @Test fun settingsRuleRowsToggleLowerAndShowSkips() {
+        val vm = SettingsViewModel(store, tmp.root)
+        compose.setContent { FormTheme { SettingsScreen(vm, apps, { null }, quietAccess = true, onAllowQuiet = {}, onEditSpace = {}, onExport = {}, onImport = {}, onClose = {}, ruleNote = { r -> if (r.id == store.config.value!!.rules.first().id) "Skipped today" else null }) } }
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("15 min"))
+        val first = store.config.value!!.rules.first()
+        assertEquals(false, first.enabled)
+        compose.onAllNodes(androidx.compose.ui.test.isToggleable()).onFirst().performClick()
+        compose.waitForIdle()
+        assertEquals(true, store.config.value!!.rules.first { it.id == first.id }.enabled)
+        compose.onAllNodesWithText("Skipped today").onFirst().assertExists()
+        compose.onAllNodes(androidx.compose.ui.test.hasContentDescription("Lower priority")).onFirst().performClick()
+        compose.waitForIdle()
+        assertEquals(first.id, store.config.value!!.rules[1].id)
+    }
+
+    @Test fun wifiRuleWithoutPreciseLocationSaysSo() {
+        val vm = SpaceEditorViewModel(store, "work")
+        vm.addWifi("Office")
+        compose.setContent { FormTheme { SpaceEditorScreen(vm, apps, { null }, quietAccess = true, onAllowQuiet = {}, onPickPhoto = {}, onClose = {}, wifiAccess = false) } }
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Add a Wi-Fi network"))
+        compose.onNodeWithText("On · needs precise location").assertExists()
+    }
+
+    // The fields alone: a dialog window holding a text field never goes idle under Robolectric.
+    @Test fun wifiFieldsExplainPreciseAndPrefillOnceAllowed() {
+        var access by androidx.compose.runtime.mutableStateOf(false)
+        var ssid by androidx.compose.runtime.mutableStateOf("")
+        compose.setContent { FormTheme { WifiFields(ssid, { ssid = it }, access, { if (access) "Home" else null }, {}) } }
+        compose.onNodeWithText("Choose “Precise”, not “Approximate”, when Android asks.", substring = true).assertExists()
+        access = true
+        compose.waitForIdle()
+        assertEquals("Home", ssid)
     }
 }

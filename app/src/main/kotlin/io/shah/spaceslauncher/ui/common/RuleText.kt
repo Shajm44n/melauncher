@@ -21,6 +21,15 @@ fun timeText(minute: Int, is24: Boolean): String {
     return "$h12:$m ${if (h < 12) "am" else "pm"}"
 }
 
+/** "Skipped today" or "Starts at 9:15 today" while Skip or Later holds [r] back; null otherwise. */
+fun pauseNote(c: io.shah.spaceslauncher.model.LauncherConfig, r: Rule, nowMs: Long, zone: java.time.ZoneId, is24: Boolean): String? {
+    val p = io.shah.spaceslauncher.switching.RuleEngine.paused(c, r.id, nowMs, zone) ?: return null
+    if (p.skipped) return "Skipped today"
+    val until = java.time.Instant.ofEpochMilli(p.untilMs).atZone(zone)
+    val today = java.time.Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
+    return "Starts at ${timeText(until.hour * 60 + until.minute, is24)}" + if (until.toLocalDate() == today) " today" else ""
+}
+
 /** One line for a rule in lists: "Weekdays · 9:00–17:30", "When Car connects", "On Office Wi-Fi". */
 fun ruleTitle(r: Rule, is24: Boolean): String = when (val t = r.trigger) {
     is Trigger.Schedule -> dayText(t.days) + " · " +

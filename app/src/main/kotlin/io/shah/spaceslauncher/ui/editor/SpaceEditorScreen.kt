@@ -88,6 +88,9 @@ fun SpaceEditorScreen(
     /** A schedule rule was turned on: the heads-up needs notification permission. */
     onScheduleOn: () -> Unit = {},
     is24Hour: Boolean = true,
+    /** "Modify system settings" is allowed, so a chosen ringtone can be applied. */
+    writeSettings: Boolean = true,
+    onAllowWriteSettings: () -> Unit = {},
 ) {
     val space by vm.space.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
@@ -180,8 +183,15 @@ fun SpaceEditorScreen(
                 vm::setSoundMode,
             )
             FormCard {
+                val mode = s.sound.mode
+                if ((mode == io.shah.spaceslauncher.model.SoundMode.SILENT || mode == io.shah.spaceslauncher.model.SoundMode.VIBRATE) && !quietAccess) {
+                    FormRow("Needs Do Not Disturb access to change the ringer.", color = Form.Accent, onClick = onAllowQuiet) { TextButton(onClick = onAllowQuiet) { Text("Allow") } }
+                }
                 FormRow("Ringtone", s.sound.ringtone?.let(ringtoneName) ?: "The phone's ringtone", onClick = onPickRingtone) {
                     if (s.sound.ringtone != null) IconButton(onClick = { vm.setRingtone(null) }) { Icon(Icons.Outlined.Close, "Use the phone's ringtone", tint = Form.Muted) }
+                }
+                if (s.sound.ringtone != null && !writeSettings) {
+                    FormRow("Not applied · allow “Modify system settings”", color = Form.Accent, onClick = onAllowWriteSettings) { TextButton(onClick = onAllowWriteSettings) { Text("Allow") } }
                 }
             }
         }
@@ -189,7 +199,13 @@ fun SpaceEditorScreen(
             SectionTitle("Switch automatically")
             FormCard {
                 rules.forEach { r ->
-                    FormRow(io.shah.spaceslauncher.ui.common.ruleTitle(r, is24Hour), if (r.enabled) "On" else "Off", onClick = {
+                    val state = if (r.enabled) "On" else "Off"
+                    val needs = when {
+                        r.trigger is io.shah.spaceslauncher.model.Trigger.Wifi && !wifiAccess -> " · needs precise location"
+                        r.trigger is io.shah.spaceslauncher.model.Trigger.Bluetooth && bluetoothDevices() == null -> " · needs Nearby devices"
+                        else -> ""
+                    }
+                    FormRow(io.shah.spaceslauncher.ui.common.ruleTitle(r, is24Hour), state + needs, onClick = {
                         vm.setRuleEnabled(r.id, !r.enabled)
                         if (!r.enabled && r.trigger is io.shah.spaceslauncher.model.Trigger.Schedule) onScheduleOn()
                     }) {
@@ -197,6 +213,7 @@ fun SpaceEditorScreen(
                         IconButton(onClick = { vm.deleteRule(r.id) }) { Icon(Icons.Outlined.Close, "Delete rule", tint = Form.Muted) }
                     }
                 }
+                if (rules.isNotEmpty()) FormRow("When rules overlap, the higher one in Settings wins. Device and Wi-Fi rules start above schedules.", color = Form.Muted)
                 FormRow("Add a schedule", color = Form.Accent, onClick = { adding = AddRule.SCHEDULE })
                 FormRow("Add a Bluetooth device", "Like your car or earbuds", color = Form.Accent, onClick = { adding = AddRule.BLUETOOTH })
                 FormRow("Add a Wi-Fi network", "Needs precise location", color = Form.Accent, onClick = { adding = AddRule.WIFI })
@@ -335,15 +352,7 @@ fun SpaceEditorScreen(
             AlertDialog(
                 onDismissRequest = { adding = null },
                 title = { Text("Switch to ${s.name} on Wi-Fi") },
-                text = {
-                    androidx.compose.foundation.layout.Column {
-                        if (!wifiAccess) {
-                            Text("Android shows a Wi-Fi network's name only to apps with precise location. Spaces uses it for this and nothing else.", color = Form.Muted)
-                            FormRow("Allow precise location", color = Form.Accent, onClick = onAllowWifi)
-                        }
-                        OutlinedTextField(ssid, { ssid = it }, label = { Text("Network name") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
-                    }
-                },
+                text = { WifiFields(ssid, { ssid = it }, wifiAccess, currentWifi, onAllowWifi) },
                 confirmButton = { TextButton(onClick = { adding = null; vm.addWifi(ssid) }, enabled = ssid.isNotBlank()) { Text("Add") } },
                 dismissButton = { TextButton(onClick = { adding = null }) { Text("Cancel") } },
             )
@@ -413,4 +422,17 @@ private fun ScheduleDialog(is24: Boolean, onDismiss: () -> Unit, onAdd: (Set<Int
         confirmButton = { TextButton(onClick = { onAdd(days, start, end) }, enabled = days.isNotEmpty()) { Text("Add") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
+}
+
+/** The Wi-Fi rule dialog's body. Once precise location is allowed, it fills in the phone's network unless a name was typed. */
+@Composable
+internal fun WifiFields(ssid: String, onSsid: (String) -> Unit, wifiAccess: Boolean, currentWifi: () -> String?, onAllowWifi: () -> Unit) {
+    LaunchedEffect(wifiAccess) { if (ssid.isBlank()) currentWifi()?.let(onSsid) }
+    androidx.compose.foundation.layout.Column {
+        if (!wifiAccess) {
+            Text("Android shows a Wi-Fi network's name only to apps with precise location. Spaces uses it for this and nothing else. Choose “Precise”, not “Approximate”, when Android asks.", color = Form.Muted)
+            FormRow("Allow precise location", color = Form.Accent, onClick = onAllowWifi)
+        }
+        OutlinedTextField(ssid, onSsid, label = { Text("Network name") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+    }
 }

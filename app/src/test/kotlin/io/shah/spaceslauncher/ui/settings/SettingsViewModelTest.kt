@@ -138,6 +138,14 @@ class SettingsViewModelTest {
         assertEquals(ids[1], c.rules.first().id)
     }
 
+    @Test fun setRuleEnabledFromSettings() {
+        val id = c.rules.first().id
+        vm().setRuleEnabled(id, true)
+        assertEquals(true, c.rules.first { it.id == id }.enabled)
+        vm().setRuleEnabled(id, false)
+        assertEquals(false, c.rules.first { it.id == id }.enabled)
+    }
+
     @Test fun headsUpMinutes() {
         vm().setHeadsUp(15)
         assertEquals(15, c.headsUpMinutes)
