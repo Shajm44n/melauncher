@@ -111,6 +111,7 @@ Selection was changed after review. **There's no sideways swipe on home**, becau
 - **Space name at the top of home:** tap it to open a sheet of Space cards with a theme preview each. Tap a card to switch.
 - **Quick Settings tile "Space":** switch from anywhere via the pull-down shade. Tapping it cycles Spaces, and a long press opens the picker.
 - **Home-screen shortcut:** long-press the launcher's icon to see the Spaces as shortcuts.
+- **Three-finger swipe (home screen only):** left or right moves to the next or previous Space, with haptic feedback and the Space name fading in. It's horizontal, so it doesn't clash with three-finger-down screenshot gestures on other phones. It's on by default, with a one-time hint after first run, and can be turned off. It does not work inside other apps, because that would need an accessibility service, which the Play Store restricts. Must be tested against One UI's gestures and accessibility settings on the S23 Ultra.
 - The switch animates as a full-screen cross-fade between themes.
 
 **Automatic switching:**
