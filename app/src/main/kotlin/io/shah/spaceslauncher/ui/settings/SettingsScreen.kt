@@ -1,0 +1,114 @@
+package io.shah.spaceslauncher.ui.settings
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.shah.spaceslauncher.apps.InstalledApp
+import io.shah.spaceslauncher.model.Slot
+import io.shah.spaceslauncher.ui.common.AppPickerDialog
+import io.shah.spaceslauncher.ui.common.ChipRow
+import io.shah.spaceslauncher.ui.common.Form
+import io.shah.spaceslauncher.ui.common.FormCard
+import io.shah.spaceslauncher.ui.common.FormPage
+import io.shah.spaceslauncher.ui.common.FormRow
+import io.shah.spaceslauncher.ui.common.SectionTitle
+import io.shah.spaceslauncher.ui.common.SwitchRow
+import io.shah.spaceslauncher.ui.editor.label
+
+@Composable
+fun SettingsScreen(
+    vm: SettingsViewModel,
+    apps: List<InstalledApp>,
+    resolve: (Slot) -> InstalledApp?,
+    quietAccess: Boolean,
+    onAllowQuiet: () -> Unit,
+    onEditSpace: (String) -> Unit,
+    onExport: () -> Unit,
+    onImport: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val config by vm.config.collectAsStateWithLifecycle()
+    val message by vm.message.collectAsStateWithLifecycle()
+    val c = config ?: return
+    var pickSlot4 by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf<String?>(null) }
+    var confirmImport by remember { mutableStateOf(false) }
+    fun slotLabel(slot: Slot) = resolve(slot)?.label ?: (slot as? Slot.ForRole)?.role?.label ?: "Not installed"
+
+    FormPage("Settings", onClose) {
+        item {
+            SectionTitle("Spaces")
+            FormCard {
+                c.spaces.forEach { space ->
+                    FormRow(space.name, if (space.id == c.homeSpaceId) "Home Space" else null, onClick = { onEditSpace(space.id) }) {
+                        TextButton(onClick = { deleting = space.id }) { Text("Delete", color = Form.Muted) }
+                    }
+                }
+                FormRow("Add a Space", color = Form.Accent, onClick = { onEditSpace(vm.addSpace(null)) })
+                FormRow("Copy ${c.spaces.firstOrNull { it.id == c.currentId }?.name ?: "this Space"}", color = Form.Accent, onClick = { onEditSpace(vm.addSpace(c.currentId)) })
+            }
+            message?.let { Text(it, color = Form.Accent, modifier = Modifier.padding(16.dp)) }
+        }
+        item {
+            SectionTitle("Home Space")
+            ChipRow(c.spaces.map { it.id }, c.homeSpaceId, { id -> c.spaces.first { it.id == id }.name }, vm::setHomeSpace)
+        }
+        item {
+            SectionTitle("Dock")
+            FormCard {
+                SwitchRow("Show the dock", c.dockEnabled, onChange = vm::setDockEnabled)
+                c.dock.take(3).forEachIndexed { i, slot -> FormRow(slotLabel(slot), if (i == 0) "Always first" else null) }
+                FormRow(c.dock.getOrNull(3)?.let(::slotLabel) ?: "Empty", "Your choice — tap to change", onClick = { pickSlot4 = true })
+            }
+        }
+        item {
+            SectionTitle("Gestures")
+            FormCard { SwitchRow("Three-finger swipe changes Space", c.threeFingerSwipe, onChange = vm::setThreeFingerSwipe) }
+        }
+        item {
+            SectionTitle("Do Not Disturb")
+            FormCard {
+                if (quietAccess) FormRow("Access allowed", "Quiet Spaces can hold notifications")
+                else FormRow("Allow Do Not Disturb access", "Needed for Focus and Sleep to be quiet", color = Form.Accent, onClick = onAllowQuiet)
+            }
+        }
+        item {
+            SectionTitle("Backup")
+            FormCard {
+                FormRow("Export backup", "Spaces, dock and wallpaper photos in one file", onClick = onExport)
+                FormRow("Import backup", "Replaces your current setup", onClick = { confirmImport = true })
+            }
+            androidx.compose.foundation.layout.Spacer(Modifier.padding(24.dp))
+        }
+    }
+
+    if (pickSlot4) AppPickerDialog("Dock slot 4", apps, onDismiss = { pickSlot4 = false }) { app -> pickSlot4 = false; vm.setDockSlot4(Slot.Fixed(app.ref)) }
+    deleting?.let { id ->
+        val name = c.spaces.firstOrNull { it.id == id }?.name ?: return@let
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text("Delete $name?") },
+            text = { Text("Its apps stay on your phone. Only this Space goes.") },
+            confirmButton = { TextButton(onClick = { deleting = null; vm.deleteSpace(id) }) { Text("Delete", color = Form.Danger) } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Keep") } },
+        )
+    }
+    if (confirmImport) {
+        AlertDialog(
+            onDismissRequest = { confirmImport = false },
+            title = { Text("Import a backup?") },
+            text = { Text("Your current Spaces are replaced by the ones in the file. If the file can't be read, nothing changes.") },
+            confirmButton = { TextButton(onClick = { confirmImport = false; onImport() }) { Text("Choose file") } },
+            dismissButton = { TextButton(onClick = { confirmImport = false }) { Text("Cancel") } },
+        )
+    }
+}

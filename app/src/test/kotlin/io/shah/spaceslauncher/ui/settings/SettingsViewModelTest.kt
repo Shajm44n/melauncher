@@ -1,0 +1,77 @@
+package io.shah.spaceslauncher.ui.settings
+
+import io.shah.spaceslauncher.model.Presets
+import io.shah.spaceslauncher.model.Role
+import io.shah.spaceslauncher.model.Slot
+import io.shah.spaceslauncher.model.ThemeId
+import io.shah.spaceslauncher.ui.FakeConfigRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class SettingsViewModelTest {
+    @get:Rule val tmp = TemporaryFolder()
+    private val start = Presets.initialConfig(setOf("work", "family"), ThemeId.GLASS)
+    private val store = FakeConfigRepository(start)
+    private val c get() = store.config.value!!
+    private fun vm() = SettingsViewModel(store, tmp.root)
+
+    @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    @After fun tearDown() = Dispatchers.resetMain()
+
+    @Test fun slotFourAndToggles() {
+        val vm = vm()
+        vm.setDockSlot4(Slot.ForRole(Role.MAPS))
+        assertEquals(Slot.ForRole(Role.MAPS), c.dock[3])
+        vm.setDockEnabled(false); vm.setThreeFingerSwipe(false); vm.setHomeSpace("family")
+        assertEquals(false, c.dockEnabled); assertEquals(false, c.threeFingerSwipe); assertEquals("family", c.homeSpaceId)
+    }
+
+    @Test fun addBlankAndDuplicate() {
+        val vm = vm()
+        val blank = vm.addSpace(duplicateOf = null)
+        val copy = vm.addSpace(duplicateOf = "work")
+        val spaces = c.spaces.associateBy { it.id }
+        assertEquals("New Space", spaces.getValue(blank).name)
+        assertEquals("Work copy", spaces.getValue(copy).name)
+        assertEquals(spaces.getValue("work").pinned, spaces.getValue(copy).pinned)
+        assertNotEquals(blank, copy)
+    }
+
+    @Test fun deleteLastShowsError() {
+        val vm = vm()
+        vm.deleteSpace("family")
+        vm.deleteSpace("work")
+        assertEquals(listOf("work"), c.spaces.map { it.id })
+        assertEquals("Keep at least one Space", vm.message.value)
+    }
+
+    @Test fun exportThenImportRoundTrips() {
+        val vm = vm()
+        val out = ByteArrayOutputStream()
+        vm.export(out)
+        vm.setHomeSpace("family")
+        vm.import(ByteArrayInputStream(out.toByteArray()))
+        assertEquals(start.homeSpaceId, c.homeSpaceId)
+        assertEquals("Backup restored", vm.message.value)
+    }
+
+    @Test fun importErrorChangesNothing() {
+        val vm = vm()
+        vm.import(ByteArrayInputStream("not a zip".toByteArray()))
+        assertEquals(start, c)
+        assertEquals("That file isn't a Spaces backup.", vm.message.value)
+    }
+}

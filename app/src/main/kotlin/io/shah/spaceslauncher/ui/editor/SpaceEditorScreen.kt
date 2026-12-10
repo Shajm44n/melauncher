@@ -1,0 +1,219 @@
+package io.shah.spaceslauncher.ui.editor
+
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.shah.spaceslauncher.apps.InstalledApp
+import io.shah.spaceslauncher.model.QuietRule
+import io.shah.spaceslauncher.model.Role
+import io.shah.spaceslauncher.model.Slot
+import io.shah.spaceslauncher.model.ThemeId
+import io.shah.spaceslauncher.model.WallpaperSpec
+import io.shah.spaceslauncher.ui.common.AppPickerDialog
+import io.shah.spaceslauncher.ui.common.ChipRow
+import io.shah.spaceslauncher.ui.common.Form
+import io.shah.spaceslauncher.ui.common.FormCard
+import io.shah.spaceslauncher.ui.common.FormPage
+import io.shah.spaceslauncher.ui.common.FormRow
+import io.shah.spaceslauncher.ui.common.SectionTitle
+import io.shah.spaceslauncher.ui.common.SwitchRow
+import io.shah.spaceslauncher.ui.theme.displayName
+
+/** A role's name as people say it: VIDEO_CALL → "Video call". */
+val Role.label: String get() = name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
+
+private enum class Picking { PIN, HIDE, PAUSE, DOCK, ICON_APP }
+
+/**
+ * Basic settings are always visible; the rest sit under "More options".
+ * [quietAccess] says whether Do Not Disturb access is granted; [onAllowQuiet] opens the system page.
+ */
+@Composable
+fun SpaceEditorScreen(
+    vm: SpaceEditorViewModel,
+    apps: List<InstalledApp>,
+    resolve: (Slot) -> InstalledApp?,
+    quietAccess: Boolean,
+    onAllowQuiet: () -> Unit,
+    onPickPhoto: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val space by vm.space.collectAsStateWithLifecycle()
+    val error by vm.error.collectAsStateWithLifecycle()
+    val deleted by vm.deleted.collectAsStateWithLifecycle()
+    LaunchedEffect(deleted) { if (deleted) onClose() }
+    val s = space ?: return
+    var more by rememberSaveable { mutableStateOf(false) }
+    var picking by remember { mutableStateOf<Picking?>(null) }
+    var iconFor by remember { mutableStateOf<InstalledApp?>(null) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    var name by rememberSaveable(s.id) { mutableStateOf(s.name) }
+    fun slotLabel(slot: Slot) = resolve(slot)?.label ?: (slot as? Slot.ForRole)?.role?.label ?: "Not installed"
+    fun appLabel(ref: io.shah.spaceslauncher.model.AppRef) = apps.firstOrNull { it.ref == ref }?.label ?: ref.pkg
+
+    FormPage("Edit ${s.name}", onClose) {
+        item {
+            SectionTitle("Name")
+            OutlinedTextField(
+                name, { name = it }, Modifier.fillMaxWidth(), singleLine = true,
+                isError = error == "Give this Space a name", supportingText = error?.let { { Text(it) } },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { vm.rename(name) }),
+            )
+            LaunchedEffect(name) { if (name.isNotBlank() && name.trim() != s.name) vm.rename(name) }
+        }
+        item {
+            SectionTitle("Look")
+            ChipRow(ThemeId.entries, s.theme, { it.displayName }, vm::setTheme)
+        }
+        item {
+            SectionTitle("Wallpaper")
+            FormCard {
+                FormRow("Theme art", if (s.wallpaper == WallpaperSpec.ThemeArt) "In use" else null, onClick = { vm.setWallpaper(WallpaperSpec.ThemeArt) })
+                FormRow("Choose a photo…", if (s.wallpaper is WallpaperSpec.Photo) "In use" else null, onClick = onPickPhoto)
+            }
+        }
+        item {
+            SectionTitle("Apps on the home screen")
+            FormCard {
+                s.pinned.forEachIndexed { i, slot ->
+                    FormRow(slotLabel(slot)) {
+                        Row {
+                            if (i > 0) IconButton(onClick = { vm.movePinned(i, i - 1) }) { Icon(Icons.Outlined.KeyboardArrowUp, "Move up", tint = Form.Muted) }
+                            IconButton(onClick = { vm.removePinned(i) }) { Icon(Icons.Outlined.Close, "Remove", tint = Form.Muted) }
+                        }
+                    }
+                }
+                if (s.pinned.size < SpaceEditorViewModel.MAX_PINNED) FormRow("Add an app", color = Form.Accent, onClick = { picking = Picking.PIN })
+            }
+        }
+        item {
+            SectionTitle("Notifications")
+            FormCard {
+                SwitchRow("Quiet notifications", s.quiet.enabled, "Do Not Disturb while you're in this Space", vm::setQuiet)
+                if (s.quiet.enabled && !quietAccess) {
+                    FormRow("Needs Do Not Disturb access.", color = Form.Accent, onClick = onAllowQuiet) { TextButton(onClick = onAllowQuiet) { Text("Allow") } }
+                }
+            }
+        }
+        item {
+            FormRow(if (more) "Fewer options" else "More options", color = Form.Accent, onClick = { more = !more })
+        }
+        if (more) {
+            item {
+                SectionTitle("Hidden apps")
+                FormCard {
+                    s.hidden.forEach { ref -> FormRow(appLabel(ref), "Found only by typing its full name") { IconButton(onClick = { vm.toggleHidden(ref) }) { Icon(Icons.Outlined.Close, "Unhide", tint = Form.Muted) } } }
+                    FormRow("Hide an app", color = Form.Accent, onClick = { picking = Picking.HIDE })
+                }
+            }
+            item {
+                SectionTitle("Pause before opening")
+                FormCard {
+                    s.pauseApps.forEach { ref -> FormRow(appLabel(ref)) { IconButton(onClick = { vm.togglePause(ref) }) { Icon(Icons.Outlined.Close, "No pause", tint = Form.Muted) } } }
+                    FormRow("Add an app to pause", color = Form.Accent, onClick = { picking = Picking.PAUSE })
+                    FormRow("Pause length", "${s.pauseSeconds} seconds")
+                    Slider(
+                        s.pauseSeconds.toFloat(), { vm.setPauseSeconds(it.toInt()) }, valueRange = 1f..10f, steps = 8,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+            }
+            item {
+                SectionTitle("Who gets through when quiet")
+                ChipRow(
+                    QuietRule.Allow.entries, s.quiet.allow,
+                    { when (it) { QuietRule.Allow.NONE -> "Only alarms"; QuietRule.Allow.STARRED -> "Starred contacts"; QuietRule.Allow.REPEAT_CALLERS -> "Repeat callers" } },
+                    vm::setAllow,
+                )
+            }
+            item {
+                SectionTitle("Dock for this Space")
+                FormCard {
+                    SwitchRow("Use the usual dock", s.dockOverride == null) { usual ->
+                        vm.setDockOverride(if (usual) null else listOf(Slot.ForRole(Role.PHONE)))
+                    }
+                    s.dockOverride?.let { dock ->
+                        dock.forEachIndexed { i, slot ->
+                            FormRow(slotLabel(slot), if (i == 0) "Always first" else null) {
+                                if (i > 0) IconButton(onClick = { vm.setDockOverride(dock.filterIndexed { j, _ -> j != i }) }) { Icon(Icons.Outlined.Close, "Remove", tint = Form.Muted) }
+                            }
+                        }
+                        if (dock.size < SpaceEditorViewModel.MAX_DOCK) FormRow("Add to dock", color = Form.Accent, onClick = { picking = Picking.DOCK })
+                    }
+                }
+            }
+            item {
+                SectionTitle("Icons")
+                FormCard {
+                    s.iconOverrides.forEach { (pkg, role) ->
+                        FormRow(apps.firstOrNull { it.ref.pkg == pkg }?.label ?: pkg, "Shown as ${runCatching { Role.valueOf(role).label }.getOrDefault(role)}") {
+                            IconButton(onClick = { vm.setIconOverride(pkg, null) }) { Icon(Icons.Outlined.Close, "Reset", tint = Form.Muted) }
+                        }
+                    }
+                    FormRow("Change an app's icon", "Line icons in Monochrome", color = Form.Accent, onClick = { picking = Picking.ICON_APP })
+                }
+            }
+        }
+        item {
+            SectionTitle("")
+            FormCard { FormRow("Delete this Space", color = Form.Danger, onClick = { confirmDelete = true }) }
+            if (error == "Keep at least one Space") Text(error!!, color = Form.Danger, modifier = Modifier.padding(16.dp))
+            androidx.compose.foundation.layout.Spacer(Modifier.padding(24.dp))
+        }
+    }
+
+    picking?.let { p ->
+        val title = when (p) { Picking.PIN -> "Add to home"; Picking.HIDE -> "Hide an app"; Picking.PAUSE -> "Pause before opening"; Picking.DOCK -> "Add to dock"; Picking.ICON_APP -> "Which app?" }
+        AppPickerDialog(title, apps, onDismiss = { picking = null }) { app ->
+            picking = null
+            when (p) {
+                Picking.PIN -> vm.addPinned(Slot.Fixed(app.ref))
+                Picking.HIDE -> vm.toggleHidden(app.ref)
+                Picking.PAUSE -> vm.togglePause(app.ref)
+                Picking.DOCK -> vm.setDockOverride(s.dockOverride.orEmpty() + Slot.Fixed(app.ref))
+                Picking.ICON_APP -> iconFor = app
+            }
+        }
+    }
+    iconFor?.let { app ->
+        AlertDialog(
+            onDismissRequest = { iconFor = null },
+            title = { Text("Icon for ${app.label}") },
+            text = { ChipRow(Role.entries, null, { it.label }) { role -> vm.setIconOverride(app.ref.pkg, role); iconFor = null } },
+            confirmButton = { TextButton(onClick = { iconFor = null }) { Text("Cancel") } },
+        )
+    }
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Delete ${s.name}?") },
+            text = { Text("Its apps stay on your phone. Only this Space goes.") },
+            confirmButton = { TextButton(onClick = { confirmDelete = false; vm.delete() }) { Text("Delete", color = Form.Danger) } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Keep") } },
+        )
+    }
+}

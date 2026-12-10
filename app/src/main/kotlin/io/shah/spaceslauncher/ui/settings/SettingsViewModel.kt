@@ -1,0 +1,82 @@
+package io.shah.spaceslauncher.ui.settings
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import io.shah.spaceslauncher.data.Backup
+import io.shah.spaceslauncher.data.ConfigRepository
+import io.shah.spaceslauncher.model.LauncherConfig
+import io.shah.spaceslauncher.model.Slot
+import io.shah.spaceslauncher.model.Space
+import io.shah.spaceslauncher.switching.LastSpaceException
+import io.shah.spaceslauncher.switching.SpaceSwitcher
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
+import java.util.UUID
+
+/** Settings for the whole launcher: dock, gestures, home Space, Spaces list, backup. */
+class SettingsViewModel(private val store: ConfigRepository, private val photosDir: File) : ViewModel() {
+    val config: StateFlow<LauncherConfig?> = store.config.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private val _message = MutableStateFlow<String?>(null)
+    val message: StateFlow<String?> = _message
+    fun clearMessage() { _message.value = null }
+
+    private fun change(transform: (LauncherConfig) -> LauncherConfig) { viewModelScope.launch { store.update(transform) } }
+
+    /** Slot 1 is always Phone; slots 2–3 are Messages and Camera; slot 4 is the user's choice. */
+    fun setDockSlot4(slot: Slot?) = change { c ->
+        val first3 = c.dock.take(3)
+        c.copy(dock = if (slot == null) first3 else first3 + slot)
+    }
+
+    fun setDockEnabled(on: Boolean) = change { it.copy(dockEnabled = on) }
+    fun setThreeFingerSwipe(on: Boolean) = change { it.copy(threeFingerSwipe = on) }
+    fun setHomeSpace(id: String) = change { c -> if (c.spaces.any { it.id == id }) c.copy(homeSpaceId = id) else c }
+
+    /** Adds a blank Space, or a copy of [duplicateOf]. Returns the new id. */
+    fun addSpace(duplicateOf: String?): String {
+        val id = "s-" + UUID.randomUUID().toString().take(8)
+        change { c ->
+            val source = c.spaces.firstOrNull { it.id == duplicateOf }
+            val space = source?.copy(id = id, name = "${source.name} copy".take(30))
+                ?: Space(id = id, name = "New Space", theme = SpaceSwitcher.current(c).theme)
+            c.copy(spaces = c.spaces + space)
+        }
+        return id
+    }
+
+    fun deleteSpace(id: String) {
+        viewModelScope.launch {
+            var failed = false
+            store.update { c -> try { SpaceSwitcher.delete(c, id) } catch (_: LastSpaceException) { failed = true; c } }
+            if (failed) _message.value = "Keep at least one Space"
+        }
+    }
+
+    /** Writes the backup and closes [out]. */
+    fun export(out: OutputStream) {
+        viewModelScope.launch {
+            val c = store.config.first() ?: return@launch
+            _message.value = runCatching { out.use { Backup.export(c, photosDir, it) } }
+                .fold({ "Backup saved" }, { "Couldn't save the backup" })
+        }
+    }
+
+    /** Reads a backup and closes [input]. Any problem leaves the current setup as it is. */
+    fun import(input: InputStream) {
+        viewModelScope.launch {
+            val result = input.use { Backup.import(it, photosDir) }
+            result.fold(
+                { c -> store.replace(c); _message.value = "Backup restored" },
+                { e -> _message.value = e.message ?: "Couldn't read that backup" },
+            )
+        }
+    }
+}

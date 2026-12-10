@@ -73,7 +73,7 @@ object BlackTheme : HomeTheme {
     private fun Rest(state: HomeUiState, actions: HomeActions, t: ThemeTokens) {
         val now = rememberNow()
         Column(Modifier.fillMaxSize().swipeUp(actions::onOpenDrawer).safeDrawingPadding().padding(horizontal = 26.dp)) {
-            SpaceName(state.space.name.lowercase(), t, actions::onOpenPicker, Modifier.padding(top = 8.dp))
+            SpaceName(state.space.name.lowercase(), t, actions::onOpenPicker, onLongClick = { actions.onEditSpace(state.space.id) }, modifier = Modifier.padding(top = 8.dp))
             Spacer(Modifier.height(28.dp))
             Text(timeText(now), color = t.ink, fontSize = 44.sp, fontWeight = FontWeight.Medium, letterSpacing = (-1).sp)
             Text(dateText(now, "EEEE d").lowercase(), color = t.muted, fontSize = 20.sp)

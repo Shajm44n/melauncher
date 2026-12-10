@@ -81,7 +81,7 @@ object MonoTheme : HomeTheme {
             Modifier.fillMaxSize().swipeUp(actions::onOpenDrawer).safeDrawingPadding().padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            SpaceName(state.space.name, tokens, actions::onOpenPicker, Modifier.align(Alignment.Start).padding(top = 8.dp))
+            SpaceName(state.space.name, tokens, actions::onOpenPicker, onLongClick = { actions.onEditSpace(state.space.id) }, modifier = Modifier.align(Alignment.Start).padding(top = 8.dp))
             Spacer(Modifier.height(48.dp))
             Text(timeText(now), color = tokens.ink, fontSize = 58.sp, fontWeight = FontWeight.Light, letterSpacing = (-1).sp)
             Text(dateText(now, "EEEE, d MMMM"), color = tokens.muted, fontSize = 15.sp)

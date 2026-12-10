@@ -1,0 +1,98 @@
+package io.shah.spaceslauncher.ui.editor
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import io.shah.spaceslauncher.data.ConfigRepository
+import io.shah.spaceslauncher.model.AppRef
+import io.shah.spaceslauncher.model.QuietRule
+import io.shah.spaceslauncher.model.Role
+import io.shah.spaceslauncher.model.Slot
+import io.shah.spaceslauncher.model.Space
+import io.shah.spaceslauncher.model.ThemeId
+import io.shah.spaceslauncher.model.WallpaperSpec
+import io.shah.spaceslauncher.switching.LastSpaceException
+import io.shah.spaceslauncher.switching.SpaceSwitcher
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/** Edits one Space. Every change is saved at once; there is no Save button. */
+class SpaceEditorViewModel(private val store: ConfigRepository, private val spaceId: String) : ViewModel() {
+    companion object {
+        const val MAX_PINNED = 8
+        const val MAX_DOCK = 4
+    }
+
+    val space: StateFlow<Space?> = store.config.map { c -> c?.spaces?.firstOrNull { it.id == spaceId } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private val _error = MutableStateFlow<String?>(null)
+    val error: StateFlow<String?> = _error
+
+    /** True once this Space was deleted, so the screen closes. */
+    private val _deleted = MutableStateFlow(false)
+    val deleted: StateFlow<Boolean> = _deleted
+
+    fun clearError() { _error.value = null }
+
+    private fun edit(change: (Space) -> Space) {
+        viewModelScope.launch {
+            store.update { c -> c.copy(spaces = c.spaces.map { if (it.id == spaceId) change(it) else it }) }
+        }
+    }
+
+    fun rename(name: String) {
+        val clean = name.trim()
+        if (clean.isEmpty()) { _error.value = "Give this Space a name"; return }
+        _error.value = null
+        edit { it.copy(name = clean.take(30)) }
+    }
+
+    fun setTheme(theme: ThemeId) = edit { it.copy(theme = theme) }
+    fun setWallpaper(spec: WallpaperSpec) = edit { it.copy(wallpaper = spec) }
+
+    fun addPinned(slot: Slot) {
+        val now = space.value ?: return
+        if (slot in now.pinned) return
+        if (now.pinned.size >= MAX_PINNED) { _error.value = "Up to $MAX_PINNED apps"; return }
+        edit { it.copy(pinned = it.pinned + slot) }
+    }
+
+    fun movePinned(from: Int, to: Int) = edit { s ->
+        if (from !in s.pinned.indices || to !in s.pinned.indices) s
+        else s.copy(pinned = s.pinned.toMutableList().apply { add(to, removeAt(from)) })
+    }
+
+    fun removePinned(index: Int) = edit { s -> if (index in s.pinned.indices) s.copy(pinned = s.pinned.filterIndexed { i, _ -> i != index }) else s }
+
+    fun toggleHidden(ref: AppRef) = edit { it.copy(hidden = it.hidden.toggle(ref)) }
+    fun togglePause(ref: AppRef) = edit { it.copy(pauseApps = it.pauseApps.toggle(ref)) }
+    fun setPauseSeconds(n: Int) = edit { it.copy(pauseSeconds = n.coerceIn(1, 10)) }
+    fun setQuiet(enabled: Boolean) = edit { it.copy(quiet = it.quiet.copy(enabled = enabled)) }
+    fun setAllow(allow: QuietRule.Allow) = edit { it.copy(quiet = it.quiet.copy(allow = allow)) }
+
+    /** Null uses the shared dock. Phone always stays first; at most four. */
+    fun setDockOverride(slots: List<Slot>?) = edit { s ->
+        val phone = Slot.ForRole(Role.PHONE)
+        s.copy(dockOverride = slots?.let { (listOf(phone) + it.filter { x -> x != phone }).distinct().take(MAX_DOCK) })
+    }
+
+    fun setIconOverride(pkg: String, role: Role?) = edit { s ->
+        s.copy(iconOverrides = if (role == null) s.iconOverrides - pkg else s.iconOverrides + (pkg to role.name))
+    }
+
+    fun delete() {
+        viewModelScope.launch {
+            var failed = false
+            store.update { c ->
+                try { SpaceSwitcher.delete(c, spaceId) } catch (_: LastSpaceException) { failed = true; c }
+            }
+            if (failed) _error.value = "Keep at least one Space" else _deleted.value = true
+        }
+    }
+
+    private fun <T> Set<T>.toggle(x: T) = if (x in this) this - x else this + x
+}

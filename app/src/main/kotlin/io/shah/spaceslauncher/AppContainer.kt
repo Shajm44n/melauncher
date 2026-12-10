@@ -35,7 +35,11 @@ class AppContainer(context: Context) {
     @Volatile private var roleCache: Pair<List<InstalledApp>, Map<String, Role>>? = null
 
     /** Which role (if any) an app fills, for its line glyph. Recomputed when apps change. */
+    /** The current Space's icon overrides (package → role), kept up to date by the home screen. */
+    @Volatile var iconOverrides: Map<String, String> = emptyMap()
+
     fun roleOf(app: InstalledApp): Role? {
+        iconOverrides[app.ref.pkg]?.let { name -> runCatching { Role.valueOf(name) }.getOrNull()?.let { return it } }
         val apps = catalog.apps.value
         val cached = roleCache?.takeIf { it.first === apps }?.second
         val map = cached ?: Role.entries.mapNotNull { r -> roles.appFor(r)?.let { it.ref.pkg to r } }.toMap()
@@ -53,10 +57,15 @@ class AppContainer(context: Context) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val controller = SpaceController(store, effects)
 
-    /** Keep shortcuts and the Quick Settings tile in step with the Spaces. Started by the home screen. */
+    /**
+     * Keep shortcuts, the Quick Settings tile and icon overrides in step with the Spaces. Started by the
+     * home screen, not at process start, so nothing opens the settings file before something needs it.
+     */
     fun syncSystemSurfaces(context: Context) {
         if (syncing) return
         syncing = true
+        // Icon overrides follow the current Space.
+        scope.launch { store.config.filterNotNull().collect { c -> iconOverrides = SpaceSwitcher.current(c).iconOverrides } }
         scope.launch {
             store.config.filterNotNull()
                 .distinctUntilChanged { a, b ->

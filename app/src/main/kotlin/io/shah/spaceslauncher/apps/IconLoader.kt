@@ -78,6 +78,8 @@ class IconLoader(
     private val cache = LruCache<String, AppIcon>(200)
 
     suspend fun load(app: InstalledApp, style: IconStyle, sizePx: Int): AppIcon {
+        // Role glyphs are cheap and can change (icon overrides), so they skip the cache.
+        if (style == IconStyle.MONO_LINE) roleOf(app)?.let { return AppIcon.Glyph(roleGlyph(it)) }
         val key = "${app.ref}|$style|$sizePx"
         cache.get(key)?.let { return it }
         val icon = withContext(Dispatchers.Default) { make(app, style, sizePx) }

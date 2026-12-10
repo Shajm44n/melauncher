@@ -1,0 +1,106 @@
+package io.shah.spaceslauncher.ui.editor
+
+import io.shah.spaceslauncher.model.AppRef
+import io.shah.spaceslauncher.model.Presets
+import io.shah.spaceslauncher.model.QuietRule
+import io.shah.spaceslauncher.model.Role
+import io.shah.spaceslauncher.model.Slot
+import io.shah.spaceslauncher.model.ThemeId
+import io.shah.spaceslauncher.ui.FakeConfigRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class SpaceEditorViewModelTest {
+    private val store = FakeConfigRepository(Presets.initialConfig(setOf("work", "family"), ThemeId.GLASS))
+    private val space get() = store.config.value!!.spaces.first { it.id == "work" }
+    private fun vm(id: String = "work") = SpaceEditorViewModel(store, id)
+
+    @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    @After fun tearDown() = Dispatchers.resetMain()
+
+    @Test fun renameTrimsAndRejectsBlank() {
+        val vm = vm()
+        vm.rename("  Office  ")
+        assertEquals("Office", space.name)
+        vm.rename("   ")
+        assertEquals("Office", space.name)
+        assertEquals("Give this Space a name", vm.error.value)
+    }
+
+    @Test fun pinnedMaxEight() {
+        val vm = vm()
+        repeat(12) { vm.addPinned(Slot.Fixed(AppRef("p$it", "A"))) }
+        assertEquals(8, space.pinned.size)
+        assertEquals("Up to 8 apps", vm.error.value)
+    }
+
+    @Test fun addPinnedIgnoresDuplicateAndMoveAndRemoveWork() {
+        val vm = vm()
+        val before = space.pinned
+        vm.addPinned(before.first())
+        assertEquals(before, space.pinned)
+        vm.movePinned(0, before.lastIndex)
+        assertEquals(before.drop(1) + before.first(), space.pinned)
+        vm.removePinned(0)
+        assertEquals(before.size - 1, space.pinned.size)
+    }
+
+    @Test fun pauseSecondsClampedOneToTen() {
+        val vm = vm()
+        vm.setPauseSeconds(0); assertEquals(1, space.pauseSeconds)
+        vm.setPauseSeconds(42); assertEquals(10, space.pauseSeconds)
+        vm.setPauseSeconds(5); assertEquals(5, space.pauseSeconds)
+    }
+
+    @Test fun deleteLastShowsError() {
+        val store = FakeConfigRepository(Presets.initialConfig(setOf("work"), ThemeId.GLASS))
+        val vm = SpaceEditorViewModel(store, "work")
+        vm.delete()
+        assertEquals(1, store.config.value!!.spaces.size)
+        assertEquals("Keep at least one Space", vm.error.value)
+    }
+
+    @Test fun deleteRemovesSpace() {
+        val vm = vm("family")
+        vm.delete()
+        assertEquals(listOf("work"), store.config.value!!.spaces.map { it.id })
+        assertEquals(true, vm.deleted.value)
+    }
+
+    @Test fun setDockOverrideNullRestoresDefault() {
+        val vm = vm()
+        vm.setDockOverride(listOf(Slot.ForRole(Role.MAPS)))
+        vm.setDockOverride(null)
+        assertNull(space.dockOverride)
+    }
+
+    @Test fun dockOverrideKeepsPhoneFirst() {
+        val vm = vm()
+        vm.setDockOverride(listOf(Slot.ForRole(Role.MAPS), Slot.ForRole(Role.PHONE), Slot.ForRole(Role.MUSIC), Slot.ForRole(Role.CAMERA), Slot.ForRole(Role.NEWS)))
+        assertEquals(listOf(Role.PHONE, Role.MAPS, Role.MUSIC, Role.CAMERA), space.dockOverride!!.map { (it as Slot.ForRole).role })
+    }
+
+    @Test fun themeQuietAllowHiddenPauseAndIcons() {
+        val vm = vm()
+        val ref = AppRef("x", "A")
+        vm.setTheme(ThemeId.ART); vm.setQuiet(true); vm.setAllow(QuietRule.Allow.NONE)
+        vm.toggleHidden(ref); vm.togglePause(ref); vm.setIconOverride("x", Role.MUSIC)
+        assertEquals(ThemeId.ART, space.theme)
+        assertEquals(QuietRule(true, QuietRule.Allow.NONE), space.quiet)
+        assertEquals(setOf(ref), space.hidden)
+        assertEquals(setOf(ref), space.pauseApps)
+        assertEquals(mapOf("x" to "MUSIC"), space.iconOverrides)
+        vm.toggleHidden(ref); vm.setIconOverride("x", null)
+        assertEquals(emptySet<AppRef>(), space.hidden)
+        assertEquals(emptyMap<String, String>(), space.iconOverrides)
+    }
+}

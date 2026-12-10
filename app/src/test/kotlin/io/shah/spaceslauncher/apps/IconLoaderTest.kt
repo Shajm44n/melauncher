@@ -55,4 +55,12 @@ class IconLoaderTest {
         val l = loader()
         assertSame(l.load(insta, IconStyle.MONO_LINE, 48), l.load(insta, IconStyle.MONO_LINE, 48))
     }
+
+    @Test fun changedRoleShowsAtOnceDespiteCache() = runBlocking {
+        var role: Role? = Role.CHAT
+        val loader = IconLoader(drawables = { red }, roleOf = { role })
+        loader.load(insta, IconStyle.MONO_LINE, 96)
+        role = Role.MUSIC // the user picked another icon in the editor
+        assertEquals(AppIcon.Glyph(roleGlyph(Role.MUSIC)), loader.load(insta, IconStyle.MONO_LINE, 96))
+    }
 }

@@ -96,7 +96,7 @@ object GlassTheme : HomeTheme {
     private fun Rest(state: HomeUiState, actions: HomeActions, backdrop: DrawScope.() -> Unit) {
         val now = rememberNow()
         Column(Modifier.fillMaxSize().swipeUp(actions::onOpenDrawer).safeDrawingPadding().padding(horizontal = 20.dp)) {
-            SpaceName(state.space.name, tokens, actions::onOpenPicker, Modifier.padding(top = 8.dp, start = 4.dp))
+            SpaceName(state.space.name, tokens, actions::onOpenPicker, onLongClick = { actions.onEditSpace(state.space.id) }, modifier = Modifier.padding(top = 8.dp, start = 4.dp))
             Spacer(Modifier.height(36.dp))
             Text(timeText(now), color = tokens.ink, fontSize = 68.sp, fontWeight = FontWeight.Light, letterSpacing = (-2).sp, modifier = Modifier.padding(start = 8.dp))
             Text(dateText(now, "EEEE, d MMMM"), color = tokens.muted, fontSize = 16.sp, modifier = Modifier.padding(start = 10.dp, top = 4.dp))

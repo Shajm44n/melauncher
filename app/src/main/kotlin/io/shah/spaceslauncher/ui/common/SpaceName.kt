@@ -1,6 +1,6 @@
 package io.shah.spaceslauncher.ui.common
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -24,11 +24,11 @@ import io.shah.spaceslauncher.ui.theme.ThemeTokens
 
 /** The current Space's name; tapping it opens the Space picker. */
 @Composable
-fun SpaceName(name: String, tokens: ThemeTokens, onClick: () -> Unit, modifier: Modifier = Modifier, size: TextUnit = 15.sp) {
+fun SpaceName(name: String, tokens: ThemeTokens, onClick: () -> Unit, modifier: Modifier = Modifier, size: TextUnit = 15.sp, onLongClick: (() -> Unit)? = null) {
     Row(
         modifier
             .clip(RoundedCornerShape(20.dp))
-            .clickable(role = Role.Button, onClick = onClick)
+            .combinedClickable(role = Role.Button, onClickLabel = "Change Space", onLongClickLabel = "Edit Space", onLongClick = onLongClick, onClick = onClick)
             .semantics { contentDescription = "Space: $name. Change Space" }
             .heightIn(min = 44.dp)
             .padding(horizontal = 4.dp),

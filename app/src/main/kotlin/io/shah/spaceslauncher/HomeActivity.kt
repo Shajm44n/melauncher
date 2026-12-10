@@ -2,35 +2,54 @@ package io.shah.spaceslauncher
 
 import android.app.role.RoleManager
 import android.content.Intent
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.runtime.remember
-import io.shah.spaceslauncher.ui.firstrun.FirstRunScreen
-import kotlinx.coroutines.flow.map
-import android.service.quicksettings.TileService
-import io.shah.spaceslauncher.system.SwitchSpaceReceiver
 import android.os.Bundle
+import android.service.quicksettings.TileService
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import io.shah.spaceslauncher.effects.WallpaperFiles
 import io.shah.spaceslauncher.model.Presets
 import io.shah.spaceslauncher.model.ThemeId
+import io.shah.spaceslauncher.model.WallpaperSpec
+import io.shah.spaceslauncher.system.SwitchSpaceReceiver
 import io.shah.spaceslauncher.ui.HomeHost
 import io.shah.spaceslauncher.ui.HomeViewModel
+import io.shah.spaceslauncher.ui.common.FormTheme
 import io.shah.spaceslauncher.ui.common.LocalIconLoader
 import io.shah.spaceslauncher.ui.common.LocalWallpaper
-import kotlinx.coroutines.flow.first
+import io.shah.spaceslauncher.ui.editor.SpaceEditorScreen
+import io.shah.spaceslauncher.ui.editor.SpaceEditorViewModel
+import io.shah.spaceslauncher.ui.firstrun.FirstRunScreen
+import io.shah.spaceslauncher.ui.settings.SettingsScreen
+import io.shah.spaceslauncher.ui.settings.SettingsViewModel
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class HomeActivity : ComponentActivity() {
     private val container by lazy { (application as App).container }
+
+    private sealed interface Screen {
+        data object Home : Screen
+        data class Editor(val id: String) : Screen
+        data object Settings : Screen
+    }
+
+    private var screen by mutableStateOf<Screen>(Screen.Home)
+    private var quietAccess by mutableStateOf(false)
 
     private val vm: HomeViewModel by viewModels {
         viewModelFactory {
@@ -40,12 +59,34 @@ class HomeActivity : ComponentActivity() {
         }
     }
 
+    private val settingsVm: SettingsViewModel by viewModels {
+        viewModelFactory { initializer { SettingsViewModel(container.store, WallpaperFiles.dir(this@HomeActivity)) } }
+    }
+
+    private val homeRole = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
+
+    /** The editor that asked for a photo, so the answer goes to the right Space. */
+    private var photoFor: SpaceEditorViewModel? = null
+    private val pickPhoto = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        val target = photoFor ?: return@registerForActivityResult
+        if (uri == null) return@registerForActivityResult
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            WallpaperFiles.importPhoto(this@HomeActivity, uri)?.let { target.setWallpaper(WallpaperSpec.Photo(it)) }
+        }
+    }
+    private val exportBackup = registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        uri?.let { contentResolver.openOutputStream(it) }?.let(settingsVm::export)
+    }
+    private val importBackup = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { contentResolver.openInputStream(it) }?.let(settingsVm::import)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        // A launcher never closes on Back: Back just returns home to a clean state.
+        // A launcher never closes on Back: Back leaves the editor or settings, otherwise returns home.
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() = vm.onHome()
+            override fun handleOnBackPressed() = if (screen != Screen.Home) screen = Screen.Home else vm.onHome()
         })
         if (savedInstanceState == null) handleSwitchIntent(intent)
         container.syncSystemSurfaces(this)
@@ -56,18 +97,46 @@ class HomeActivity : ComponentActivity() {
                 FirstRunScreen(onRequestHome = ::requestHomeRole, onFinish = ::finishFirstRun)
                 return@setContent
             }
-            val state by vm.state.collectAsStateWithLifecycle()
-            val wallpaperSpec = state?.space?.wallpaper
-            val photo = androidx.compose.runtime.remember(wallpaperSpec) { state?.space?.let(container.wallpaper::currentBitmap) }
-            CompositionLocalProvider(LocalIconLoader provides container.icons, LocalWallpaper provides photo) {
-                state?.let { HomeHost(it, vm) }
+            val apps by container.catalog.apps.collectAsStateWithLifecycle()
+            val resolve = { slot: io.shah.spaceslauncher.model.Slot -> container.catalog.resolve(slot, container.roles::appFor) }
+            when (val s = screen) {
+                is Screen.Editor -> FormTheme {
+                    val editor: SpaceEditorViewModel = viewModel(key = "edit-${s.id}", factory = viewModelFactory { initializer { SpaceEditorViewModel(container.store, s.id) } })
+                    SpaceEditorScreen(
+                        editor, apps, resolve, quietAccess, onAllowQuiet = ::openQuietAccess,
+                        onPickPhoto = { photoFor = editor; pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                        onClose = { screen = Screen.Home },
+                    )
+                }
+                Screen.Settings -> FormTheme {
+                    SettingsScreen(
+                        settingsVm, apps, resolve, quietAccess, onAllowQuiet = ::openQuietAccess,
+                        onEditSpace = { screen = Screen.Editor(it) },
+                        onExport = { exportBackup.launch("spaces-backup.zip") },
+                        onImport = { importBackup.launch(arrayOf("application/zip", "application/octet-stream")) },
+                        onClose = { screen = Screen.Home },
+                    )
+                }
+                Screen.Home -> {
+                    val state by vm.state.collectAsStateWithLifecycle()
+                    val wallpaperSpec = state?.space?.wallpaper
+                    val photo = remember(wallpaperSpec) { state?.space?.let(container.wallpaper::currentBitmap) }
+                    CompositionLocalProvider(LocalIconLoader provides container.icons, LocalWallpaper provides photo) {
+                        state?.let { HomeHost(it, vm) }
+                    }
+                }
             }
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        quietAccess = container.quiet.hasAccess()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.hasCategory(Intent.CATEGORY_HOME)) vm.onHome()
+        if (intent.hasCategory(Intent.CATEGORY_HOME)) { screen = Screen.Home; vm.onHome() }
         handleSwitchIntent(intent)
     }
 
@@ -82,9 +151,7 @@ class HomeActivity : ComponentActivity() {
         }
     }
 
-    companion object { const val EXTRA_OPEN_PICKER = "open_picker" }
-
-    private val homeRole = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
+    private fun openQuietAccess() { runCatching { startActivity(container.quiet.requestAccessIntent()) } }
 
     /** The only system request in first run: ask to be the Home app (the user may say no). */
     private fun requestHomeRole() {
@@ -102,6 +169,11 @@ class HomeActivity : ComponentActivity() {
     }
 
     private fun navigate(nav: HomeViewModel.Nav) {
-        // Editor and settings arrive in Task 13.
+        screen = when (nav) {
+            is HomeViewModel.Nav.EditSpace -> Screen.Editor(nav.id)
+            HomeViewModel.Nav.Settings -> Screen.Settings
+        }
     }
+
+    companion object { const val EXTRA_OPEN_PICKER = "open_picker" }
 }
