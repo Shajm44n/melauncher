@@ -28,6 +28,8 @@ class WallpaperApplier(
     context: Context,
     private val dispatcher: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.Default,
     private val write: ((Bitmap) -> Unit)? = null,
+    /** Local time as 0..24; a parameter so tests can move the clock. */
+    private val hourNow: () -> Float = { Calendar.getInstance().let { it.get(Calendar.HOUR_OF_DAY) + it.get(Calendar.MINUTE) / 60f } },
 ) {
     private val app = context.applicationContext
     private val prefs = app.getSharedPreferences("fx", Context.MODE_PRIVATE)
@@ -54,15 +56,14 @@ class WallpaperApplier(
     private fun sourceKey(space: Space): String = when (val w = space.wallpaper) {
         is WallpaperSpec.Photo -> File(dir, w.fileName).let { "photo:${it.name}:${it.length()}:${it.lastModified()}" }
         WallpaperSpec.ThemeArt -> firstPhoto(space)?.let { "photo:${it.name}:${it.length()}:${it.lastModified()}" } ?: timePhoto(space) ?: "art:${space.theme}:${space.id}:" +
-            if (space.theme == ThemeId.ART || space.showsDrawnSky) Calendar.getInstance().get(Calendar.HOUR_OF_DAY) else 0
+            if (space.theme == ThemeId.ART || space.showsDrawnSky) hourNow().toInt() else 0
     }
 
     private fun firstPhoto(space: Space): File? = space.photos.firstOrNull()?.let { File(dir, it) }?.takeIf { it.isFile }
 
     /** Home's real photo for the time of day, while it has none of its own. */
     private fun timePhoto(space: Space): String? {
-        val c = Calendar.getInstance()
-        return io.shah.spaceslauncher.ui.backdrop.timePhotoFor(space, c.get(Calendar.HOUR_OF_DAY) + c.get(Calendar.MINUTE) / 60f)
+        return io.shah.spaceslauncher.ui.backdrop.timePhotoFor(space, hourNow())
     }
 
     private fun renderArt(space: Space): ImageBitmap {
@@ -71,7 +72,7 @@ class WallpaperApplier(
         val image = ImageBitmap(w, h)
         CanvasDrawScope().draw(Density(m.density), LayoutDirection.Ltr, Canvas(image), Size(w.toFloat(), h.toFloat())) {
             // The lock screen gets a still of the same scene the home screen shows.
-            val hour = Calendar.getInstance().let { it.get(Calendar.HOUR_OF_DAY) + it.get(Calendar.MINUTE) / 60f }
+            val hour = hourNow()
             drawScene(sceneFor(space), 0f, androidx.compose.ui.geometry.Offset.Zero, hour)
         }
         return image

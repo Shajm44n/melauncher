@@ -15,8 +15,13 @@ android {
         applicationId = "io.shah.spaceslauncher"
         minSdk = 29
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        // Every build gets its own number (the commit count), shown in Settings › About, so a phone's build is easy to tell.
+        val build = runCatching {
+            providers.exec { commandLine("git", "rev-list", "--count", "HEAD"); isIgnoreExitValue = true }
+                .standardOutput.asText.get().trim().toInt()
+        }.getOrDefault(1)
+        versionCode = build
+        versionName = "0.2.$build"
         // Usage stats go to PostHog only in builds given a project key; without one nothing leaves the phone.
         // Set it in ~/.gradle/gradle.properties (spaces.analytics.key=phc_...) or the SPACES_ANALYTICS_KEY variable.
         val analyticsKey = (providers.gradleProperty("spaces.analytics.key").orNull ?: System.getenv("SPACES_ANALYTICS_KEY") ?: "").trim()

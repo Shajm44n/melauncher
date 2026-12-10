@@ -79,6 +79,16 @@ class AppContainer(context: Context) {
     }
     val controller = SpaceController(store, effects)
 
+    /** Redraws the lock screen for the current Space each time the screen goes off, so it keeps up with home's hour. */
+    val lockScreen by lazy {
+        io.shah.spaceslauncher.effects.LockScreenSync(
+            app,
+            current = { store.config.first()?.let { c -> c.spaces.firstOrNull { it.id == c.currentId } } },
+            refresh = wallpaper::apply,
+            scope = scope,
+        )
+    }
+
     /** Opt-in usage stats; see analytics.Privacy for what can be recorded. */
     val analytics = io.shah.spaceslauncher.analytics.Analytics(
         app.filesDir, BuildConfig.ANALYTICS_KEY, BuildConfig.ANALYTICS_HOST, BuildConfig.VERSION_NAME, android.os.Build.VERSION.SDK_INT,

@@ -17,5 +17,6 @@ class App : Application() {
         }
         // Learn the Wi-Fi network early, so a process started by an alarm or Bluetooth knows it too.
         container.startWifi()
+        container.lockScreen.start()
     }
 }

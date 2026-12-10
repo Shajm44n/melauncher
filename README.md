@@ -97,7 +97,7 @@ Work borrows Home's drawn sky, which follows the hour:
 
 - **Family is now Home**, so it fits everyone: the people who feel like home, whoever they are. An existing Space keeps any name you gave it.
 - **Hearth look:** a greeting for the time of day, warm frosted cards, people apps as big round buttons. Pick up to 12 photos of your people and they fill the screen, each drifting and zooming slowly, then fading into the next; the first one goes on the lock screen. Until you add some, Home shows a **real photo for the time of day**: sunrise in the morning, a sunny meadow in the afternoon, a riverside house at golden hour, dusk over homes, a moonlit balcony at night (CC0 photos, [credits](docs/photo-credits.md)); turn that off for Home's drawn sky.
-- **Home's drawn sky follows the hour:** dawn, a bright day over green hills, golden evening, dusk, then a moon, stars, lit windows and fireflies. **Work** wears it too (the words turn light over it); turn it off in Work's editor, under Look, for the paper look.
+- **Home's drawn sky follows the hour:** dawn, a bright day over green hills, golden evening, dusk, then a moon, stars, lit windows and fireflies. **Work** wears it too (the words turn light over it); turn it off in Work's editor, under Look, for the paper look. The lock screen shows the same sky or photo as home, redrawn each time the screen goes off once the hour has moved on.
 - **Widgets in any lively look** (Hearth, Glass, Monochrome, Art, Frosted): up to 4 per Space, Small, Medium or Large, in the free space above your apps. Black text and Night stay widget-free on purpose.
 
 ## New: living backgrounds

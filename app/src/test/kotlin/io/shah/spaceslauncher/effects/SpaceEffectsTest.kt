@@ -101,7 +101,7 @@ class SpaceEffectsTest {
 
     @Test fun quickSwitchesWriteOnlyTheLatestWallpaper() = runTest {
         var writes = 0
-        val applier = WallpaperApplier(context, dispatcher = kotlinx.coroutines.test.StandardTestDispatcher(testScheduler)) { writes++ }
+        val applier = WallpaperApplier(context, dispatcher = kotlinx.coroutines.test.StandardTestDispatcher(testScheduler), write = { writes++ })
         val fx = DeviceSpaceEffects(applier, QuietNotifications(context), { now }, wallpaperScope = backgroundScope)
         fx.onEnter(family)
         fx.onEnter(Presets.builtIn().first { it.id == "work" })

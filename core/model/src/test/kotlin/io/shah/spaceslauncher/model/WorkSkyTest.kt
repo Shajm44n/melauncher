@@ -52,4 +52,15 @@ class WorkSkyTest {
         val old = Presets.initialConfig(setOf("work")).let { c -> c.copy(schema = 3, spaces = c.spaces.map { it.copy(theme = ThemeId.BLACK, drawnSky = false) }) }
         assertFalse(Migrations.upgrade(old).spaces.single().drawnSky)
     }
+
+    /** The file an older version wrote: no drawnSky key at all, schema 3. Read back, Work gets the sky. */
+    @Test fun anOlderSavedFileGivesWorkTheSky() {
+        val json = ConfigJson.format.encodeToString(LauncherConfig.serializer(), Presets.initialConfig(setOf("work", "family")))
+            .replace(Regex("\"drawnSky\"\\s*:\\s*(true|false)\\s*,?"), "")
+            .replace(Regex("\"schema\"\\s*:\\s*\\d+"), "\"schema\":3")
+        assertFalse(json.contains("drawnSky"))
+        val up = Migrations.upgrade(ConfigJson.format.decodeFromString(LauncherConfig.serializer(), json))
+        assertTrue(up.spaces.first { it.id == "work" }.showsDrawnSky)
+        assertEquals(LauncherConfig.SCHEMA, up.schema)
+    }
 }
