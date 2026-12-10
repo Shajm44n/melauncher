@@ -1,0 +1,145 @@
+package io.shah.spaceslauncher.ui.theme.black
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.shah.spaceslauncher.model.Space
+import io.shah.spaceslauncher.ui.HomeActions
+import io.shah.spaceslauncher.ui.HomeUiState
+import io.shah.spaceslauncher.ui.homePinned
+import io.shah.spaceslauncher.ui.common.Dock
+import io.shah.spaceslauncher.ui.common.SpaceName
+import io.shah.spaceslauncher.ui.common.dateText
+import io.shah.spaceslauncher.ui.common.rememberNow
+import io.shah.spaceslauncher.ui.common.swipeUp
+import io.shah.spaceslauncher.ui.common.timeText
+import io.shah.spaceslauncher.ui.theme.HomeTheme
+import io.shah.spaceslauncher.ui.theme.ThemeTokens
+
+/** True black, big lowercase words, no icons. Sleep warms and dims the ink. */
+object BlackTheme : HomeTheme {
+    override val tokens = ThemeTokens(
+        background = Brush.verticalGradient(listOf(Color.Black, Color.Black)),
+        ink = Color(0xFFEDEDED), muted = Color(0xFF8A8A8A), accent = Color(0xFFEDEDED),
+        panel = Color(0xFF111111), panelBorder = Color(0xFF333333),
+        displayFont = FontFamily.SansSerif, bodyFont = FontFamily.SansSerif, iconStyle = null, dark = true,
+    )
+
+    private val sleepTokens = tokens.copy(
+        ink = Color(0xCCE8B892), muted = Color(0x99A8805F), accent = Color(0xFFE8B892), panelBorder = Color(0xFF3A2C20),
+    )
+
+    override fun tokensFor(space: Space) = if (space.id == "sleep") sleepTokens else tokens
+
+    private val dim = Color(0xFF5C5C5C)
+
+    @Composable
+    override fun Home(state: HomeUiState, actions: HomeActions) {
+        val t = tokensFor(state.space)
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
+            if (state.drawerOpen) AllApps(state, actions, t) else Rest(state, actions, t)
+        }
+    }
+
+    @Composable
+    private fun Rest(state: HomeUiState, actions: HomeActions, t: ThemeTokens) {
+        val now = rememberNow()
+        Column(Modifier.fillMaxSize().swipeUp(actions::onOpenDrawer).safeDrawingPadding().padding(horizontal = 26.dp)) {
+            SpaceName(state.space.name.lowercase(), t, actions::onOpenPicker, Modifier.padding(top = 8.dp))
+            Spacer(Modifier.height(28.dp))
+            Text(timeText(now), color = t.ink, fontSize = 44.sp, fontWeight = FontWeight.Medium, letterSpacing = (-1).sp)
+            Text(dateText(now, "EEEE d").lowercase(), color = t.muted, fontSize = 20.sp)
+            Spacer(Modifier.weight(1f))
+            if (state.showChooseApps) {
+                Word("choose up to 3 apps for ${state.space.name.lowercase()}", t.muted, 22.sp) { actions.onChooseApps() }
+            }
+            state.homePinned.forEach { app -> Word(app.label.lowercase(), t.ink, 34.sp) { actions.onAppTap(app) } }
+            Spacer(Modifier.height(28.dp))
+            Dock(state.dock, t, actions::onAppTap)
+            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End) {
+                Text(
+                    "all apps →", color = t.muted, fontSize = 15.sp,
+                    modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = actions::onOpenDrawer).heightIn(min = 44.dp).padding(12.dp),
+                )
+            }
+        }
+    }
+
+    @Composable
+    private fun Word(text: String, color: Color, size: androidx.compose.ui.unit.TextUnit, onClick: () -> Unit) {
+        Text(
+            text, color = color, fontSize = size, fontWeight = FontWeight.Light, letterSpacing = (-0.5).sp,
+            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).heightIn(min = 48.dp).padding(vertical = 4.dp),
+        )
+    }
+
+    @Composable
+    private fun AllApps(state: HomeUiState, actions: HomeActions, t: ThemeTokens) {
+        val list = if (state.query.isBlank()) state.allApps else state.results
+        Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(horizontal = 26.dp)) {
+            Box(Modifier.fillMaxWidth().padding(top = 16.dp).heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
+                if (state.query.isEmpty()) Text("search", color = t.muted, fontSize = 20.sp)
+                BasicTextField(
+                    state.query, actions::onQuery, singleLine = true,
+                    textStyle = TextStyle(color = t.ink, fontSize = 20.sp), cursorBrush = SolidColor(t.ink),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(t.panelBorder))
+            Text("all apps · ${state.allApps.size}", color = t.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
+            LazyColumn(Modifier.fillMaxWidth()) {
+                var last = ' '
+                list.forEach { app ->
+                    val letter = app.label.firstOrNull()?.lowercaseChar() ?: ' '
+                    if (letter != last && state.query.isBlank()) {
+                        last = letter
+                        item(key = "h$letter") { Text("$letter", color = dim, fontSize = 12.sp, modifier = Modifier.padding(top = 14.dp, bottom = 2.dp)) }
+                    }
+                    item(key = app.ref.toString()) {
+                        val paused = app.ref in state.pauseApps
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { actions.onAppTap(app) }.heightIn(min = 44.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(app.label.lowercase(), color = if (paused) dim else t.ink, fontSize = 21.sp, fontWeight = FontWeight.Light)
+                            if (paused) {
+                                Text(
+                                    "pause", color = Color(0xFFC58A4A), fontSize = 11.sp,
+                                    modifier = Modifier.padding(start = 10.dp).border(1.dp, Color(0xFF6A4A2A), RoundedCornerShape(20.dp)).padding(horizontal = 8.dp, vertical = 1.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

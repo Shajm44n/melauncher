@@ -1,0 +1,66 @@
+package io.shah.spaceslauncher.ui.theme
+
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import io.shah.spaceslauncher.model.ThemeId
+import io.shah.spaceslauncher.ui.FIXED_NOW
+import io.shah.spaceslauncher.ui.HomeHost
+import io.shah.spaceslauncher.ui.HomeUiState
+import io.shah.spaceslauncher.ui.NoActions
+import io.shah.spaceslauncher.ui.S23
+import io.shah.spaceslauncher.ui.Sample
+import io.shah.spaceslauncher.ui.common.LocalIconLoader
+import io.shah.spaceslauncher.ui.common.LocalNow
+import io.shah.spaceslauncher.ui.snap
+import io.shah.spaceslauncher.ui.theme.black.BlackTheme
+import io.shah.spaceslauncher.ui.theme.glass.GlassTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = S23)
+class TextThemesScreenshotTest {
+    @get:Rule val compose = createComposeRule()
+
+    private fun check(name: String, state: HomeUiState, visibleText: String) {
+        compose.setContent {
+            CompositionLocalProvider(LocalIconLoader provides Sample.icons, LocalNow provides FIXED_NOW) { HomeHost(state, NoActions) }
+        }
+        compose.onNodeWithText(visibleText).assertIsDisplayed()
+        snap(name) { HomeHost(state, NoActions) }
+    }
+
+    @Test fun glassHome() = check("glass_home", Sample.state("family"), "Photos")
+
+    @Test fun glassSearch() = check(
+        "glass_search",
+        Sample.state("family").copy(drawerOpen = true, query = "ca", results = listOf(Sample.calc, Sample.calendar, Sample.camera)),
+        "Calculator",
+    )
+
+    @Test fun blackHome() = check("black_home", Sample.state("work", ThemeId.BLACK), "mail")
+
+    @Test fun blackAllApps() = check("black_all_apps", Sample.state("work", ThemeId.BLACK).copy(drawerOpen = true), "alarm")
+
+    @Test fun blackSleepWarm() {
+        check("black_sleep", Sample.state("sleep"), "audiobook")
+        val sleep = Sample.state("sleep").space
+        val work = Sample.state("work", ThemeId.BLACK).space
+        assertEquals(ThemeId.BLACK, sleep.theme)
+        assertNotEquals(themeFor(ThemeId.BLACK).tokensFor(work).ink, themeFor(ThemeId.BLACK).tokensFor(sleep).ink)
+    }
+
+    @Test fun themesAreRegistered() {
+        assertEquals(GlassTheme, themeFor(ThemeId.GLASS))
+        assertEquals(BlackTheme, themeFor(ThemeId.BLACK))
+    }
+}

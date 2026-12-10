@@ -28,12 +28,15 @@ data class ThemeTokens(
 interface HomeTheme {
     val tokens: ThemeTokens
 
+    /** A Space may tint its theme (Sleep warms Black text). */
+    fun tokensFor(space: io.shah.spaceslauncher.model.Space): ThemeTokens = tokens
+
     @Composable
     fun Home(state: HomeUiState, actions: HomeActions)
 }
 
-private val registry = mutableMapOf<ThemeId, HomeTheme>()
-
-fun registerTheme(id: ThemeId, theme: HomeTheme) { registry[id] = theme }
-
-fun themeFor(id: ThemeId): HomeTheme = registry[id] ?: PlainTheme
+fun themeFor(id: ThemeId): HomeTheme = when (id) {
+    ThemeId.GLASS -> io.shah.spaceslauncher.ui.theme.glass.GlassTheme
+    ThemeId.BLACK -> io.shah.spaceslauncher.ui.theme.black.BlackTheme
+    else -> PlainTheme
+}

@@ -44,6 +44,7 @@ class HomeViewModel(
         val pause: PauseState? = null,
         val held: HeldSummary? = null,
         val pickerOpen: Boolean = false,
+        val drawerOpen: Boolean = false,
         val hint: String? = null,
     )
 
@@ -73,6 +74,7 @@ class HomeViewModel(
             pause = e.pause,
             held = e.held,
             pickerOpen = e.pickerOpen,
+            drawerOpen = e.drawerOpen,
             hint = e.hint,
             showChooseApps = space.pinned.isEmpty(),
             pauseApps = apps.filter { isPauseApp(it, space) }.mapTo(mutableSetOf()) { it.ref },
@@ -86,6 +88,7 @@ class HomeViewModel(
     override fun onAppTap(app: InstalledApp) {
         val space = state.value?.space ?: return
         if (!isPauseApp(app, space)) {
+            eph.update { it.copy(drawerOpen = false, query = "") }
             catalog.launch(app)
             return
         }
@@ -107,7 +110,7 @@ class HomeViewModel(
     override fun onPauseOpenNow() {
         val p = eph.value.pause ?: return
         if (p.secondsLeft > 0) return
-        eph.update { it.copy(pause = null) }
+        eph.update { it.copy(pause = null, drawerOpen = false, query = "") }
         catalog.launch(p.app)
     }
 
@@ -137,13 +140,14 @@ class HomeViewModel(
     }
 
     override fun onOpenPicker() = eph.update { it.copy(pickerOpen = true) }
+    override fun onOpenDrawer() = eph.update { it.copy(drawerOpen = true) }
     override fun onClosePicker() = eph.update { it.copy(pickerOpen = false) }
     override fun onDismissHeld() = eph.update { it.copy(held = null) }
     override fun onDismissHint() = eph.update { it.copy(hint = null) }
 
     override fun onHome() {
         pauseJob?.cancel()
-        eph.update { it.copy(query = "", pickerOpen = false, pause = null) }
+        eph.update { it.copy(query = "", pickerOpen = false, pause = null, drawerOpen = false) }
     }
 
     override fun onChooseApps() { state.value?.space?.id?.let { navigate(Nav.EditSpace(it)) } }

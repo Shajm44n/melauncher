@@ -21,6 +21,8 @@ data class HomeUiState(
     val pause: PauseState? = null,
     val held: HeldSummary? = null,
     val pickerOpen: Boolean = false,
+    /** The app list / search page (swipe up, or "all apps"). */
+    val drawerOpen: Boolean = false,
     val hint: String? = null,
     val showChooseApps: Boolean = false,
     val pauseApps: Set<io.shah.spaceslauncher.model.AppRef> = emptySet(),
@@ -36,6 +38,7 @@ interface HomeActions {
     fun onNextSpace()
     fun onPreviousSpace()
     fun onOpenPicker()
+    fun onOpenDrawer()
     fun onClosePicker()
     fun onDismissHeld()
     fun onDismissHint()
@@ -44,3 +47,10 @@ interface HomeActions {
     fun onEditSpace(id: String)
     fun onOpenSettings()
 }
+
+/** Pinned apps to show on home: an app already in the dock is not repeated. */
+val HomeUiState.homePinned: List<io.shah.spaceslauncher.apps.InstalledApp>
+    get() {
+        val inDock = dock.mapNotNullTo(mutableSetOf()) { it?.ref }
+        return pinned.filterNotNull().filter { it.ref !in inDock }
+    }

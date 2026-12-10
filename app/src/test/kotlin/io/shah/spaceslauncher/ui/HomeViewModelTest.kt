@@ -129,6 +129,22 @@ class HomeViewModelTest {
         assertFalse(vm.state.value!!.pickerOpen)
     }
 
+    @Test fun drawerOpensAndHomeClosesItAndClearsQuery() = runTest(dispatcher) {
+        val vm = vm()
+        vm.onOpenDrawer(); vm.onQuery("ca"); runCurrent()
+        assertTrue(vm.state.value!!.drawerOpen)
+        vm.onHome(); runCurrent()
+        assertFalse(vm.state.value!!.drawerOpen)
+        assertEquals("", vm.state.value!!.query)
+    }
+
+    @Test fun launchingAnAppClosesDrawer() = runTest(dispatcher) {
+        val vm = vm()
+        vm.onOpenDrawer(); runCurrent()
+        vm.onAppTap(camera); runCurrent()
+        assertFalse(vm.state.value!!.drawerOpen)
+    }
+
     @Test fun switchingRunsLeaveThenEnterAndShowsHeld() = runTest(dispatcher) {
         effects.held = HeldSummary("Focus", 80)
         effects.hint = "Allow Do Not Disturb access to keep Sleep quiet"

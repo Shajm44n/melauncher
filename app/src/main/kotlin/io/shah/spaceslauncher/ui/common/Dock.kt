@@ -40,8 +40,10 @@ fun Dock(apps: List<InstalledApp?>, tokens: ThemeTokens, onTap: (InstalledApp) -
                 when {
                     app == null -> Box(Modifier.size(10.dp).border(1.dp, tokens.panelBorder, CircleShape))
                     tokens.iconStyle != null -> AppIconView(app, tokens.iconStyle, tokens.ink, 28.dp)
-                    else -> Text(
-                        app.label.lowercase(), color = tokens.ink, fontFamily = tokens.bodyFont, fontSize = 13.sp,
+                    else -> androidx.compose.foundation.text.BasicText(
+                        app.label.lowercase(),
+                        style = androidx.compose.ui.text.TextStyle(color = tokens.ink, fontFamily = tokens.bodyFont),
+                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp),
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.clip(RoundedCornerShape(12.dp)).heightIn(min = 44.dp).padding(horizontal = 4.dp, vertical = 12.dp),
                     )

@@ -129,7 +129,7 @@ fun SpacePicker(
 
 @Composable
 private fun SpaceCard(space: Space, current: Boolean, onSelect: () -> Unit, onEdit: () -> Unit) {
-    val t = themeFor(space.theme).tokens
+    val t = themeFor(space.theme).tokensFor(space)
     Row(
         Modifier
             .fillMaxWidth()

@@ -15,7 +15,7 @@ import io.shah.spaceslauncher.ui.theme.themeFor
 @Composable
 fun HomeHost(state: HomeUiState, actions: HomeActions, modifier: Modifier = Modifier) {
     val theme = themeFor(state.space.theme)
-    val tokens = theme.tokens
+    val tokens = theme.tokensFor(state.space)
     Box(modifier.fillMaxSize()) {
         theme.Home(state, actions)
         state.held?.let { HeldCard(it, tokens, actions::onDismissHeld, Modifier.align(Alignment.TopCenter)) }

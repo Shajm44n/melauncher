@@ -68,6 +68,7 @@ object NoActions : HomeActions {
     override fun onNextSpace() {}
     override fun onPreviousSpace() {}
     override fun onOpenPicker() {}
+    override fun onOpenDrawer() {}
     override fun onClosePicker() {}
     override fun onDismissHeld() {}
     override fun onDismissHint() {}
