@@ -100,7 +100,7 @@ class HomeViewModel(
         val space = state.value?.space ?: return
         if (!isPauseApp(app, space)) {
             eph.update { it.copy(drawerOpen = false, query = "") }
-            catalog.launch(app)
+            if (!catalog.launch(app)) eph.update { it.copy(hint = "Couldn't open ${app.label}") }
             return
         }
         pauseJob?.cancel()
@@ -122,7 +122,7 @@ class HomeViewModel(
         val p = eph.value.pause ?: return
         if (p.secondsLeft > 0) return
         eph.update { it.copy(pause = null, drawerOpen = false, query = "") }
-        catalog.launch(p.app)
+        if (!catalog.launch(p.app)) eph.update { it.copy(hint = "Couldn't open ${p.app.label}") }
     }
 
     override fun onQuery(q: String) = eph.update { it.copy(query = q) }
@@ -153,5 +153,10 @@ class HomeViewModel(
 
     override fun onChooseApps() { state.value?.space?.id?.let { navigate(Nav.EditSpace(it)) } }
     override fun onEditSpace(id: String) { eph.update { it.copy(pickerOpen = false) }; navigate(Nav.EditSpace(id)) }
+    override fun onWebSearch(query: String) {
+        eph.update { it.copy(drawerOpen = false, query = "") }
+        if (!catalog.searchWeb(query)) eph.update { it.copy(hint = "No app on this phone can search the web") }
+    }
+
     override fun onOpenSettings() { eph.update { it.copy(pickerOpen = false) }; navigate(Nav.Settings) }
 }

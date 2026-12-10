@@ -1,5 +1,9 @@
 package io.shah.spaceslauncher.ui.theme.black
 
+import io.shah.spaceslauncher.ui.common.WebSearchRow
+import io.shah.spaceslauncher.ui.common.searchHint
+import io.shah.spaceslauncher.ui.common.searchOnBottom
+import io.shah.spaceslauncher.ui.common.searchOnTop
 import io.shah.spaceslauncher.ui.common.keepTaps
 import io.shah.spaceslauncher.ui.common.tapEmptyToClose
 import androidx.compose.foundation.background
@@ -76,6 +80,7 @@ object BlackTheme : HomeTheme {
         val now = rememberNow()
         Column(Modifier.fillMaxSize().swipeUp(actions::onOpenDrawer).safeDrawingPadding().padding(horizontal = 26.dp)) {
             SpaceName(state.space.name.lowercase(), t, actions::onOpenPicker, onLongClick = { actions.onEditSpace(state.space.id) }, modifier = Modifier.padding(top = 8.dp))
+            if (state.searchOnTop) SearchLine(state.searchHint, t, actions::onOpenDrawer, Modifier.padding(top = 16.dp))
             Spacer(Modifier.height(28.dp))
             Text(timeText(now), color = t.ink, fontSize = 44.sp, fontWeight = FontWeight.Medium, letterSpacing = (-1).sp)
             Text(dateText(now, "EEEE d").lowercase(), color = t.muted, fontSize = 20.sp)
@@ -86,12 +91,22 @@ object BlackTheme : HomeTheme {
             state.homePinned.forEach { app -> Word(app.label.lowercase(), t.ink, 34.sp) { actions.onAppTap(app) } }
             Spacer(Modifier.height(28.dp))
             Dock(state.dock, t, actions::onAppTap)
+            if (state.searchOnBottom) SearchLine(state.searchHint, t, actions::onOpenDrawer, Modifier.padding(top = 12.dp))
             Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End) {
                 Text(
                     "all apps →", color = t.muted, fontSize = 15.sp,
                     modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = actions::onOpenDrawer).heightIn(min = 44.dp).padding(12.dp),
                 )
             }
+        }
+    }
+
+    /** Black text's search bar: just words on a hairline. */
+    @Composable
+    private fun SearchLine(hint: String, t: ThemeTokens, onClick: () -> Unit, modifier: Modifier = Modifier) {
+        Column(modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick)) {
+            Text(hint, color = t.muted, fontSize = 18.sp, fontWeight = FontWeight.Light, modifier = Modifier.heightIn(min = 44.dp).padding(top = 10.dp))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(t.panelBorder))
         }
     }
 
@@ -108,7 +123,7 @@ object BlackTheme : HomeTheme {
         val list = if (state.query.isBlank()) state.allApps else state.results
         Column(Modifier.fillMaxSize().tapEmptyToClose(actions::onHome).safeDrawingPadding().imePadding().padding(horizontal = 26.dp)) {
             Box(Modifier.fillMaxWidth().padding(top = 16.dp).heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
-                if (state.query.isEmpty()) Text("search", color = t.muted, fontSize = 20.sp)
+                if (state.query.isEmpty()) Text(state.searchHint, color = t.muted, fontSize = 20.sp)
                 BasicTextField(
                     state.query, actions::onQuery, singleLine = true,
                     textStyle = TextStyle(color = t.ink, fontSize = 20.sp), cursorBrush = SolidColor(t.ink),
@@ -116,6 +131,7 @@ object BlackTheme : HomeTheme {
                 )
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(t.panelBorder))
+            WebSearchRow(state, actions, t, Modifier.padding(top = 4.dp))
             Text("all apps · ${state.allApps.size}", color = t.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
             LazyColumn(Modifier.fillMaxWidth().keepTaps()) {
                 var last = ' '

@@ -46,6 +46,7 @@ interface HomeActions {
     fun onChooseApps()
     fun onEditSpace(id: String)
     fun onOpenSettings()
+    fun onWebSearch(query: String)
 }
 
 /** Pinned apps to show on home: an app already in the dock is not repeated. */

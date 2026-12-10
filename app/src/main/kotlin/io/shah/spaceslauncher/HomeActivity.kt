@@ -68,12 +68,28 @@ class HomeActivity : ComponentActivity() {
 
     /** The editor that asked for a photo, so the answer goes to the right Space. */
     private var photoFor: SpaceEditorViewModel? = null
+    /** Saved across recreation (the photo picker can outlive this activity), so the photo still lands. */
+    private var photoSpaceId: String? = null
     private val pickPhoto = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        val target = photoFor ?: return@registerForActivityResult
+        val id = photoSpaceId ?: return@registerForActivityResult
         if (uri == null) return@registerForActivityResult
+        val editor = photoFor
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            WallpaperFiles.importPhoto(this@HomeActivity, uri)?.let { target.setWallpaper(WallpaperSpec.Photo(it)) }
+            val name = WallpaperFiles.importPhoto(this@HomeActivity, uri)
+            when {
+                name == null -> editor?.photoFailed()
+                editor != null -> editor.setWallpaper(WallpaperSpec.Photo(name))
+                else -> {
+                    container.store.update { c -> c.copy(spaces = c.spaces.map { if (it.id == id) it.copy(wallpaper = WallpaperSpec.Photo(name)) else it }) }
+                    container.controller.reapplyCurrent()
+                }
+            }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        photoSpaceId?.let { outState.putString(PHOTO_FOR, it) }
     }
     private val exportBackup = registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri != null) settingsVm.export { contentResolver.openOutputStream(uri) }
@@ -89,6 +105,7 @@ class HomeActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = if (screen != Screen.Home) screen = Screen.Home else vm.onHome()
         })
+        photoSpaceId = savedInstanceState?.getString(PHOTO_FOR)
         if (savedInstanceState == null) handleSwitchIntent(intent)
         container.syncSystemSurfaces(this)
         setContent {
@@ -105,7 +122,7 @@ class HomeActivity : ComponentActivity() {
                     val editor: SpaceEditorViewModel = viewModel(key = "edit-${s.id}", factory = viewModelFactory { initializer { SpaceEditorViewModel(container.store, s.id, onChanged = container.controller::reapplyCurrent) } })
                     SpaceEditorScreen(
                         editor, apps, resolve, quietAccess, onAllowQuiet = ::openQuietAccess,
-                        onPickPhoto = { photoFor = editor; pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                        onPickPhoto = { photoFor = editor; photoSpaceId = s.id; pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                         onClose = { screen = Screen.Home },
                     )
                 }
@@ -179,5 +196,8 @@ class HomeActivity : ComponentActivity() {
         }
     }
 
-    companion object { const val EXTRA_OPEN_PICKER = "open_picker" }
+    companion object {
+        const val EXTRA_OPEN_PICKER = "open_picker"
+        private const val PHOTO_FOR = "photoFor"
+    }
 }

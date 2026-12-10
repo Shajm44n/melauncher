@@ -37,6 +37,7 @@ class SpaceController(
         val c = store.config.first() ?: return@withLock null
         val result = effects.onEnter(SpaceSwitcher.current(c))
         enteredAt = clock()
+        store.update { it.copy(enteredAtMs = enteredAt) }
         SwitchOutcome(null, result.hint).also { _outcomes.tryEmit(it) }
     }
 
@@ -54,10 +55,11 @@ class SpaceController(
         val old = SpaceSwitcher.current(c)
         val new = SpaceSwitcher.current(next)
         if (old.id == new.id) return@withLock null
-        val held = effects.onLeave(old, enteredAt)
-        store.replace(next)
-        val result = effects.onEnter(new)
+        val held = effects.onLeave(old, c.enteredAtMs.takeIf { it > 0 } ?: enteredAt)
         enteredAt = clock()
+        // Only move currentId: anything saved while leaving (an edit, a hint flag) is kept.
+        store.update { latest -> if (latest.spaces.any { it.id == new.id }) latest.copy(currentId = new.id, enteredAtMs = enteredAt) else latest }
+        val result = effects.onEnter(new)
         SwitchOutcome(held, result.hint).also { _outcomes.tryEmit(it) }
     }
 }

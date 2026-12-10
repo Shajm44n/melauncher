@@ -46,6 +46,21 @@ class PresetsTest {
         assertTrue(space("focus").hiddenAllExceptPinned)
     }
 
+    @Test fun eachSpaceHasItsOwnSearch() {
+        assertEquals(SearchStyle(SearchBar.BOTTOM, "Search work", web = true), space("work").search)
+        assertEquals(SearchStyle(SearchBar.BOTTOM, "Find an app or a moment", web = true), space("family").search)
+        assertEquals(SearchStyle(SearchBar.TOP, "What's next?", web = true), space("routine").search)
+        // Focus and Sleep keep the bar off the home screen: swipe up still searches, without the web.
+        assertEquals(SearchStyle(SearchBar.HIDDEN, "Only what you need", web = false), space("focus").search)
+        assertEquals(SearchStyle(SearchBar.HIDDEN, "search", web = false), space("sleep").search)
+    }
+
+    @Test fun oldConfigWithoutSearchGetsTheDefault() {
+        val json = ConfigJson.format.encodeToString(LauncherConfig.serializer(), Presets.initialConfig(setOf("work")))
+            .replace(Regex(",?\"search\":\\{[^}]*\\}"), "")
+        assertEquals(SearchStyle(), ConfigJson.format.decodeFromString(LauncherConfig.serializer(), json).spaces.first().search)
+    }
+
     @Test fun dockOverrides() {
         assertEquals(listOf(Role.PHONE, Role.ALARM, Role.AUDIOBOOK), roles(space("sleep").dockOverride))
         assertEquals(listOf(Role.PHONE, Role.TIMER), roles(space("focus").dockOverride))

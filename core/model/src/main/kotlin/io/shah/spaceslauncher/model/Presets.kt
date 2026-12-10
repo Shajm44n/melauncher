@@ -12,15 +12,18 @@ object Presets {
             id = "work", name = "Work", theme = ThemeId.MONO,
             pinned = roles(Role.MAIL, Role.CALENDAR, Role.CHAT, Role.DOCS),
             pauseRoles = setOf(RoleGroup.SOCIAL),
+            search = SearchStyle(SearchBar.BOTTOM, "Search work", web = true),
         ),
         Space(
             id = "family", name = "Family", theme = ThemeId.GLASS,
             pinned = roles(Role.MESSAGES, Role.PHOTOS, Role.VIDEO_CALL),
             hiddenRoles = setOf(RoleGroup.WORK_MAIL),
+            search = SearchStyle(SearchBar.BOTTOM, "Find an app or a moment", web = true),
         ),
         Space(
             id = "routine", name = "Daily routine", theme = ThemeId.ART,
             pinned = roles(Role.ALARM, Role.FITNESS, Role.MUSIC, Role.NEWS),
+            search = SearchStyle(SearchBar.TOP, "What's next?", web = true),
         ),
         Space(
             id = "focus", name = "Focus", theme = ThemeId.BLACK,
@@ -28,6 +31,7 @@ object Presets {
             hiddenAllExceptPinned = true,
             pauseSeconds = 5,
             quiet = QuietRule(enabled = true),
+            search = SearchStyle(SearchBar.HIDDEN, "Only what you need", web = false),
         ),
         Space(
             id = "sleep", name = "Sleep", theme = ThemeId.BLACK,
@@ -36,6 +40,7 @@ object Presets {
             pauseRoles = setOf(RoleGroup.SOCIAL),
             pauseSeconds = 5,
             quiet = QuietRule(enabled = true),
+            search = SearchStyle(SearchBar.HIDDEN, "search", web = false),
         ),
     )
 

@@ -1,5 +1,9 @@
 package io.shah.spaceslauncher.ui.theme.glass
 
+import io.shah.spaceslauncher.ui.common.WebSearchRow
+import io.shah.spaceslauncher.ui.common.searchHint
+import io.shah.spaceslauncher.ui.common.searchOnBottom
+import io.shah.spaceslauncher.ui.common.searchOnTop
 import io.shah.spaceslauncher.ui.common.keepTaps
 import io.shah.spaceslauncher.ui.common.tapEmptyToClose
 import androidx.compose.foundation.Canvas
@@ -99,7 +103,8 @@ object GlassTheme : HomeTheme {
         val now = rememberNow()
         Column(Modifier.fillMaxSize().swipeUp(actions::onOpenDrawer).safeDrawingPadding().padding(horizontal = 20.dp)) {
             SpaceName(state.space.name, tokens, actions::onOpenPicker, onLongClick = { actions.onEditSpace(state.space.id) }, modifier = Modifier.padding(top = 8.dp, start = 4.dp))
-            Spacer(Modifier.height(36.dp))
+            if (state.searchOnTop) SearchBar(state.searchHint, backdrop, actions::onOpenDrawer, Modifier.padding(top = 16.dp))
+            Spacer(Modifier.height(if (state.searchOnTop) 24.dp else 36.dp))
             Text(timeText(now), color = tokens.ink, fontSize = 68.sp, fontWeight = FontWeight.Light, letterSpacing = (-2).sp, modifier = Modifier.padding(start = 8.dp))
             Text(dateText(now, "EEEE, d MMMM"), color = tokens.muted, fontSize = 16.sp, modifier = Modifier.padding(start = 10.dp, top = 4.dp))
             Spacer(Modifier.weight(1f))
@@ -115,10 +120,26 @@ object GlassTheme : HomeTheme {
             }
             Spacer(Modifier.height(20.dp))
             Dock(state.dock, tokens, actions::onAppTap)
-            Text(
-                "Swipe up to search", color = tokens.muted, fontSize = 13.sp,
-                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp, bottom = 12.dp),
-            )
+            if (state.searchOnBottom) {
+                SearchBar(state.searchHint, backdrop, actions::onOpenDrawer, Modifier.padding(top = 14.dp, bottom = 12.dp))
+            } else if (!state.searchOnTop) {
+                Text(
+                    "Swipe up to search", color = tokens.muted, fontSize = 13.sp,
+                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp, bottom = 12.dp),
+                )
+            } else {
+                Spacer(Modifier.height(20.dp))
+            }
+        }
+    }
+
+    @Composable
+    private fun SearchBar(hint: String, backdrop: DrawScope.() -> Unit, onClick: () -> Unit, modifier: Modifier = Modifier) {
+        GlassPanel(backdrop, modifier.fillMaxWidth()) {
+            Box(
+                Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 20.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) { Text(hint, color = tokens.muted, fontSize = 16.sp) }
         }
     }
 
@@ -129,7 +150,7 @@ object GlassTheme : HomeTheme {
         Column(Modifier.fillMaxSize().tapEmptyToClose(actions::onHome).safeDrawingPadding().imePadding().padding(20.dp)) {
             GlassPanel(backdrop, Modifier.fillMaxWidth()) {
                 Box(Modifier.heightIn(min = 56.dp).padding(horizontal = 20.dp), contentAlignment = Alignment.CenterStart) {
-                    if (state.query.isEmpty()) Text("Search apps", color = tokens.muted, fontSize = 17.sp)
+                    if (state.query.isEmpty()) Text(state.searchHint, color = tokens.muted, fontSize = 17.sp)
                     BasicTextField(
                         state.query, actions::onQuery, singleLine = true,
                         textStyle = TextStyle(color = tokens.ink, fontSize = 17.sp),
@@ -138,6 +159,7 @@ object GlassTheme : HomeTheme {
                     )
                 }
             }
+            WebSearchRow(state, actions, tokens, Modifier.padding(top = 6.dp))
             Spacer(Modifier.height(14.dp))
             val list = if (state.query.isBlank()) state.allApps else state.results
             if (list.isNotEmpty()) {

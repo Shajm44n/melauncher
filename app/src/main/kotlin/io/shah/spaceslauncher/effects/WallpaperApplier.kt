@@ -28,13 +28,14 @@ import java.util.Calendar
 /** Sets the home and lock wallpaper for a Space; skips the write when nothing changed. */
 class WallpaperApplier(
     context: Context,
+    private val dispatcher: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.Default,
     private val write: ((Bitmap) -> Unit)? = null,
 ) {
     private val app = context.applicationContext
     private val prefs = app.getSharedPreferences("fx", Context.MODE_PRIVATE)
     private val dir = File(app.filesDir, "wallpapers")
 
-    suspend fun apply(space: Space) = withContext(Dispatchers.Default) {
+    suspend fun apply(space: Space) = withContext(dispatcher) {
         val key = sourceKey(space)
         if (prefs.getString(LAST, null) == key) return@withContext
         val bitmap = when (val w = space.wallpaper) {

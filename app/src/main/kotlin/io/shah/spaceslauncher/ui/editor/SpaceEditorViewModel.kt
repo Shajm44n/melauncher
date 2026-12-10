@@ -1,5 +1,6 @@
 package io.shah.spaceslauncher.ui.editor
 
+import io.shah.spaceslauncher.model.SearchBar
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.shah.spaceslauncher.data.ConfigRepository
@@ -41,6 +42,7 @@ class SpaceEditorViewModel(
     val deleted: StateFlow<Boolean> = _deleted
 
     fun clearError() { _error.value = null }
+    fun photoFailed() { _error.value = "Couldn't use that photo" }
 
     /** [reapply]: the change affects wallpaper or Do Not Disturb, so effects run again. */
     private fun edit(reapply: Boolean = false, change: (Space) -> Space) {
@@ -76,6 +78,9 @@ class SpaceEditorViewModel(
 
     fun toggleHidden(ref: AppRef) = edit { it.copy(hidden = it.hidden.toggle(ref)) }
     fun togglePause(ref: AppRef) = edit { it.copy(pauseApps = it.pauseApps.toggle(ref)) }
+    fun setSearchBar(bar: SearchBar) = edit { it.copy(search = it.search.copy(bar = bar)) }
+    fun setSearchHint(hint: String) = edit { it.copy(search = it.search.copy(hint = hint.trim().take(40))) }
+    fun setWebSearch(on: Boolean) = edit { it.copy(search = it.search.copy(web = on)) }
     fun setPauseSeconds(n: Int) = edit { it.copy(pauseSeconds = n.coerceIn(1, 10)) }
     fun setQuiet(enabled: Boolean) = edit(reapply = true) { it.copy(quiet = it.quiet.copy(enabled = enabled)) }
     fun setAllow(allow: QuietRule.Allow) = edit(reapply = true) { it.copy(quiet = it.quiet.copy(allow = allow)) }

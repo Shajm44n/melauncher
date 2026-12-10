@@ -1,6 +1,9 @@
 package io.shah.spaceslauncher.effects
 
 import io.shah.spaceslauncher.model.Space
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import io.shah.spaceslauncher.ui.HeldSummary
 
 /** The real effects: wallpaper first, then Do Not Disturb. Failures become hints, never crashes. */
@@ -8,12 +11,21 @@ class DeviceSpaceEffects(
     private val wallpaper: WallpaperApplier,
     private val quiet: QuietNotifications,
     private val clock: () -> Long = System::currentTimeMillis,
+    /** Null: write the wallpaper inline (tests). Otherwise in the background, latest switch wins. */
+    private val wallpaperScope: CoroutineScope? = null,
 ) : SpaceEffects {
+    private var wallpaperJob: Job? = null
     /** Spaces whose "allow access" hint was already shown in this run, so it isn't repeated on every entry. */
     private val hinted = mutableSetOf<String>()
 
     override suspend fun onEnter(space: Space): EffectResult {
-        runCatching { wallpaper.apply(space) }
+        val scope = wallpaperScope
+        if (scope == null) runCatching { wallpaper.apply(space) }
+        else synchronized(this) {
+            // Writing a wallpaper takes a second or two; don't make the next switch wait for it.
+            wallpaperJob?.cancel()
+            wallpaperJob = scope.launch { runCatching { wallpaper.apply(space) } }
+        }
         return applyQuiet(space)
     }
 

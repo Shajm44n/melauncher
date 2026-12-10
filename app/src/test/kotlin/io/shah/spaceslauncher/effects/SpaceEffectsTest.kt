@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import io.shah.spaceslauncher.model.Presets
 import io.shah.spaceslauncher.ui.HeldSummary
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -25,7 +26,7 @@ class SpaceEffectsTest {
     private val focus = Presets.builtIn().first { it.id == "focus" }
     private val family = Presets.builtIn().first { it.id == "family" }
     private var now = 1_000_000L
-    private val effects = DeviceSpaceEffects(WallpaperApplier(context), QuietNotifications(context)) { now }
+    private val effects = DeviceSpaceEffects(WallpaperApplier(context), QuietNotifications(context), clock = { now })
 
     @Before fun dndOff() { nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL) }
 
@@ -73,5 +74,15 @@ class SpaceEffectsTest {
         shadowOf(nm).setNotificationPolicyAccessGranted(false)
         assertEquals("Allow Do Not Disturb access to keep Focus quiet", effects.onEnter(focus).hint)
         assertNull(effects.onEnter(focus).hint)
+    }
+
+    @Test fun quickSwitchesWriteOnlyTheLatestWallpaper() = runTest {
+        var writes = 0
+        val applier = WallpaperApplier(context, dispatcher = kotlinx.coroutines.test.StandardTestDispatcher(testScheduler)) { writes++ }
+        val fx = DeviceSpaceEffects(applier, QuietNotifications(context), { now }, wallpaperScope = backgroundScope)
+        fx.onEnter(family)
+        fx.onEnter(Presets.builtIn().first { it.id == "work" })
+        runCurrent() // advanceUntilIdle ignores backgroundScope work
+        assertEquals(1, writes)
     }
 }

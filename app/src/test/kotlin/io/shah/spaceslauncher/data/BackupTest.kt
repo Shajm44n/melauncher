@@ -89,4 +89,18 @@ class BackupTest {
             assertTrue(result.exceptionOrNull() is BackupError.Invalid)
         }
     }
+
+    @Test fun truncatedZipSaysNotABackup() {
+        val out = java.io.ByteArrayOutputStream()
+        Backup.export(config, photos, out)
+        val cut = out.toByteArray().copyOf(out.size() / 2)
+        val error = Backup.import(ByteArrayInputStream(cut), photos).exceptionOrNull()
+        assertTrue(error.toString(), error is BackupError)
+    }
+
+    @Test fun oversizedEntryIsRejected() {
+        val big = ByteArray(5_000)
+        val result = Backup.import(ByteArrayInputStream(zipOf("photos/a.jpg" to big)), photos, maxEntryBytes = 1_000)
+        assertTrue(result.exceptionOrNull() is BackupError.Invalid)
+    }
 }

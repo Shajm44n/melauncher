@@ -42,4 +42,10 @@ class SpaceShortcutsTest {
         val config = Presets.initialConfig(setOf("work"), ThemeId.GLASS).let { c -> c.copy(spaces = c.spaces.map { it.copy(name = "") }) }
         SpaceShortcuts.publish(context, config, token = "t") // must not throw
     }
+
+    @Test fun shortcutReopenedFromRecentsDoesNotSwitchAgain() {
+        val intent = android.content.Intent(SwitchSpaceReceiver.ACTION).putExtra(SwitchSpaceReceiver.EXTRA_ID, "focus")
+            .putExtra(SpaceShortcuts.EXTRA_TOKEN, "t").addFlags(android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)
+        assertEquals(null, SpaceShortcuts.spaceIdFrom(intent, "t"))
+    }
 }

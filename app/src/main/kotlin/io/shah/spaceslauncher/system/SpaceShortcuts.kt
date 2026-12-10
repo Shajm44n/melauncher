@@ -22,6 +22,8 @@ object SpaceShortcuts {
      */
     fun spaceIdFrom(intent: Intent, token: String): String? {
         if (intent.action != SwitchSpaceReceiver.ACTION || token.isEmpty()) return null
+        // Reopened from Recents: the switch already happened; don't switch again.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
         if (intent.getStringExtra(EXTRA_TOKEN) != token) return null
         return intent.getStringExtra(SwitchSpaceReceiver.EXTRA_ID)
     }

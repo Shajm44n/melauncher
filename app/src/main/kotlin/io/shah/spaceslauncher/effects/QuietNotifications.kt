@@ -28,11 +28,11 @@ class QuietNotifications(context: Context) {
                 val p: Policy? = runCatching { nm.notificationPolicy }.getOrNull()
                 prefs.edit().putInt(PREV, nm.currentInterruptionFilter).apply {
                     if (p != null) putInt(P_CAT, p.priorityCategories).putInt(P_CALLS, p.priorityCallSenders).putInt(P_MSGS, p.priorityMessageSenders)
-                }.apply()
+                }.commit()
             }
             nm.notificationPolicy = policyFor(rule)
             nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY)
-            prefs.edit().putInt(OURS, NotificationManager.INTERRUPTION_FILTER_PRIORITY).apply()
+            prefs.edit().putInt(OURS, NotificationManager.INTERRUPTION_FILTER_PRIORITY).commit() // written before DND changes, so a killed process still knows what to restore
             true
         }.getOrDefault(false)
     }
@@ -44,7 +44,7 @@ class QuietNotifications(context: Context) {
         val prev = prefs.getInt(PREV, -1)
         val ours = prefs.getInt(OURS, -1)
         val policy = if (prefs.contains(P_CAT)) Policy(prefs.getInt(P_CAT, 0), prefs.getInt(P_CALLS, 0), prefs.getInt(P_MSGS, 0)) else null
-        prefs.edit().remove(PREV).remove(OURS).remove(P_CAT).remove(P_CALLS).remove(P_MSGS).apply()
+        prefs.edit().remove(PREV).remove(OURS).remove(P_CAT).remove(P_CALLS).remove(P_MSGS).commit()
         if (prev < 0 || !hasAccess()) return
         runCatching { policy?.let { nm.notificationPolicy = it } }
         runCatching { if (nm.currentInterruptionFilter == ours) nm.setInterruptionFilter(prev) }

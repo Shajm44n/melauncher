@@ -17,6 +17,7 @@ import io.shah.spaceslauncher.ui.Sample
 import io.shah.spaceslauncher.ui.common.FormTheme
 import io.shah.spaceslauncher.ui.settings.SettingsScreen
 import io.shah.spaceslauncher.ui.settings.SettingsViewModel
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -43,6 +44,16 @@ class FormsScreenshotTest {
         compose.onNodeWithText("More options").performClick()
         compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Pause length"))
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/editor_more.png")
+    }
+
+    @Test fun editorSearchSection() {
+        val vm = SpaceEditorViewModel(store, "work")
+        compose.setContent { FormTheme { SpaceEditorScreen(vm, apps, { null }, quietAccess = true, onAllowQuiet = {}, onPickPhoto = {}, onClose = {}) } }
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Offer web search"))
+        compose.onNodeWithText("Swipe up only").performClick()
+        compose.waitForIdle()
+        assertEquals(io.shah.spaceslauncher.model.SearchBar.HIDDEN, store.config.value!!.spaces.first { it.id == "work" }.search.bar)
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/editor_search.png")
     }
 
     @Test fun settings() {

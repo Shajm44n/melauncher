@@ -1,5 +1,9 @@
 package io.shah.spaceslauncher.ui.theme.mono
 
+import io.shah.spaceslauncher.ui.common.WebSearchRow
+import io.shah.spaceslauncher.ui.common.searchHint
+import io.shah.spaceslauncher.ui.common.searchOnBottom
+import io.shah.spaceslauncher.ui.common.searchOnTop
 import io.shah.spaceslauncher.ui.common.keepTaps
 import io.shah.spaceslauncher.ui.common.tapEmptyToClose
 import androidx.compose.foundation.background
@@ -84,7 +88,8 @@ object MonoTheme : HomeTheme {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             SpaceName(state.space.name, tokens, actions::onOpenPicker, onLongClick = { actions.onEditSpace(state.space.id) }, modifier = Modifier.align(Alignment.Start).padding(top = 8.dp))
-            Spacer(Modifier.height(48.dp))
+            if (state.searchOnTop) SearchPill(state.searchHint, actions::onOpenDrawer)
+            Spacer(Modifier.height(if (state.searchOnTop) 24.dp else 48.dp))
             Text(timeText(now), color = tokens.ink, fontSize = 58.sp, fontWeight = FontWeight.Light, letterSpacing = (-1).sp)
             Text(dateText(now, "EEEE, d MMMM"), color = tokens.muted, fontSize = 15.sp)
             Spacer(Modifier.weight(1f))
@@ -101,18 +106,18 @@ object MonoTheme : HomeTheme {
                 }
             }
             Spacer(Modifier.height(24.dp))
-            Dock(state.dock, tokens, actions::onAppTap)
-            SearchPill(actions::onOpenDrawer)
+            Dock(state.dock, tokens, actions::onAppTap, Modifier.padding(bottom = if (state.searchOnBottom) 0.dp else 16.dp))
+            if (state.searchOnBottom) SearchPill(state.searchHint, actions::onOpenDrawer)
         }
     }
 
     @Composable
-    private fun SearchPill(onClick: () -> Unit) {
+    private fun SearchPill(hint: String, onClick: () -> Unit) {
         Box(
             Modifier.padding(top = 14.dp, bottom = 12.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(tileColor)
                 .clickable(onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 20.dp),
             contentAlignment = Alignment.CenterStart,
-        ) { Text("Search", color = tokens.muted, fontSize = 15.sp) }
+        ) { Text(hint, color = tokens.muted, fontSize = 15.sp) }
     }
 
     @Composable
@@ -144,13 +149,14 @@ object MonoTheme : HomeTheme {
                 Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(tileColor).heightIn(min = 52.dp).padding(horizontal = 20.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                if (state.query.isEmpty()) Text("Search", color = tokens.muted, fontSize = 16.sp)
+                if (state.query.isEmpty()) Text(state.searchHint, color = tokens.muted, fontSize = 16.sp)
                 BasicTextField(
                     state.query, actions::onQuery, singleLine = true,
                     textStyle = TextStyle(color = tokens.ink, fontSize = 16.sp), cursorBrush = SolidColor(tokens.accent),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
+            WebSearchRow(state, actions, tokens, Modifier.padding(top = 4.dp))
             LazyVerticalGrid(
                 GridCells.Fixed(4), Modifier.fillMaxWidth().padding(top = 16.dp).keepTaps(),
                 verticalArrangement = Arrangement.spacedBy(16.dp),

@@ -53,7 +53,8 @@ class AppContainer(context: Context) {
 
     val wallpaper = WallpaperApplier(app)
     val quiet = QuietNotifications(app)
-    val effects: SpaceEffects = DeviceSpaceEffects(wallpaper, quiet)
+    // Lazy: [scope] is declared below. Wallpaper writes run there, latest switch wins.
+    val effects: SpaceEffects by lazy { DeviceSpaceEffects(wallpaper, quiet, wallpaperScope = scope) }
 
     /** Work that outlives a screen: tile taps, intents, shortcut publishing. */
     val scope = CoroutineScope(

@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.shah.spaceslauncher.apps.InstalledApp
 import io.shah.spaceslauncher.model.QuietRule
+import io.shah.spaceslauncher.model.SearchBar
 import io.shah.spaceslauncher.model.Role
 import io.shah.spaceslauncher.model.Slot
 import io.shah.spaceslauncher.model.ThemeId
@@ -88,6 +89,21 @@ fun SpaceEditorScreen(
         item {
             SectionTitle("Look")
             ChipRow(ThemeId.entries, s.theme, { it.displayName }, vm::setTheme)
+        }
+        item {
+            SectionTitle("Search")
+            ChipRow(
+                SearchBar.entries, s.search.bar,
+                { when (it) { SearchBar.TOP -> "Bar at top"; SearchBar.BOTTOM -> "Bar at bottom"; SearchBar.HIDDEN -> "Swipe up only" } },
+                vm::setSearchBar,
+            )
+            var hint by remember(s.id) { mutableStateOf(s.search.hint) }
+            OutlinedTextField(
+                hint, { hint = it.take(40) }, Modifier.fillMaxWidth().padding(top = 8.dp), singleLine = true,
+                label = { Text("Words in the search bar") }, placeholder = { Text("Search") },
+            )
+            LaunchedEffect(hint) { if (hint.trim() != s.search.hint) vm.setSearchHint(hint) }
+            FormCard { SwitchRow("Offer web search", s.search.web, "When you type, a row to search the web", vm::setWebSearch) }
         }
         item {
             SectionTitle("Wallpaper")

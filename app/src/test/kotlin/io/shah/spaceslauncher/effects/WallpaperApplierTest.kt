@@ -31,7 +31,7 @@ class WallpaperApplierTest {
 
     @Test fun wallpaperSkipsWhenUnchanged() = runTest {
         var writes = 0
-        val applier = WallpaperApplier(context) { bmp -> writes++; WallpaperApplier.writeBoth(wm, bmp) }
+        val applier = WallpaperApplier(context, write = { bmp -> writes++; WallpaperApplier.writeBoth(wm, bmp) })
         applier.apply(routine)
         applier.apply(routine)
         assertEquals(1, writes)

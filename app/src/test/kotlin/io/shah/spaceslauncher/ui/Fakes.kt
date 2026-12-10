@@ -31,6 +31,10 @@ class FakeEffects : SpaceEffects {
     val log = mutableListOf<String>()
     var hint: String? = null
     var held: HeldSummary? = null
+    val enteredAts = mutableListOf<Long>()
+    var onLeaveHook: suspend () -> Unit = {}
     override suspend fun onEnter(space: Space): EffectResult { log += "enter:${space.id}"; return EffectResult(hint) }
-    override suspend fun onLeave(space: Space, enteredAtMs: Long): HeldSummary? { log += "leave:${space.id}"; return held }
+    override suspend fun onLeave(space: Space, enteredAtMs: Long): HeldSummary? {
+        log += "leave:${space.id}"; enteredAts += enteredAtMs; onLeaveHook(); return held
+    }
 }

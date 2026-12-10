@@ -1,5 +1,7 @@
 package io.shah.spaceslauncher.ui.common
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -99,7 +101,10 @@ fun SpacePicker(
     spaces: List<Space>, currentId: String, tokens: ThemeTokens,
     onSelect: (String) -> Unit, onEdit: (String) -> Unit, onSettings: () -> Unit, onDismiss: () -> Unit,
 ) {
-    Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(remember = null, onClick = onDismiss), contentAlignment = Alignment.BottomCenter) {
+    Box(
+        Modifier.fillMaxSize().background(Color(0x99000000)).clickable(remember = null, onClick = onDismiss).statusBarsPadding().padding(top = 24.dp),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -113,9 +118,12 @@ fun SpacePicker(
             Spacer(Modifier.height(16.dp))
             Text("Spaces", color = if (tokens.dark) Color.White else Color(0xFF16161A), fontFamily = tokens.bodyFont, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(12.dp))
-            spaces.forEach { space ->
-                SpaceCard(space, space.id == currentId, onSelect = { onSelect(space.id) }, onEdit = { onEdit(space.id) })
-                Spacer(Modifier.height(10.dp))
+            // Many Spaces scroll; Settings below stays reachable.
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                spaces.forEach { space ->
+                    SpaceCard(space, space.id == currentId, onSelect = { onSelect(space.id) }, onEdit = { onEdit(space.id) })
+                    Spacer(Modifier.height(10.dp))
+                }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 Text(

@@ -18,6 +18,7 @@ sealed class BackupError(message: String) : Exception(message) {
 
 /** A backup is a zip: `config.json` plus `photos/<name>` for every photo wallpaper. */
 object Backup {
+    const val MAX_ENTRY = 40 * 1024 * 1024
     private const val CONFIG = "config.json"
     private const val PHOTOS = "photos/"
 
@@ -35,7 +36,7 @@ object Backup {
     }
 
     /** Validates fully before touching [photos]; on failure nothing is written. */
-    fun import(input: InputStream, photos: File): Result<LauncherConfig> = runCatching {
+    fun import(input: InputStream, photos: File, maxEntryBytes: Int = MAX_ENTRY): Result<LauncherConfig> = runCatching {
         var configText: String? = null
         val staged = mutableMapOf<String, ByteArray>()
         try {
@@ -43,15 +44,15 @@ object Backup {
                 while (true) {
                     val e = zip.nextEntry ?: break
                     when {
-                        e.name == CONFIG -> configText = zip.readBytes().decodeToString()
+                        e.name == CONFIG -> configText = zip.readLimited(maxEntryBytes).decodeToString()
                         e.name.startsWith(PHOTOS) && !e.isDirectory -> {
                             val name = e.name.removePrefix(PHOTOS)
-                            if (safeName(name)) staged[name] = zip.readBytes()
+                            if (safeName(name)) staged[name] = zip.readLimited(maxEntryBytes)
                         }
                     }
                 }
             }
-        } catch (e: java.util.zip.ZipException) {
+        } catch (e: java.io.IOException) { // ZipException, a cut-off file (EOF)…
             throw BackupError.NotABackup()
         }
         val text = configText ?: throw BackupError.NotABackup()
@@ -66,6 +67,19 @@ object Backup {
         photos.mkdirs()
         photoNames(config).forEach { name -> staged[name]?.let { File(photos, name).writeBytes(it) } }
         config
+    }
+
+    /** Reads one zip entry, refusing more than [max] bytes (a zip bomb or a huge file). */
+    private fun ZipInputStream.readLimited(max: Int): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(64 * 1024)
+        while (true) {
+            val n = read(buf)
+            if (n < 0) break
+            if (out.size() + n > max) throw BackupError.Invalid("a file in it is too large")
+            out.write(buf, 0, n)
+        }
+        return out.toByteArray()
     }
 
     private fun validate(c: LauncherConfig) {

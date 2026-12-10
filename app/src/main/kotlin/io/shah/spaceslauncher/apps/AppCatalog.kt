@@ -20,6 +20,8 @@ data class InstalledApp(val ref: AppRef, val label: String, val user: UserHandle
 interface AppSource {
     fun load(): List<InstalledApp>
     fun launch(app: InstalledApp, sourceBounds: Rect?): Boolean
+    /** Opens the phone's web search with [query]; false when no app can. */
+    fun searchWeb(query: String): Boolean
     fun observe(onChange: () -> Unit)
 }
 
@@ -48,11 +50,13 @@ class AppCatalog(private val source: AppSource) {
     }
 
     fun launch(app: InstalledApp, sourceBounds: Rect? = null): Boolean = source.launch(app, sourceBounds)
+    fun searchWeb(query: String): Boolean = source.searchWeb(query)
 
     private fun sorted(list: List<InstalledApp>) = list.sortedWith(compareBy({ it.label.lowercase() }, { it.ref.userSerial }))
 }
 
 class LauncherAppsSource(context: Context) : AppSource {
+    private val app = context.applicationContext
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
     private val users = context.getSystemService(UserManager::class.java)
     private val ownPackage = context.packageName
@@ -65,7 +69,18 @@ class LauncherAppsSource(context: Context) : AppSource {
     }
 
     override fun launch(app: InstalledApp, sourceBounds: Rect?): Boolean = runCatching {
+        // A paused work profile: ask Android to turn it on (it shows its own prompt) instead of failing.
+        if (users.isQuietModeEnabled(app.user)) { users.requestQuietModeEnabled(false, app.user); return@runCatching true }
         launcherApps.startMainActivity(ComponentName(app.ref.pkg, app.ref.activity), app.user, sourceBounds, null)
+        true
+    }.getOrDefault(false)
+
+    override fun searchWeb(query: String): Boolean = runCatching {
+        app.startActivity(
+            android.content.Intent(android.content.Intent.ACTION_WEB_SEARCH)
+                .putExtra(android.app.SearchManager.QUERY, query)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
     }.isSuccess
 
     override fun observe(onChange: () -> Unit) {

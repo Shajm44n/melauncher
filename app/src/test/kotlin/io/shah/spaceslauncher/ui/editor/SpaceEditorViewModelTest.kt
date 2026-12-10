@@ -1,5 +1,7 @@
 package io.shah.spaceslauncher.ui.editor
 
+import io.shah.spaceslauncher.model.SearchBar
+import io.shah.spaceslauncher.model.SearchStyle
 import io.shah.spaceslauncher.model.AppRef
 import io.shah.spaceslauncher.model.Presets
 import io.shah.spaceslauncher.model.QuietRule
@@ -62,6 +64,17 @@ class SpaceEditorViewModelTest {
         vm.setPauseSeconds(5); assertEquals(5, space.pauseSeconds)
     }
 
+    @Test fun searchIsSetPerSpace() {
+        val vm = vm()
+        vm.setSearchBar(SearchBar.TOP)
+        vm.setSearchHint("  Find work  ")
+        vm.setWebSearch(false)
+        assertEquals(SearchStyle(SearchBar.TOP, "Find work", web = false), space.search)
+        vm.setSearchHint("x".repeat(80)); assertEquals(40, space.search.hint.length)
+        // Other Spaces keep their own search.
+        assertEquals(Presets.builtIn().first { it.id == "family" }.search, store.config.value!!.spaces.first { it.id == "family" }.search)
+    }
+
     @Test fun deleteLastShowsError() {
         val store = FakeConfigRepository(Presets.initialConfig(setOf("work"), ThemeId.GLASS))
         val vm = SpaceEditorViewModel(store, "work")
@@ -114,5 +127,11 @@ class SpaceEditorViewModelTest {
         assertEquals(4, changes) // a name change needs no effects
         vm.delete()
         assertEquals(5, changes)
+    }
+
+    @Test fun failedPhotoSaysSo() {
+        val vm = vm()
+        vm.photoFailed()
+        assertEquals("Couldn't use that photo", vm.error.value)
     }
 }

@@ -63,7 +63,23 @@ data class Space(
     val quiet: QuietRule = QuietRule(),
     /** Package name → role glyph name chosen by the user. */
     val iconOverrides: Map<String, String> = emptyMap(),
+    val search: SearchStyle = SearchStyle(),
 )
+
+/** Where a Space shows its search bar on the home screen. HIDDEN: no bar, swipe up still searches. */
+@Serializable
+enum class SearchBar { TOP, BOTTOM, HIDDEN }
+
+/** A Space's own search: where the bar sits, the words in it, and whether it offers a web search. */
+@Serializable
+data class SearchStyle(
+    val bar: SearchBar = SearchBar.BOTTOM,
+    /** Placeholder text; blank means "Search". */
+    val hint: String = "",
+    val web: Boolean = true,
+) {
+    val hintText: String get() = hint.ifBlank { "Search" }
+}
 
 @Serializable
 data class LauncherConfig(
@@ -76,6 +92,8 @@ data class LauncherConfig(
     val threeFingerSwipe: Boolean = true,
     val firstRunDone: Boolean = false,
     val gestureHintShown: Boolean = false,
+    /** When the current Space was entered (epoch ms; 0 = unknown), so "time in Space" survives a restart. */
+    val enteredAtMs: Long = 0,
 ) {
     companion object { const val SCHEMA = 1 }
 }

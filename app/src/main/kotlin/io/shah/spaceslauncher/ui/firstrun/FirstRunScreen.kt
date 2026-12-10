@@ -242,4 +242,5 @@ private object InertActions : HomeActions {
     override fun onChooseApps() = Unit
     override fun onEditSpace(id: String) = Unit
     override fun onOpenSettings() = Unit
+    override fun onWebSearch(query: String) = Unit
 }

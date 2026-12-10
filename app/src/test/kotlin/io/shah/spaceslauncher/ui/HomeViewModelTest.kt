@@ -186,4 +186,27 @@ class HomeViewModelTest {
         runCurrent()
         assertEquals(null, vm.state.value!!.hint)
     }
+
+    @Test fun appThatFailsToOpenSaysSo() = runTest(dispatcher) {
+        val vm = vm()
+        source.launchResult = false
+        vm.onAppTap(mail); runCurrent()
+        assertEquals("Couldn't open Gmail", vm.state.value!!.hint)
+    }
+
+    @Test fun webSearchHandsTheWordsToTheBrowserAndClosesSearch() = runTest(dispatcher) {
+        val vm = vm()
+        vm.onOpenDrawer(); vm.onQuery("weather"); runCurrent()
+        vm.onWebSearch("weather"); runCurrent()
+        assertEquals(listOf("weather"), source.webSearches)
+        assertEquals(false, vm.state.value!!.drawerOpen)
+        assertEquals("", vm.state.value!!.query)
+    }
+
+    @Test fun webSearchWithNoBrowserSaysSo() = runTest(dispatcher) {
+        val vm = vm()
+        source.webResult = false
+        vm.onWebSearch("weather"); runCurrent()
+        assertEquals("No app on this phone can search the web", vm.state.value!!.hint)
+    }
 }

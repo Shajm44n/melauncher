@@ -22,4 +22,20 @@ class SpaceControllerTest {
         assertEquals(null, controller.select("work"))
         assertEquals(emptyList<String>(), effects.log)
     }
+
+    @Test fun editMadeWhileLeavingIsKept() = runTest {
+        effects.onLeaveHook = { store.update { it.copy(gestureHintShown = true) } }
+        controller.select("focus")
+        val c = store.config.value!!
+        assertEquals("focus", c.currentId)
+        assertEquals(true, c.gestureHintShown)
+    }
+
+    @Test fun timeInSpaceSurvivesALauncherRestart() = runTest {
+        var now = 1_000_000L
+        SpaceController(store, effects) { now }.select("focus")
+        now += 80 * 60_000
+        SpaceController(store, effects) { now }.select("work") // a new process: new controller
+        assertEquals(1_000_000L, effects.enteredAts.last())
+    }
 }

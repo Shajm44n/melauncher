@@ -4,6 +4,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.runtime.CompositionLocalProvider
 import io.shah.spaceslauncher.ui.common.LocalIconLoader
@@ -58,5 +59,12 @@ class SharedScreenshotTest {
         val s = Sample.state("routine").copy(held = HeldSummary("Focus", 80))
         show(s)
         compose.onNodeWithText("You were in Focus for 1 h 20 min", substring = true).assertIsDisplayed()
+    }
+
+    @Test fun pickerScrollsWithManySpaces() {
+        val base = Sample.state("work")
+        val many = (1..12).map { base.space.copy(id = "s$it", name = "Space $it") }
+        show(base.copy(spaces = many, pickerOpen = true))
+        compose.onNodeWithText("Settings").performScrollTo().assertIsDisplayed()
     }
 }

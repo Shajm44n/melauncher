@@ -1,5 +1,9 @@
 package io.shah.spaceslauncher.ui.theme.art
 
+import io.shah.spaceslauncher.ui.common.WebSearchRow
+import io.shah.spaceslauncher.ui.common.searchHint
+import io.shah.spaceslauncher.ui.common.searchOnBottom
+import io.shah.spaceslauncher.ui.common.searchOnTop
 import io.shah.spaceslauncher.ui.common.keepTaps
 import io.shah.spaceslauncher.ui.common.tapEmptyToClose
 import androidx.compose.foundation.Canvas
@@ -82,7 +86,8 @@ object ArtTheme : HomeTheme {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             SpaceName(state.space.name, tokens, actions::onOpenPicker, onLongClick = { actions.onEditSpace(state.space.id) }, modifier = Modifier.align(Alignment.Start).padding(top = 8.dp))
-            Spacer(Modifier.height(40.dp))
+            if (state.searchOnTop) SearchPill(state.searchHint, actions::onOpenDrawer, Modifier.padding(top = 16.dp))
+            Spacer(Modifier.height(if (state.searchOnTop) 24.dp else 40.dp))
             Text(timeText(now), color = tokens.ink, fontSize = 92.sp, fontFamily = tokens.displayFont, fontWeight = FontWeight.Normal, letterSpacing = (-2).sp)
             Text(dateText(now, "EEEE · d MMMM").uppercase(), color = tokens.muted, fontSize = 13.sp, letterSpacing = 3.sp)
             Spacer(Modifier.weight(1f))
@@ -90,8 +95,22 @@ object ArtTheme : HomeTheme {
             state.homePinned.forEach { app -> Word(app.label.uppercase()) { actions.onAppTap(app) } }
             Spacer(Modifier.height(20.dp))
             Dock(state.dock, tokens, actions::onAppTap)
-            Text("Swipe up for apps", color = tokens.muted, fontSize = 12.sp, letterSpacing = 1.sp, modifier = Modifier.padding(vertical = 12.dp))
+            when {
+                state.searchOnBottom -> SearchPill(state.searchHint, actions::onOpenDrawer, Modifier.padding(top = 14.dp, bottom = 12.dp))
+                state.searchOnTop -> Spacer(Modifier.height(20.dp))
+                else -> Text("Swipe up for apps", color = tokens.muted, fontSize = 12.sp, letterSpacing = 1.sp, modifier = Modifier.padding(vertical = 12.dp))
+            }
         }
+    }
+
+    /** Art's search bar: a soft dark pill with serif words. */
+    @Composable
+    private fun SearchPill(hint: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+        Box(
+            modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(tokens.panel).clickable(onClick = onClick)
+                .heightIn(min = 52.dp).padding(horizontal = 22.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) { Text(hint, color = tokens.muted, fontSize = 17.sp, fontFamily = tokens.displayFont) }
     }
 
     @Composable
@@ -113,13 +132,14 @@ object ArtTheme : HomeTheme {
             ) {
                 Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp).clip(RoundedCornerShape(2.dp)).background(tokens.panelBorder).height(4.dp).fillMaxWidth(0.12f))
                 Box(Modifier.fillMaxWidth().padding(top = 14.dp).heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
-                    if (state.query.isEmpty()) Text("Search", color = tokens.muted, fontSize = 18.sp, fontFamily = tokens.displayFont)
+                    if (state.query.isEmpty()) Text(state.searchHint, color = tokens.muted, fontSize = 18.sp, fontFamily = tokens.displayFont)
                     BasicTextField(
                         state.query, actions::onQuery, singleLine = true,
                         textStyle = TextStyle(color = tokens.ink, fontSize = 18.sp, fontFamily = tokens.displayFont),
                         cursorBrush = SolidColor(tokens.ink), modifier = Modifier.fillMaxWidth(),
                     )
                 }
+                WebSearchRow(state, actions, tokens)
                 LazyColumn(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     items(list, key = { it.ref.toString() }) { app ->
                         val paused = app.ref in state.pauseApps

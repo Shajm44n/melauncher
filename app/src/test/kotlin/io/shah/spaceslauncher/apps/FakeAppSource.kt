@@ -6,11 +6,15 @@ import io.shah.spaceslauncher.model.AppRef
 
 class FakeAppSource(var apps: List<InstalledApp> = emptyList()) : AppSource {
     val launched = mutableListOf<AppRef>()
+    var launchResult = true
     private var listener: (() -> Unit)? = null
     override fun load() = apps
     override fun launch(app: InstalledApp, sourceBounds: android.graphics.Rect?): Boolean {
-        launched += app.ref; return true
+        launched += app.ref; return launchResult
     }
+    val webSearches = mutableListOf<String>()
+    var webResult = true
+    override fun searchWeb(query: String): Boolean { webSearches += query; return webResult }
     override fun observe(onChange: () -> Unit) { listener = onChange }
     fun changed() = listener?.invoke()
 

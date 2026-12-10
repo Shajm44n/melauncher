@@ -76,6 +76,7 @@ object NoActions : HomeActions {
     override fun onChooseApps() {}
     override fun onEditSpace(id: String) {}
     override fun onOpenSettings() {}
+    override fun onWebSearch(query: String) {}
 }
 
 /** 10:42 on Thursday 10 December 2026, so screenshots are stable. */
