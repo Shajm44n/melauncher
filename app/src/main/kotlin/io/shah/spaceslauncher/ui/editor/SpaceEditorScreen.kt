@@ -1,5 +1,6 @@
 package io.shah.spaceslauncher.ui.editor
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import io.shah.spaceslauncher.model.showsWidgets
 import androidx.compose.foundation.layout.Column
@@ -159,6 +160,13 @@ fun SpaceEditorScreen(
         item {
             SectionTitle("Look")
             ChipRow(ThemeId.entries, s.theme, { it.displayName }, vm::setTheme)
+            // Work's look sits on a real photo for the time of day (Hearth's switch is with its photos).
+            if (s.theme == ThemeId.MONO) Box(Modifier.padding(top = 10.dp)) { FormCard {
+                SwitchRow(
+                    "Real photos for the time of day", s.timePhotos,
+                    "Sunrise, a sunny meadow, golden evening, dusk, a moonlit night", vm::setTimePhotos,
+                )
+            } }
         }
         item {
             SectionTitle("Open apps as")

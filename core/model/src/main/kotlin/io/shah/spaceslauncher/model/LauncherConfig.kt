@@ -85,8 +85,8 @@ data class Space(
     val appAccess: AppAccess? = null,
     /** Photos (file names in app storage) the Hearth look shows behind home, in order. */
     val photos: List<String> = emptyList(),
-    /** Until there are [photos], the Hearth look shows a real photo for the time of day (else a drawn scene). */
-    val timePhotos: Boolean = true,
+    /** Show a real photo for the time of day behind home ([showsTimePhotos] says where); else the look's own art. */
+    val timePhotos: Boolean = false,
     /** Android widgets on this Space's home, top to bottom. */
     val widgets: List<WidgetRef> = emptyList(),
 )
@@ -100,6 +100,10 @@ const val MAX_WIDGETS = 4
 
 /** This Space with [ref] added at the bottom, or null when it already has [MAX_WIDGETS]. */
 fun Space.plusWidget(ref: WidgetRef): Space? = if (widgets.size >= MAX_WIDGETS) null else copy(widgets = widgets + ref)
+
+/** The Monochrome look (Work) and the Hearth look can sit on a real photo for the time of day; your own photos come first. */
+val Space.showsTimePhotos: Boolean
+    get() = timePhotos && photos.isEmpty() && (theme == ThemeId.MONO || theme == ThemeId.HEARTH)
 
 /** Black text and Night are about fewer distractions, so they show no widgets. */
 val Space.showsWidgets: Boolean get() = theme != ThemeId.BLACK && theme != ThemeId.NIGHT
@@ -179,7 +183,7 @@ data class LauncherConfig(
     val skips: List<RuleSkip> = emptyList(),
     val lastAuto: AutoSwitch? = null,
 ) {
-    companion object { const val SCHEMA = 3 }
+    companion object { const val SCHEMA = 4 }
 }
 
 /** The Space's dock: its override or the shared dock, with Phone always in slot 1. */

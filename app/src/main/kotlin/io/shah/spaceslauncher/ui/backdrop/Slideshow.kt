@@ -42,7 +42,7 @@ fun slideAt(t: Float, count: Int): SlideFrame {
  * Returns a draw call (glass panels blur it), or null when there are no photos.
  */
 @Composable
-fun rememberPhotoBackdrop(photos: List<String>, live: Boolean): (DrawScope.() -> Unit)? {
+fun rememberPhotoBackdrop(photos: List<String>, live: Boolean, cool: Boolean = false): (DrawScope.() -> Unit)? {
     if (photos.isEmpty()) return null
     val loader = LocalPhotoLoader.current
     val on = liveAllowed(live)
@@ -58,10 +58,10 @@ fun rememberPhotoBackdrop(photos: List<String>, live: Boolean): (DrawScope.() ->
     return remember(photos) {
         {
             val f = slideAt(time.value, photos.size)
-            drawRect(Brush.verticalGradient(listOf(Color(0xFF3A1F2E), Color(0xFF1E1016))))
+            drawRect(Brush.verticalGradient(if (cool) listOf(Color(0xFF1E2630), Color(0xFF0E1318)) else listOf(Color(0xFF3A1F2E), Color(0xFF1E1016))))
             loaded[photos[f.current]]?.let { kenBurns(it, f.current, f.progress, tilt.value, 1f) }
             if (f.mix > 0f) loaded[photos[f.next]]?.let { kenBurns(it, f.next, 0f, tilt.value, f.mix) }
-            warmVeil()
+            if (cool) coolVeil() else warmVeil()
         }
     }
 }
@@ -82,6 +82,11 @@ private fun DrawScope.kenBurns(image: ImageBitmap, index: Int, progress: Float, 
         image, srcOffset = IntOffset(left.toInt(), top.toInt()), srcSize = IntSize(w.toInt().coerceAtLeast(1), h.toInt().coerceAtLeast(1)),
         dstSize = IntSize(size.width.toInt(), size.height.toInt()), alpha = alpha,
     )
+}
+
+/** Work's veil: neutral, no warm tint; darker at the top and bottom where the words sit. */
+private fun DrawScope.coolVeil() {
+    drawRect(Brush.verticalGradient(0f to Color(0x99091018), 0.3f to Color(0x26091018), 0.55f to Color(0x0D091018), 0.78f to Color(0x66091018), 1f to Color(0xCC091018)))
 }
 
 /** A warm, golden-hour veil: darker at the top and bottom where the words sit. */

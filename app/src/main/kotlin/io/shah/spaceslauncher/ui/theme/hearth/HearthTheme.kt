@@ -63,7 +63,7 @@ import io.shah.spaceslauncher.apps.InstalledApp
 import io.shah.spaceslauncher.ui.HomeActions
 import io.shah.spaceslauncher.ui.HomeUiState
 import io.shah.spaceslauncher.ui.backdrop.Scene
-import io.shah.spaceslauncher.ui.backdrop.TimeOfDay
+import io.shah.spaceslauncher.ui.backdrop.timePhotoFor
 import io.shah.spaceslauncher.ui.backdrop.rememberPhotoBackdrop
 import io.shah.spaceslauncher.ui.backdrop.rememberSceneDrawer
 import io.shah.spaceslauncher.ui.common.AppIconView
@@ -115,12 +115,10 @@ object HearthTheme : HomeTheme {
     override fun Home(state: HomeUiState, actions: HomeActions) {
         val wallpaper = LocalWallpaper.current
         var rootSize by remember { mutableStateOf(IntSize.Zero) }
-        // Your photos first; else a photo wallpaper; else a real photo for the time of day; else the drawn scene.
+        // Your photos first; else a photo wallpaper; else a real photo for the time of day (when turned on); else the drawn scene.
         val now = rememberNow()
         val hour = remember(now) { Calendar.getInstance().apply { timeInMillis = now }.let { it.get(Calendar.HOUR_OF_DAY) + it.get(Calendar.MINUTE) / 60f } }
-        val shown = state.space.photos.ifEmpty {
-            if (state.space.timePhotos && wallpaper == null) listOf(TimeOfDay.at(hour).photo) else emptyList()
-        }
+        val shown = state.space.photos.ifEmpty { listOfNotNull(timePhotoFor(state.space, hour)?.takeIf { wallpaper == null }) }
         val photos = rememberPhotoBackdrop(shown, state.liveBackgrounds)
         val scene = rememberSceneDrawer(Scene.HEARTH, state.liveBackgrounds)
         val backdrop: DrawScope.() -> Unit = photos ?: if (wallpaper != null) ({ drawCover(wallpaper, rootSize.toSize()) }) else scene

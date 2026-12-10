@@ -15,6 +15,12 @@ import io.shah.spaceslauncher.ui.common.searchOnTop
 import io.shah.spaceslauncher.ui.common.keepTaps
 import io.shah.spaceslauncher.ui.common.tapEmptyToClose
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
+import io.shah.spaceslauncher.model.Space
+import io.shah.spaceslauncher.model.showsTimePhotos
+import io.shah.spaceslauncher.ui.backdrop.rememberPhotoBackdrop
+import io.shah.spaceslauncher.ui.backdrop.timePhotoFor
+import java.util.Calendar
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -75,6 +81,8 @@ object MonoTheme : HomeTheme {
     private val tileShape = RoundedCornerShape(18.dp)
     /** Frosted white, so the moving colours show through softly. */
     private val tileColor = Color(0xB8FFFFFF)
+    /** A soft shadow under light words, so they read on bright skies too. */
+    private val shadow = TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color(0x99000000), androidx.compose.ui.geometry.Offset(0f, 2f), 12f))
 
     override val tokens = ThemeTokens(
         background = Brush.verticalGradient(listOf(Color(0xFFECEAE5), Color(0xFFE2DFD9))),
@@ -83,27 +91,42 @@ object MonoTheme : HomeTheme {
         displayFont = FontFamily.SansSerif, bodyFont = FontFamily.SansSerif, iconStyle = IconStyle.MONO_LINE, dark = false,
     )
 
+    /** Over a real photo the words turn light; the frosted tiles keep their dark line icons. */
+    private val photoTokens = tokens.copy(
+        background = Brush.verticalGradient(listOf(Color(0xFF1E2630), Color(0xFF0E1318))),
+        ink = Color(0xFFF7F6F2), muted = Color(0xD9E9E6DF), accent = Color(0xFF8FD3B0),
+        panel = Color(0x33FFFFFF), panelBorder = Color(0x55FFFFFF), dark = true,
+    )
+
+    override fun tokensFor(space: Space) = if (space.showsTimePhotos) photoTokens else tokens
+
     @Composable
     override fun Home(state: HomeUiState, actions: HomeActions) {
-        Box(Modifier.fillMaxSize().background(tokens.background)) {
-            LiveScene(Scene.HOLO, state.liveBackgrounds, Modifier.matchParentSize())
-            Rest(state, actions)
+        val t = tokensFor(state.space)
+        val now = rememberNow()
+        val hour = remember(now) { Calendar.getInstance().apply { timeInMillis = now }.let { it.get(Calendar.HOUR_OF_DAY) + it.get(Calendar.MINUTE) / 60f } }
+        val photo = rememberPhotoBackdrop(listOfNotNull(timePhotoFor(state.space, hour)), state.liveBackgrounds, cool = true)
+        Box(Modifier.fillMaxSize().background(t.background)) {
+            if (photo != null) Canvas(Modifier.matchParentSize()) { photo() }
+            else LiveScene(Scene.HOLO, state.liveBackgrounds, Modifier.matchParentSize())
+            Rest(state, actions, t)
         }
     }
 
     @Composable
-    private fun Rest(state: HomeUiState, actions: HomeActions) {
+    private fun Rest(state: HomeUiState, actions: HomeActions, t: ThemeTokens) {
+        val lift = if (t.dark) shadow else TextStyle.Default
         val now = rememberNow()
         Column(
             Modifier.fillMaxSize().swipeUp(actions::onOpenDrawer).safeDrawingPadding().padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            SpaceName(state.space.name, tokens, actions::onOpenPicker, onLongClick = { actions.onEditSpace(state.space.id) }, modifier = Modifier.align(Alignment.Start).padding(top = 8.dp))
+            SpaceName(state.space.name, t, actions::onOpenPicker, onLongClick = { actions.onEditSpace(state.space.id) }, modifier = Modifier.align(Alignment.Start).padding(top = 8.dp))
             if (state.searchOnTop) SearchPill(state.searchHint, actions::onOpenDrawer)
             Spacer(Modifier.height(if (state.searchOnTop) 20.dp else 40.dp))
             Column(Modifier.fillMaxWidth().padding(start = 4.dp)) {
-                Text(timeText(now), color = tokens.ink, fontSize = 68.sp, fontWeight = FontWeight.Light, letterSpacing = (-2).sp)
-                Text(dateText(now, "EEEE, d MMMM"), color = tokens.muted, fontSize = 15.sp)
+                Text(timeText(now), color = t.ink, style = lift, fontSize = 68.sp, fontWeight = FontWeight.Light, letterSpacing = (-2).sp)
+                Text(dateText(now, "EEEE, d MMMM"), color = t.muted, style = lift, fontSize = 15.sp)
                 // Names exactly what pauses; tap to change it in the Space editor.
                 val paused = state.allApps.filter { it.ref in state.pauseApps }.map { it.label }
                 if (paused.isNotEmpty()) {
@@ -115,22 +138,22 @@ object MonoTheme : HomeTheme {
                     )
                 }
             }
-            NoteFeed(state, actions, tokens, Modifier.padding(top = 20.dp))
-            WidgetArea(state, tokens)
+            NoteFeed(state, actions, t, Modifier.padding(top = 20.dp))
+            WidgetArea(state, t)
             if (state.showChooseApps) {
                 Text(
-                    "Choose up to 3 apps for ${state.space.name}", color = tokens.accent, fontSize = 15.sp,
+                    "Choose up to 3 apps for ${state.space.name}", color = t.accent, fontSize = 15.sp,
                     modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = actions::onChooseApps).heightIn(min = 48.dp).padding(14.dp),
                 )
             }
             state.homePinned.chunked(4).forEach { row ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    row.forEach { app -> Tile(app) { actions.onAppTap(app) } }
+                    row.forEach { app -> Tile(app, label = t.ink, style = lift) { actions.onAppTap(app) } }
                     repeat(4 - row.size) { Spacer(Modifier.width(72.dp)) }
                 }
             }
             Spacer(Modifier.height(24.dp))
-            Dock(state.dock, tokens, actions::onAppTap, Modifier.padding(bottom = if (state.searchOnBottom) 0.dp else 16.dp))
+            Dock(state.dock, t, actions::onAppTap, Modifier.padding(bottom = if (state.searchOnBottom) 0.dp else 16.dp))
             if (state.searchOnBottom) SearchPill(state.searchHint, actions::onOpenDrawer)
         }
     }
@@ -150,7 +173,7 @@ object MonoTheme : HomeTheme {
     }
 
     @Composable
-    fun Tile(app: InstalledApp, paused: Boolean = false, onClick: () -> Unit) {
+    fun Tile(app: InstalledApp, paused: Boolean = false, label: Color = tokens.ink, style: TextStyle = TextStyle.Default, onClick: () -> Unit) {
         val source = remember { MutableInteractionSource() }
         val pressed by source.collectIsPressedAsState()
         Column(
@@ -167,7 +190,7 @@ object MonoTheme : HomeTheme {
                 Badge(app.ref.pkg, tokens)
             }
             Text(
-                app.label, color = if (paused) tokens.muted else tokens.ink, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                app.label, color = if (paused) tokens.muted else label, style = style, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 6.dp),
             )
         }

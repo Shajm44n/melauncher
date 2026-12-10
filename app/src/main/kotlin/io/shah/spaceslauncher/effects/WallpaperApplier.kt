@@ -58,11 +58,10 @@ class WallpaperApplier(
 
     private fun firstPhoto(space: Space): File? = space.photos.firstOrNull()?.let { File(dir, it) }?.takeIf { it.isFile }
 
-    /** Home's real photo for the time of day, while it has none of its own. */
+    /** The real photo for the time of day (Work's city, or Hearth's when turned on), while there are none of the Space's own. */
     private fun timePhoto(space: Space): String? {
-        if (space.theme != ThemeId.HEARTH || !space.timePhotos || space.photos.isNotEmpty()) return null
         val c = Calendar.getInstance()
-        return io.shah.spaceslauncher.ui.backdrop.TimeOfDay.at(c.get(Calendar.HOUR_OF_DAY) + c.get(Calendar.MINUTE) / 60f).photo
+        return io.shah.spaceslauncher.ui.backdrop.timePhotoFor(space, c.get(Calendar.HOUR_OF_DAY) + c.get(Calendar.MINUTE) / 60f)
     }
 
     private fun renderArt(space: Space): ImageBitmap {

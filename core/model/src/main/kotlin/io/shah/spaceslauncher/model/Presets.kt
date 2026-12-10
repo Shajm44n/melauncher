@@ -13,6 +13,7 @@ object Presets {
             pinned = roles(Role.MAIL, Role.CALENDAR, Role.CHAT, Role.DOCS),
             pauseRoles = setOf(RoleGroup.SOCIAL),
             search = SearchStyle(SearchBar.BOTTOM, "Search work", web = true),
+            timePhotos = true,
         ),
         Space(
             id = "family", name = "Home", theme = ThemeId.HEARTH,

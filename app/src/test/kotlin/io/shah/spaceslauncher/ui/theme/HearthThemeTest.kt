@@ -104,9 +104,18 @@ class HearthThemeTest {
         }
     }
 
-    @Test fun withoutYourPhotosHomeShowsARealPhotoForTheTimeOfDay() {
+    /** Time-of-day photos moved to Work; Home shows its drawn scene until you add your people. */
+    @Test fun homeShowsItsSceneNotTheTimeOfDayPhotos() {
         val loader = AskedPhotos()
         showWith(loader, Sample.state("family"))
+        compose.waitForIdle()
+        assertEquals(emptyList<String>(), loader.asked)
+    }
+
+    @Test fun theTimeOfDayPhotosCanStillBeTurnedOnForHome() {
+        val loader = AskedPhotos()
+        val s = Sample.state("family")
+        showWith(loader, s.copy(space = s.space.copy(timePhotos = true)))
         compose.waitForIdle()
         assertEquals(listOf("asset:hearth/morning.jpg"), loader.asked.distinct())
     }
@@ -114,7 +123,7 @@ class HearthThemeTest {
     @Test fun yourPhotosComeFirst() {
         val loader = AskedPhotos()
         val s = Sample.state("family")
-        showWith(loader, s.copy(space = s.space.copy(photos = listOf("mum.jpg"))))
+        showWith(loader, s.copy(space = s.space.copy(photos = listOf("mum.jpg"), timePhotos = true)))
         compose.waitForIdle()
         assertEquals(listOf("mum.jpg"), loader.asked.distinct())
     }
@@ -131,7 +140,8 @@ class HearthThemeTest {
     private fun real(name: String, hour: Int) {
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
         val loader = PhotoLoader { n, thumb -> io.shah.spaceslauncher.effects.WallpaperFiles.load(context, n, thumb)?.asImageBitmap() }
-        showWith(loader, Sample.state("family"), FIXED_NOW + (hour - 10) * 3_600_000L - 42 * 60_000L)
+        val s = Sample.state("family")
+        showWith(loader, s.copy(space = s.space.copy(timePhotos = true)), FIXED_NOW + (hour - 10) * 3_600_000L - 42 * 60_000L)
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/hearth_$name.png")
     }

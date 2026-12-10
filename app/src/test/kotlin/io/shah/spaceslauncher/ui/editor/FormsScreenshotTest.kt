@@ -304,6 +304,19 @@ class FormsScreenshotTest {
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/editor_photos_top.png")
     }
 
+    /** Work's city photos for the time of day sit in its editor, under the look, and can be turned off. */
+    @Test fun workEditorTurnsTheTimeOfDayPhotosOff() {
+        kotlinx.coroutines.runBlocking { store.update { c -> c.copy(spaces = c.spaces.map { if (it.id == "work") it.copy(theme = ThemeId.MONO) else it }) } }
+        val vm = io.shah.spaceslauncher.ui.editor.SpaceEditorViewModel(store, "work")
+        compose.setContent { FormTheme { io.shah.spaceslauncher.ui.editor.SpaceEditorScreen(vm, apps, { null }, quietAccess = true, onAllowQuiet = {}, onPickPhoto = {}, onClose = {}) } }
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Real photos for the time of day"))
+        compose.onNodeWithText("Add photos").assertDoesNotExist()
+        assertEquals(true, store.config.value!!.spaces.first { it.id == "work" }.timePhotos)
+        compose.onNodeWithText("Real photos for the time of day").performClick()
+        compose.waitForIdle()
+        assertEquals(false, store.config.value!!.spaces.first { it.id == "work" }.timePhotos)
+    }
+
     @Test fun movingBackgroundsCanBeTurnedOff() {
         val vm = SettingsViewModel(store, tmp.root)
         compose.setContent { FormTheme { SettingsScreen(vm, apps, { null }, quietAccess = true, onAllowQuiet = {}, onEditSpace = {}, onExport = {}, onImport = {}, onClose = {}) } }

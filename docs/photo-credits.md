@@ -1,6 +1,6 @@
 # Photo credits
 
-Home (the Hearth look) shows one of these photos for the time of day until you add your own.
+Work (the Monochrome look) shows one of these photos for the time of day; Home (the Hearth look) can too, until you add your own.
 All five come from the [WordPress Photo Directory](https://wordpress.org/photos/), where every photo is released under
 [CC0](https://creativecommons.org/publicdomain/zero/1.0/) (free to use, no attribution required). We credit the photographers anyway.
 

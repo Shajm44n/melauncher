@@ -26,6 +26,16 @@ object Migrations {
                 else s.copy(name = if (s.name == "Family") "Home" else s.name, theme = if (s.theme == ThemeId.GLASS) ThemeId.HEARTH else s.theme)
             })
         }
+        if (c.schema < 4) {
+            // Real photos for the time of day moved from Home to Work (in its own look; another look keeps its art).
+            out = out.copy(spaces = out.spaces.map { s ->
+                when (s.id) {
+                    "work" -> s.copy(timePhotos = s.theme == ThemeId.MONO)
+                    "family" -> s.copy(timePhotos = false)
+                    else -> s
+                }
+            })
+        }
         return out.copy(schema = LauncherConfig.SCHEMA)
     }
 }
