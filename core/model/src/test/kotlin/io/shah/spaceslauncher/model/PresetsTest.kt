@@ -91,6 +91,13 @@ class PresetsTest {
         assertEquals("routine", Presets.initialConfig(setOf("work", "routine"), ThemeId.ART).homeSpaceId)
     }
 
+    @Test fun initialConfigPinsPicks() {
+        val slack = AppRef("com.slack", "com.slack.Main")
+        val c = Presets.initialConfig(setOf("work", "family"), picks = mapOf("work" to listOf(slack), "sleep" to listOf(slack)))
+        assertEquals(listOf<Slot>(Slot.Fixed(slack)), c.spaces.first { it.id == "work" }.pinned)
+        assertEquals(space("family").pinned, c.spaces.first { it.id == "family" }.pinned)
+    }
+
     @Test fun initialConfigKeepsEachSpacesOwnTheme() {
         val c = Presets.initialConfig(setOf("work", "family", "routine", "focus", "sleep"))
         assertEquals(spaces.map { it.theme }, c.spaces.map { it.theme })

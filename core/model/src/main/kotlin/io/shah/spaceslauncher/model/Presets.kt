@@ -49,11 +49,14 @@ object Presets {
         roles(Role.PHONE, Role.MESSAGES, Role.CAMERA) + listOfNotNull(userChoice)
 
     /**
-     * The config saved at the end of first run: the chosen built-in Spaces, each in its own look
+     * The config saved at the end of first run: the chosen built-in Spaces, each in its own look and with the apps
+     * [picks] chose for it (from usage); Spaces without picks keep their role defaults.
      * so every Space feels like a different phone. [theme] forces one look on all (tests, restores).
      */
-    fun initialConfig(chosen: Set<String>, theme: ThemeId? = null): LauncherConfig {
-        val spaces = builtIn().filter { it.id in chosen }.map { if (theme != null) it.copy(theme = theme) else it }
+    fun initialConfig(chosen: Set<String>, theme: ThemeId? = null, picks: Map<String, List<AppRef>> = emptyMap()): LauncherConfig {
+        val spaces = builtIn().filter { it.id in chosen }
+            .map { if (theme != null) it.copy(theme = theme) else it }
+            .map { s -> picks[s.id]?.takeIf { it.isNotEmpty() }?.let { apps -> s.copy(pinned = apps.map(Slot::Fixed)) } ?: s }
         require(spaces.isNotEmpty()) { "Choose at least one Space" }
         val home = spaces.firstOrNull { it.id == HOME_SPACE_ID } ?: spaces.first()
         return LauncherConfig(

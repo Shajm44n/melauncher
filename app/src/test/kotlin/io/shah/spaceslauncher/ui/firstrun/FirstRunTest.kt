@@ -3,11 +3,14 @@ package io.shah.spaceslauncher.ui.firstrun
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.captureRoboImage
+import io.shah.spaceslauncher.apps.FakeAppSource
+import io.shah.spaceslauncher.apps.InstalledApp
+import io.shah.spaceslauncher.model.AppRef
 import io.shah.spaceslauncher.ui.FIXED_NOW
 import io.shah.spaceslauncher.ui.S23
 import io.shah.spaceslauncher.ui.Sample
@@ -27,15 +30,21 @@ import org.robolectric.annotation.GraphicsMode
 class FirstRunTest {
     @get:Rule val compose = createComposeRule()
     private var homeRequests = 0
-    private var finished: Set<String>? = null
+    private var usageRequests = 0
+    private var finished: Pair<Set<String>, Map<String, List<AppRef>>>? = null
+    private val slack = FakeAppSource.app("Slack", "com.slack")
+    private val gmail = FakeAppSource.app("Gmail", "com.gmail")
 
-    private fun show() = compose.setContent {
+    private fun show(access: Boolean = false, sorted: Map<String, List<InstalledApp>> = emptyMap()) = compose.setContent {
         CompositionLocalProvider(LocalIconLoader provides Sample.icons, LocalNow provides FIXED_NOW) {
-            FirstRunScreen(onRequestHome = { homeRequests++ }, onFinish = { s -> finished = s })
+            FirstRunScreen(
+                onRequestHome = { homeRequests++ }, hasUsageAccess = { access }, onRequestUsage = { usageRequests++ },
+                sortApps = { sorted }, onFinish = { s, p -> finished = s to p },
+            )
         }
     }
 
-    private fun shot(name: String) = compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
+    private fun shot(name: String) { compose.waitForIdle(); compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png") }
 
     @Test fun nextDisabledWithNoSpaces() {
         show()
@@ -44,29 +53,38 @@ class FirstRunTest {
         compose.onNodeWithText("Next").assertIsNotEnabled()
     }
 
-    @Test fun finishingSavesChosenSpaces() {
+    @Test fun skippingUsageStillFinishes() {
         show()
         shot("firstrun_1_home")
         compose.onNodeWithText("Make Spaces your Home").performClick()
         compose.onNodeWithText("Sleep").performClick()
         shot("firstrun_2_spaces")
         compose.onNodeWithText("Next").performClick()
-        shot("firstrun_3_look")
-        // Each chosen Space is shown in its own look; Sleep was unticked.
-        compose.onNodeWithContentDescription("Work, Monochrome icons").assertExists()
-        compose.onNodeWithContentDescription("Family, Glass").assertExists()
-        compose.onNodeWithContentDescription("Sleep, Black text").assertDoesNotExist()
-        compose.onNodeWithText("Start").performClick()
-        assertEquals(setOf("work", "family", "routine", "focus"), finished)
+        shot("firstrun_3_usage")
+        compose.onNodeWithText("Skip").performClick()
+        assertEquals(4, compose.onAllNodesWithText("Usual apps").fetchSemanticsNodes().size)
+        compose.onNodeWithText("Looks good").performClick()
+        assertEquals(setOf("work", "family", "routine", "focus") to emptyMap<String, List<AppRef>>(), finished)
+        assertEquals(1, homeRequests)
+        assertEquals(0, usageRequests)
     }
 
-    @Test fun noPermissionIntentsLaunched() {
+    @Test fun allowOpensUsageSettings() {
         show()
-        compose.onNodeWithText("Make Spaces your Home").performClick()
+        compose.onNodeWithText("Skip").performClick()
         compose.onNodeWithText("Next").performClick()
-        compose.onNodeWithText("Start").performClick()
-        // The only thing first run asks the system for is the Home role, once.
-        assertEquals(1, homeRequests)
-        assertEquals(5, finished!!.size)
+        compose.onNodeWithText("Allow usage access").performClick()
+        assertEquals(1, usageRequests)
+    }
+
+    @Test fun sortedStepShowsPicks() {
+        show(access = true, sorted = mapOf("work" to listOf(slack, gmail)))
+        compose.onNodeWithText("Skip").performClick()
+        compose.onNodeWithText("Next").performClick()
+        compose.onNodeWithText("Your apps, sorted").assertExists()
+        compose.onNodeWithText("Slack").assertExists()
+        shot("firstrun_4_sorted")
+        compose.onNodeWithText("Looks good").performClick()
+        assertEquals(mapOf("work" to listOf(slack.ref, gmail.ref)), finished!!.second)
     }
 }

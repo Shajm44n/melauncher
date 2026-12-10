@@ -1,5 +1,10 @@
 package io.shah.spaceslauncher
 
+import android.provider.Settings
+import io.shah.spaceslauncher.model.AppRef
+import io.shah.spaceslauncher.model.AppSorter
+import io.shah.spaceslauncher.apps.InstalledApp
+import io.shah.spaceslauncher.apps.UsageReader
 import android.app.role.RoleManager
 import android.content.Intent
 import android.os.Bundle
@@ -112,7 +117,13 @@ class HomeActivity : ComponentActivity() {
             // null = still loading; false = no config yet, so first run.
             val configured by remember { container.store.config.map { it != null } }.collectAsStateWithLifecycle(null)
             if (configured == false) {
-                FirstRunScreen(onRequestHome = ::requestHomeRole, onFinish = ::finishFirstRun)
+                FirstRunScreen(
+                    onRequestHome = ::requestHomeRole,
+                    hasUsageAccess = usage::hasAccess,
+                    onRequestUsage = ::openUsageAccess,
+                    sortApps = ::sortApps,
+                    onFinish = ::finishFirstRun,
+                )
                 return@setContent
             }
             val apps by container.catalog.apps.collectAsStateWithLifecycle()
@@ -182,9 +193,22 @@ class HomeActivity : ComponentActivity() {
         }
     }
 
-    private fun finishFirstRun(chosen: Set<String>) {
+    private val usage by lazy { UsageReader(this) }
+
+    private fun openUsageAccess() {
+        runCatching { startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
+    }
+
+    /** Each built-in Space's apps, chosen from last week's usage (empty without access). */
+    private fun sortApps(): Map<String, List<InstalledApp>> {
+        val apps = container.catalog.apps.value
+        val byRef = apps.associateBy { it.ref }
+        return AppSorter.picks(usage.read(apps)).mapValues { (_, refs) -> refs.mapNotNull(byRef::get) }
+    }
+
+    private fun finishFirstRun(chosen: Set<String>, picks: Map<String, List<AppRef>>) {
         lifecycleScope.launch {
-            container.store.replace(Presets.initialConfig(chosen).copy(firstRunDone = true))
+            container.store.replace(Presets.initialConfig(chosen, picks = picks).copy(firstRunDone = true))
             container.controller.enterCurrent() // wallpaper and quiet for the first Space
         }
     }
