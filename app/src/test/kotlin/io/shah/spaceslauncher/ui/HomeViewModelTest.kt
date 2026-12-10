@@ -40,6 +40,8 @@ class HomeViewModelTest {
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
     @After fun tearDown() = Dispatchers.resetMain()
 
+    private var alarm: Long? = null
+
     private fun TestScope.vm(current: String = "work", vararg ids: String = arrayOf("work", "family", "routine", "focus", "sleep")): HomeViewModel {
         val config = Presets.initialConfig(ids.toSet(), ThemeId.MONO).copy(currentId = current)
         val vm = HomeViewModel(
@@ -51,9 +53,16 @@ class HomeViewModelTest {
             ),
             effects = effects,
             clock = { testScheduler.currentTime },
+            nextAlarm = { alarm },
         )
         runCurrent()
         return vm
+    }
+
+    @Test fun stateCarriesNextAlarm() = runTest(dispatcher) {
+        alarm = 123_456L
+        val vm = vm(current = "sleep")
+        assertEquals(123_456L, vm.state.value!!.nextAlarmMs)
     }
 
     @Test fun pauseAppStartsCountdownWithSpaceSeconds() = runTest(dispatcher) {

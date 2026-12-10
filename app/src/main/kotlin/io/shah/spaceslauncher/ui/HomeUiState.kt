@@ -27,6 +27,8 @@ data class HomeUiState(
     val showChooseApps: Boolean = false,
     val pauseApps: Set<io.shah.spaceslauncher.model.AppRef> = emptySet(),
     val threeFingerSwipe: Boolean = true,
+    /** When the next system alarm rings (epoch ms), if one is set. */
+    val nextAlarmMs: Long? = null,
 )
 
 interface HomeActions {

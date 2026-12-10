@@ -40,7 +40,7 @@ fun themeFor(id: ThemeId): HomeTheme = when (id) {
     ThemeId.BLACK -> io.shah.spaceslauncher.ui.theme.black.BlackTheme
     ThemeId.MONO -> io.shah.spaceslauncher.ui.theme.mono.MonoTheme
     ThemeId.ART -> io.shah.spaceslauncher.ui.theme.art.ArtTheme
-    ThemeId.NIGHT -> io.shah.spaceslauncher.ui.theme.black.BlackTheme
+    ThemeId.NIGHT -> io.shah.spaceslauncher.ui.theme.night.NightTheme
 }
 
 /** The name people see for a theme. */

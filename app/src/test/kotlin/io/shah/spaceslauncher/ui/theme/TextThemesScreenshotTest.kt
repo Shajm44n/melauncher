@@ -59,7 +59,7 @@ class TextThemesScreenshotTest {
     @Test fun blackAllApps() = check("black_all_apps", Sample.state("work", ThemeId.BLACK).copy(drawerOpen = true), "alarm")
 
     @Test fun blackSleepWarm() {
-        check("black_sleep", Sample.state("sleep"), "audiobook")
+        check("black_sleep", Sample.state("sleep"), "Audiobook") // Sleep renders in Night now
         val sleep = Sample.state("sleep").space
         val work = Sample.state("work", ThemeId.BLACK).space
         assertEquals(ThemeId.NIGHT, sleep.theme) // Sleep has its own view now

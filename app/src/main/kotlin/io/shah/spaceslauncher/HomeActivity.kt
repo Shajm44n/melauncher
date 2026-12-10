@@ -60,7 +60,10 @@ class HomeActivity : ComponentActivity() {
     private val vm: HomeViewModel by viewModels {
         viewModelFactory {
             initializer {
-                HomeViewModel(container.store, container.catalog, container.roles, container.effects, navigate = ::navigate, controller = container.controller)
+                HomeViewModel(
+                    container.store, container.catalog, container.roles, container.effects, navigate = ::navigate, controller = container.controller,
+                    nextAlarm = { getSystemService(android.app.AlarmManager::class.java)?.nextAlarmClock?.triggerTime },
+                )
             }
         }
     }

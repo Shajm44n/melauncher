@@ -32,6 +32,8 @@ class HomeViewModel(
     private val clock: () -> Long = System::currentTimeMillis,
     private val navigate: (Nav) -> Unit = {},
     private val controller: SpaceController = SpaceController(store, effects, clock),
+    /** When the next system alarm rings, read on every state build. */
+    private val nextAlarm: () -> Long? = { null },
 ) : ViewModel(), HomeActions {
 
     companion object {
@@ -75,6 +77,7 @@ class HomeViewModel(
         val pinned = space.pinned.map(resolve)
         val pinnedRefs = pinned.mapNotNullTo(mutableSetOf()) { it?.ref }
         return HomeUiState(
+            nextAlarmMs = runCatching { nextAlarm() }.getOrNull(),
             space = space,
             spaces = c.spaces,
             pinned = pinned,
