@@ -12,7 +12,31 @@ lock) and, for Focus and Sleep, Do Not Disturb. The aim is a phone that looks th
 |---|---|---|
 | ![Space picker](docs/screenshots/picker_tips.jpg) | ![Suggestions](docs/screenshots/suggestions.jpg) | ![Pause](docs/screenshots/shared_pause.jpg) |
 
-## New: five views, sorted apps, suggestions
+| More Spaces | Notifications on home | What you missed |
+|---|---|---|
+| ![Space gallery](docs/screenshots/space_gallery.jpg) | ![Notification feed](docs/screenshots/notes_feed.jpg) | ![Held summary](docs/screenshots/held_summary.jpg) |
+
+| Switch automatically | Rule priority and heads-up | After an automatic switch |
+|---|---|---|
+| ![Rules in the editor](docs/screenshots/editor_rules.jpg) | ![Rules in Settings](docs/screenshots/settings_rules.jpg) | ![Banner with Undo](docs/screenshots/auto_banner.jpg) |
+
+## New: stage 3, automatic switching
+
+- **Rules per Space:** a schedule (days, start, end, past midnight too), a Bluetooth device connecting (your car, your earbuds), or a Wi-Fi network (optional; Android only shows network names to apps with precise location).
+- **Suggested rules, off until you say so:** Sleep every night 22:00–6:00, Work on weekdays 9:00–17:30, Family on weekday evenings, Daily routine in the morning. One switch turns each on.
+- **You stay in charge:** a Space you pick yourself holds until the next rule starts or ends. When a rule ends you go back to where you were, unless you moved in the meantime. When rules overlap, the one higher in Settings wins.
+- **Heads-up:** a quiet notification 5 minutes before a scheduled switch (or 10, 15, or off), with *Skip today* and *Later (15 min)*.
+- **Banner with Undo** after every automatic switch. Focus sessions now end on their own and take you back.
+
+## New: stage 2, your Spaces your way
+
+- **Space gallery:** add Detox, Drive, Travel or Workout, each with its own look and apps, or start blank.
+- **Preferred apps:** pick which browser, mail, music, maps or camera app each Space opens.
+- **Notifications on home** (optional, needs notification access): the latest three in the Space's own style, badges on icons, and a detailed "what you missed" when you leave a quiet Space. Apps hidden or paused in a Space stay out of its feed.
+- **Sound per Space:** ring, vibrate or silent, and its own ringtone (Focus vibrates, Sleep is silent; your setting comes back when you leave).
+- **Icon packs:** any Nova- or ADW-style icon pack, per Space; apps the pack doesn't cover keep the Space's own icons.
+
+## Five views, sorted apps, suggestions
 
 - **Five Spaces, five views.** Work is clean monochrome with a "Social apps pause" chip; Family is frosted glass with big tiles and work mail hidden; Daily routine is the art clock; Focus is a countdown ring ("end focus early" takes you back); Sleep is a dim amber bedside clock with your next alarm and how much sleep is left.
 - **Apps sorted for you.** First run asks once for Usage access and fills each Space with the apps you actually use at that time of day. Skip it and each Space keeps its usual apps.

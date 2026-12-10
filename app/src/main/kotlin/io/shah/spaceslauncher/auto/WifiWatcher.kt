@@ -38,5 +38,5 @@ object WifiWatcher {
     }
 
     /** The name without quotes; null when Android hides it. */
-    fun clean(ssid: String?): String? = ssid?.removeSurrounding("\"")?.takeIf { it.isNotBlank() && it != WifiManager.UNKNOWN_SSID && it != "<unknown ssid>" }
+    fun clean(ssid: String?): String? = ssid?.removeSurrounding("\"")?.takeIf { it.isNotBlank() && it != "<unknown ssid>" }
 }
