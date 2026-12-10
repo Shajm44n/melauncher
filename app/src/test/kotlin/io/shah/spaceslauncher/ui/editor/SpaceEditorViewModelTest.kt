@@ -39,6 +39,14 @@ class SpaceEditorViewModelTest {
         assertEquals(null, store.config.value!!.spaces.first { it.id == "work" }.sound.ringtone)
     }
 
+    @Test fun iconPackPerSpace() {
+        val vm = vm()
+        vm.setIconPack("com.pack")
+        assertEquals("com.pack", store.config.value!!.spaces.first { it.id == "work" }.iconPack)
+        vm.setIconPack(null)
+        assertEquals(null, store.config.value!!.spaces.first { it.id == "work" }.iconPack)
+    }
+
     @Test fun feedToggle() {
         vm().setFeed(false)
         assertEquals(false, store.config.value!!.spaces.first { it.id == "work" }.feed)

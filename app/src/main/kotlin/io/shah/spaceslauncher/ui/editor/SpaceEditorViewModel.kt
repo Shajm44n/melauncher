@@ -87,6 +87,7 @@ class SpaceEditorViewModel(
     }
 
     fun setFeed(on: Boolean) = edit { it.copy(feed = on) }
+    fun setIconPack(pkg: String?) = edit { it.copy(iconPack = pkg) }
     fun setSoundMode(mode: io.shah.spaceslauncher.model.SoundMode) = edit(reapply = true) { it.copy(sound = it.sound.copy(mode = mode)) }
     fun setRingtone(uri: String?) = edit(reapply = true) { it.copy(sound = it.sound.copy(ringtone = uri)) }
 

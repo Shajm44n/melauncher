@@ -78,10 +78,19 @@ fun roleGlyph(role: Role): ImageVector = when (role) {
 class IconLoader(
     private val drawables: (InstalledApp) -> Drawable?,
     private val roleOf: (InstalledApp) -> Role?,
+    /** An icon pack's drawable for an app, or null if the pack doesn't cover it. */
+    private val packIcon: (pack: String, InstalledApp) -> Drawable? = { _, _ -> null },
 ) {
     private val cache = LruCache<String, AppIcon>(200)
 
-    suspend fun load(app: InstalledApp, style: IconStyle, sizePx: Int): AppIcon {
+    /** With [pack], the pack's icon when it has one; otherwise the theme's icon as usual. */
+    suspend fun load(app: InstalledApp, style: IconStyle, sizePx: Int, pack: String? = null): AppIcon {
+        if (pack != null) {
+            val key = "${app.ref}|pack:$pack|$sizePx"
+            cache.get(key)?.let { return it }
+            val fromPack = withContext(Dispatchers.Default) { packIcon(pack, app)?.let { AppIcon.Image(render(it, sizePx, null)) } }
+            if (fromPack != null) { cache.put(key, fromPack); return fromPack }
+        }
         // Role glyphs are cheap and can change (icon overrides), so they skip the cache.
         if (style == IconStyle.MONO_LINE) roleOf(app)?.let { return AppIcon.Glyph(roleGlyph(it)) }
         val key = "${app.ref}|$style|$sizePx"
@@ -117,7 +126,7 @@ class IconLoader(
     }
 
     companion object {
-        fun forDevice(context: Context, roleOf: (InstalledApp) -> Role?): IconLoader {
+        fun forDevice(context: Context, roleOf: (InstalledApp) -> Role?, packs: IconPacks = IconPacks(context)): IconLoader {
             val launcherApps = context.getSystemService(LauncherApps::class.java)
             val density = context.resources.displayMetrics.densityDpi
             return IconLoader(
@@ -128,6 +137,7 @@ class IconLoader(
                     }.getOrNull()
                 },
                 roleOf = roleOf,
+                packIcon = { pack, app -> packs.drawable(pack, app.ref) },
             )
         }
     }

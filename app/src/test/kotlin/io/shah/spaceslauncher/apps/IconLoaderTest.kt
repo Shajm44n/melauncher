@@ -63,4 +63,16 @@ class IconLoaderTest {
         role = Role.MUSIC // the user picked another icon in the editor
         assertEquals(AppIcon.Glyph(roleGlyph(Role.MUSIC)), loader.load(insta, IconStyle.MONO_LINE, 96))
     }
+
+    @Test fun iconFromPackWins() = runBlocking {
+        val blue = ColorDrawable(Color.rgb(20, 40, 220))
+        val l = IconLoader(drawables = { red }, roleOf = { Role.PHONE }, packIcon = { pack, _ -> if (pack == "com.pack") blue else null })
+        val p = (l.load(dialer, IconStyle.MONO_LINE, 48, pack = "com.pack") as AppIcon.Image).bitmap.asAndroidBitmap().getPixel(24, 24)
+        assertTrue(Color.blue(p) > Color.red(p) + 50)
+    }
+
+    @Test fun appNotInPackKeepsThemeIcon() = runBlocking {
+        val l = IconLoader(drawables = { red }, roleOf = { Role.PHONE }, packIcon = { _, _ -> null })
+        assertEquals(AppIcon.Glyph(roleGlyph(Role.PHONE)), l.load(dialer, IconStyle.MONO_LINE, 48, pack = "com.pack"))
+    }
 }

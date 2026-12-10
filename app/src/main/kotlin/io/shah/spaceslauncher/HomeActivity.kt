@@ -168,6 +168,7 @@ class HomeActivity : ComponentActivity() {
                             )
                         },
                         ringtoneName = ::ringtoneName,
+                        iconPacks = remember { io.shah.spaceslauncher.apps.IconPacks(this@HomeActivity).installed() },
                         onClose = { screen = Screen.Home },
                     )
                 }

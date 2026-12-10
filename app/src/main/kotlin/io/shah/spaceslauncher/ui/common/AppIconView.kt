@@ -18,8 +18,9 @@ import io.shah.spaceslauncher.apps.InstalledApp
 @Composable
 fun AppIconView(app: InstalledApp, style: IconStyle, tint: Color, size: Dp, modifier: Modifier = Modifier) {
     val loader = LocalIconLoader.current
+    val pack = LocalIconPack.current
     val px = with(LocalDensity.current) { size.roundToPx() }
-    val icon by produceState<AppIcon?>(null, app, style, px) { value = loader?.load(app, style, px) }
+    val icon by produceState<AppIcon?>(null, app, style, px, pack) { value = loader?.load(app, style, px, pack) }
     when (val i = icon) {
         is AppIcon.Glyph -> Icon(i.vector, contentDescription = null, tint = tint, modifier = modifier.size(size))
         is AppIcon.Image -> Image(i.bitmap, contentDescription = null, modifier = modifier.size(size))

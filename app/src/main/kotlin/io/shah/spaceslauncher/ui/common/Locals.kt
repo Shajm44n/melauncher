@@ -14,6 +14,8 @@ import java.util.Date
 import java.util.Locale
 
 val LocalIconLoader = compositionLocalOf<IconLoader?> { null }
+/** The current Space's third-party icon pack, if it uses one. */
+val LocalIconPack = compositionLocalOf<String?> { null }
 
 /** A fixed "now" for screenshots; null means the live clock. */
 val LocalNow = compositionLocalOf<Long?> { null }

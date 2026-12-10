@@ -67,6 +67,8 @@ fun SpaceEditorScreen(
     /** Opens the phone's ringtone picker; the result comes back through [SpaceEditorViewModel.setRingtone]. */
     onPickRingtone: () -> Unit = {},
     ringtoneName: (String) -> String = { "Chosen ringtone" },
+    /** Installed third-party icon packs (package to label). */
+    iconPacks: List<io.shah.spaceslauncher.apps.IconPack> = emptyList(),
 ) {
     val space by vm.space.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
@@ -78,6 +80,7 @@ fun SpaceEditorScreen(
     var iconFor by remember { mutableStateOf<InstalledApp?>(null) }
     var preferFor by remember { mutableStateOf<Role?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var choosingPack by remember { mutableStateOf(false) }
     var name by rememberSaveable(s.id) { mutableStateOf(s.name) }
     fun slotLabel(slot: Slot) = resolve(slot)?.label ?: (slot as? Slot.ForRole)?.role?.label ?: "Not installed"
     fun appLabel(ref: io.shah.spaceslauncher.model.AppRef) = apps.firstOrNull { it.ref == ref }?.label ?: ref.pkg
@@ -206,6 +209,8 @@ fun SpaceEditorScreen(
             item {
                 SectionTitle("Icons")
                 FormCard {
+                    val packName = s.iconPack?.let { p -> iconPacks.firstOrNull { it.pkg == p }?.label ?: "Pack not installed" } ?: "Theme icons"
+                    FormRow("Icon pack", packName, onClick = { choosingPack = true })
                     s.iconOverrides.forEach { (pkg, role) ->
                         FormRow(apps.firstOrNull { it.ref.pkg == pkg }?.label ?: pkg, "Shown as ${runCatching { Role.valueOf(role).label }.getOrDefault(role)}") {
                             IconButton(onClick = { vm.setIconOverride(pkg, null) }) { Icon(Icons.Outlined.Close, "Reset", tint = Form.Muted) }
@@ -259,6 +264,20 @@ fun SpaceEditorScreen(
             title = { Text("Icon for ${app.label}") },
             text = { ChipRow(Role.entries, null, { it.label }) { role -> vm.setIconOverride(app.ref.pkg, role); iconFor = null } },
             confirmButton = { TextButton(onClick = { iconFor = null }) { Text("Cancel") } },
+        )
+    }
+    if (choosingPack) {
+        AlertDialog(
+            onDismissRequest = { choosingPack = false },
+            title = { Text("Icon pack for ${s.name}") },
+            text = {
+                androidx.compose.foundation.layout.Column {
+                    FormRow("Theme icons", "Drawn for this Space's view", onClick = { vm.setIconPack(null); choosingPack = false })
+                    iconPacks.forEach { pack -> FormRow(pack.label, onClick = { vm.setIconPack(pack.pkg); choosingPack = false }) }
+                    if (iconPacks.isEmpty()) Text("No icon packs installed. Packs made for Nova or ADW work here.", color = Form.Muted, modifier = Modifier.padding(top = 8.dp))
+                }
+            },
+            confirmButton = { TextButton(onClick = { choosingPack = false }) { Text("Cancel") } },
         )
     }
     if (confirmDelete) {

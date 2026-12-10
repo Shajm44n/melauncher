@@ -79,6 +79,8 @@ data class Space(
     /** Show recent notifications on this Space's home (when notifications on home are on). */
     val feed: Boolean = true,
     val sound: SoundRule = SoundRule(),
+    /** A third-party icon pack's package for this Space; null keeps the theme's icons. */
+    val iconPack: String? = null,
 )
 
 /** Where a Space shows its search bar on the home screen. HIDDEN: no bar, swipe up still searches. */
