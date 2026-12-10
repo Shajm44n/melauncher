@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 @Serializable
-enum class ThemeId { GLASS, BLACK, MONO, ART, NIGHT, FROST }
+enum class ThemeId { GLASS, BLACK, MONO, ART, NIGHT, FROST, HEARTH }
 
 /** What an app is for. Presets pin roles; the app module resolves each to an installed app. */
 @Serializable
@@ -83,7 +83,24 @@ data class Space(
     val iconPack: String? = null,
     /** How this Space opens its app list; null = its default ([access]). */
     val appAccess: AppAccess? = null,
+    /** Photos (file names in app storage) the Hearth look shows behind home, in order. */
+    val photos: List<String> = emptyList(),
+    /** Android widgets on this Space's home, top to bottom. */
+    val widgets: List<WidgetRef> = emptyList(),
 )
+
+/** A widget placed on a Space: its system id, its provider (a flattened ComponentName) and its height. */
+@Serializable
+data class WidgetRef(val id: Int, val provider: String, val heightDp: Int = 180)
+
+/** Most widgets a Space holds. */
+const val MAX_WIDGETS = 4
+
+/** This Space with [ref] added at the bottom, or null when it already has [MAX_WIDGETS]. */
+fun Space.plusWidget(ref: WidgetRef): Space? = if (widgets.size >= MAX_WIDGETS) null else copy(widgets = widgets + ref)
+
+/** Black text and Night are about fewer distractions, so they show no widgets. */
+val Space.showsWidgets: Boolean get() = theme != ThemeId.BLACK && theme != ThemeId.NIGHT
 
 /** Ways of opening a Space's app list. */
 @Serializable
@@ -101,6 +118,7 @@ val Space.access: AppAccess
         "drive" -> AppAccess.TILES
         else -> when (theme) {
             ThemeId.GLASS, ThemeId.FROST -> AppAccess.GLASS
+            ThemeId.HEARTH -> AppAccess.DRAWER
             ThemeId.ART -> AppAccess.SPIRAL
             ThemeId.NIGHT -> AppAccess.WHEEL
             ThemeId.BLACK, ThemeId.MONO -> AppAccess.LIST
@@ -159,7 +177,7 @@ data class LauncherConfig(
     val skips: List<RuleSkip> = emptyList(),
     val lastAuto: AutoSwitch? = null,
 ) {
-    companion object { const val SCHEMA = 2 }
+    companion object { const val SCHEMA = 3 }
 }
 
 /** The Space's dock: its override or the shared dock, with Phone always in slot 1. */

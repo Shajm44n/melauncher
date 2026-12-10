@@ -13,12 +13,12 @@ class PresetsTest {
 
     @Test fun builtInHasFiveSpacesInOrder() {
         assertEquals(listOf("work", "family", "routine", "focus", "sleep"), spaces.map { it.id })
-        assertEquals(listOf("Work", "Family", "Daily routine", "Focus", "Sleep"), spaces.map { it.name })
+        assertEquals(listOf("Work", "Home", "Daily routine", "Focus", "Sleep"), spaces.map { it.name })
     }
 
     @Test fun presetThemesMatchSpec() {
         assertEquals(
-            listOf(ThemeId.MONO, ThemeId.GLASS, ThemeId.ART, ThemeId.BLACK, ThemeId.NIGHT),
+            listOf(ThemeId.MONO, ThemeId.HEARTH, ThemeId.ART, ThemeId.BLACK, ThemeId.NIGHT),
             spaces.map { it.theme },
         )
     }

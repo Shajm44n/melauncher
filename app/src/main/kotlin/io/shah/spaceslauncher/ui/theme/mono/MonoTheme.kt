@@ -1,5 +1,6 @@
 package io.shah.spaceslauncher.ui.theme.mono
 
+import io.shah.spaceslauncher.ui.common.WidgetArea
 import io.shah.spaceslauncher.ui.backdrop.Scene
 import io.shah.spaceslauncher.ui.backdrop.rememberSceneDrawer
 import io.shah.spaceslauncher.ui.backdrop.LiveScene
@@ -115,7 +116,7 @@ object MonoTheme : HomeTheme {
                 }
             }
             NoteFeed(state, actions, tokens, Modifier.padding(top = 20.dp))
-            Spacer(Modifier.weight(1f))
+            WidgetArea(state, tokens)
             if (state.showChooseApps) {
                 Text(
                     "Choose up to 3 apps for ${state.space.name}", color = tokens.accent, fontSize = 15.sp,

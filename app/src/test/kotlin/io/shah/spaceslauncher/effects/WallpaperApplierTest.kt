@@ -38,4 +38,16 @@ class WallpaperApplierTest {
         applier.apply(work)
         assertEquals(2, writes)
     }
+
+    /** A Home Space with photos puts its first photo on the lock screen, not the drawn scene. */
+    @Test fun homePhotosGoOnTheLockScreen() = runTest {
+        val dir = java.io.File(context.filesDir, "wallpapers").apply { mkdirs() }
+        val bmp = android.graphics.Bitmap.createBitmap(40, 80, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.RED) }
+        java.io.File(dir, "first.jpg").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 95, it) }
+        val home = Presets.builtIn().first { it.id == "family" }.copy(photos = listOf("first.jpg", "second.jpg"))
+        var written: android.graphics.Bitmap? = null
+        WallpaperApplier(context, write = { written = it }).apply(home)
+        val px = written!!.getPixel(written!!.width / 2, written!!.height / 2)
+        assertEquals(true, android.graphics.Color.red(px) > 200 && android.graphics.Color.green(px) < 60)
+    }
 }

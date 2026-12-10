@@ -98,7 +98,7 @@ private fun PrimaryButton(text: String, enabled: Boolean = true, modifier: Modif
 @Composable
 private fun StepHome(onMake: () -> Unit, onSkip: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
-        Header(1, "One phone,\nmany Spaces.", "Work, Family, Focus, Sleep… each Space is a different home screen, with its own look and its own apps. Fewer apps pulling at you.")
+        Header(1, "One phone,\nmany Spaces.", "Work, Home, Focus, Sleep… each Space is a different home screen, with its own look and its own apps. Fewer apps pulling at you.")
         Spacer(Modifier.weight(1f))
         PrimaryButton("Make Spaces your Home", onClick = onMake)
         Box(
@@ -136,7 +136,7 @@ private fun StepSpaces(chosen: Set<String>, onToggle: (String) -> Unit, onNext: 
 
 private fun blurb(id: String) = when (id) {
     "work" -> "Work apps up front; social apps ask you to pause"
-    "family" -> "Chats, photos, video calls; work mail out of sight"
+    "family" -> "Your people: their photos, chats and calls; work mail out of sight"
     "routine" -> "Alarm, fitness, music, news"
     "focus" -> "Only the apps you choose, notifications held"
     "sleep" -> "Alarm and audiobook, dim and warm, quiet"

@@ -19,6 +19,13 @@ object Migrations {
             val suggested = Presets.suggestedRules().filter { r -> r.id !in have && spaces.any { it.id == r.spaceId } }
             out = out.copy(spaces = spaces, rules = c.rules + suggested)
         }
+        if (c.schema < 3) {
+            // "Family" became Home, with the warm Hearth look; a name or look the user chose stays.
+            out = out.copy(spaces = out.spaces.map { s ->
+                if (s.id != "family") s
+                else s.copy(name = if (s.name == "Family") "Home" else s.name, theme = if (s.theme == ThemeId.GLASS) ThemeId.HEARTH else s.theme)
+            })
+        }
         return out.copy(schema = LauncherConfig.SCHEMA)
     }
 }

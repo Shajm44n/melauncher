@@ -15,7 +15,7 @@ object Presets {
             search = SearchStyle(SearchBar.BOTTOM, "Search work", web = true),
         ),
         Space(
-            id = "family", name = "Family", theme = ThemeId.GLASS,
+            id = "family", name = "Home", theme = ThemeId.HEARTH,
             pinned = roles(Role.MESSAGES, Role.PHOTOS, Role.VIDEO_CALL),
             hiddenRoles = setOf(RoleGroup.WORK_MAIL),
             search = SearchStyle(SearchBar.BOTTOM, "Find an app or a moment", web = true),

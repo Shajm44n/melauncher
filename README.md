@@ -2,13 +2,13 @@
 
 # Spaces
 
-A home-screen launcher for Android, built first for a Galaxy S23 Ultra. One phone, many **Spaces**: Work, Family,
+A home-screen launcher for Android, built first for a Galaxy S23 Ultra. One phone, many **Spaces**: Work, Home,
 Daily routine, Focus and Sleep each get their own look, their own apps on the home screen, their own wallpaper (home and
 lock) and, for Focus and Sleep, Do Not Disturb. The aim is a phone that looks the way you want and pulls at you less.
 
-| Work | Family | Daily routine | Focus | Sleep |
+| Work | Home | Daily routine | Focus | Sleep |
 |---|---|---|---|---|
-| ![Work](docs/screenshots/work_view.jpg) | ![Family](docs/screenshots/family_view.jpg) | ![Daily routine](docs/screenshots/routine_view.jpg) | ![Focus](docs/screenshots/focus_view.jpg) | ![Sleep](docs/screenshots/sleep_view.jpg) |
+| ![Work](docs/screenshots/work_view.jpg) | ![Home](docs/screenshots/home_hearth.jpg) | ![Daily routine](docs/screenshots/routine_view.jpg) | ![Focus](docs/screenshots/focus_view.jpg) | ![Sleep](docs/screenshots/sleep_view.jpg) |
 
 | Pick a Space | Suggestions from your app use | Pause before a distracting app |
 |---|---|---|
@@ -35,7 +35,7 @@ lock) and, for Focus and Sleep, Do Not Disturb. The aim is a phone that looks th
 Swipe up on home and each Space opens its apps in a style that suits it. You can change it in the Space's settings under **Open apps as**.
 
 - **A–Z list** (Work): every app by name, with letters down the side to jump.
-- **Drawer** (Family): a sheet of big icons slides up over home.
+- **Drawer** (Home): a sheet of big icons slides up over home.
 - **Spiral** (Daily routine): home apps at the centre; wind the spiral to see more.
 - **Search only** (Focus, Detox): nothing to browse; type a name to open an app.
 - **Wheel** (Sleep, Workout): one big name at a time; flick to turn, tap to open.
@@ -49,7 +49,7 @@ Swipe up on home and each Space opens its apps in a style that suits it. You can
 ## New: stage 3, automatic switching
 
 - **Rules per Space:** a schedule (days, start, end, past midnight too), a Bluetooth device connecting (your car, your earbuds), or a Wi-Fi network (optional; Android only shows network names to apps with precise location).
-- **Suggested rules, off until you say so:** Sleep every night 22:00–6:00, Work on weekdays 9:00–17:30, Family on weekday evenings, Daily routine in the morning. One switch turns each on.
+- **Suggested rules, off until you say so:** Sleep every night 22:00–6:00, Work on weekdays 9:00–17:30, Home on weekday evenings, Daily routine in the morning. One switch turns each on.
 - **You stay in charge:** a Space you pick yourself holds until the next rule starts or ends. When a rule ends you go back to where you were, unless you moved in the meantime. When rules overlap, the one higher in Settings wins.
 - **Heads-up:** a quiet notification 5 minutes before a scheduled switch (or 10, 15, or off), with *Skip today* and *Later (15 min)*.
 - **Banner with Undo** after every automatic switch. Focus sessions now end on their own and take you back.
@@ -64,7 +64,7 @@ Swipe up on home and each Space opens its apps in a style that suits it. You can
 
 ## Five views, sorted apps, suggestions
 
-- **Five Spaces, five views.** Work is clean monochrome with a chip naming the apps that pause (tap it to change them); Family is frosted glass with big tiles and work mail hidden; Daily routine is the art clock; Focus is a countdown ring ("end focus early" takes you back); Sleep is a dim amber bedside clock with your next alarm and how much sleep is left.
+- **Five Spaces, five views.** Work is clean monochrome with a chip naming the apps that pause (tap it to change them); Home is warm and photo-led (below), with work mail hidden; Daily routine is the art clock; Focus is a countdown ring ("end focus early" takes you back); Sleep is a dim amber bedside clock with your next alarm and how much sleep is left.
 - **Apps sorted for you.** First run asks once for Usage access and fills each Space with the apps you actually use at that time of day. Skip it and each Space keeps its usual apps.
 - **It keeps learning.** Spaces looks at the last week of app use and at which Space was on screen, then suggests small changes: pin an app you open often, unpin one you never open there, or add a pause before an app that eats time. Apply or dismiss in Settings. Nothing leaves your phone.
 
@@ -79,12 +79,22 @@ Swipe up on home and each Space opens its apps in a style that suits it. You can
 
 What a launcher can't change: the notification shade, system settings and the keyboard stay the phone's own. Pauses apply to apps opened from Spaces, not from notifications.
 
+## New: Home, your people's photos, and widgets
+
+| Home | With a widget | Widgets in the editor | Adding a widget |
+|---|---|---|---|
+| ![Home](docs/screenshots/home_hearth.jpg) | ![Widget](docs/screenshots/home_widget.jpg) | ![Editor](docs/screenshots/editor_widgets.jpg) | ![Picker](docs/screenshots/widget_picker.jpg) |
+
+- **Family is now Home**, so it fits everyone: the people who feel like home, whoever they are. An existing Space keeps any name you gave it.
+- **Hearth look:** a greeting for the time of day, warm frosted cards, people apps as big round buttons. Pick up to 12 photos of your people and they fill the screen, each drifting and zooming slowly, then fading into the next; the first one goes on the lock screen. With no photos, a golden-hour sky with the lit windows of homes and fireflies.
+- **Widgets in any lively look** (Hearth, Glass, Monochrome, Art, Frosted): up to 4 per Space, Small, Medium or Large, in the free space above your apps. Black text and Night stay widget-free on purpose.
+
 ## New: living backgrounds
 
 ![Live backgrounds](docs/screenshots/live-backgrounds.jpg)
 
 Every Space has a background that moves slowly and shifts in layers when you tilt the phone: Work is a light
-holographic flow with silk lines, Family is liquid glass with floating bubbles, Daily routine is the real sky right
+holographic flow with silk lines, Home is golden hour with lit windows and fireflies (Glass keeps its liquid bubbles), Daily routine is the real sky right
 now (the sun or moon where it is, clouds, stars at night), Focus a quiet turning starfield, Sleep warm moonlight and
 mist, Lounge drifting amber bokeh. It runs only while home is on screen (about 30 frames a second), stays still when
 Android's "Remove animations" is on, and can be turned off in Settings › Look › Moving backgrounds. The lock screen

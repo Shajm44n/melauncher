@@ -28,4 +28,11 @@ class WallpaperFilesTest {
         WallpaperFiles.prune(tmp.root, c, now)
         assertTrue(used.exists()); assertFalse(old.exists()); assertTrue(fresh.exists())
     }
+
+    @Test fun pruneKeepsAHomeSpacesPhotos() {
+        val photo = tmp.newFile("mum.jpg").apply { setLastModified(0) }
+        val c = Presets.initialConfig(setOf("family")).let { c -> c.copy(spaces = c.spaces.map { it.copy(photos = listOf("mum.jpg")) }) }
+        WallpaperFiles.prune(tmp.root, c, 10_000_000L)
+        assertTrue(photo.exists())
+    }
 }

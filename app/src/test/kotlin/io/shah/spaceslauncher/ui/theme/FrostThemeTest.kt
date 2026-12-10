@@ -53,7 +53,7 @@ class FrostThemeTest {
             notes = listOf(io.shah.spaceslauncher.notify.Note("k", "com.whatsapp", "Mum", "Dinner at 8", FIXED_NOW - 60_000)),
         )
         show(state)
-        compose.onNodeWithText("Family").assertIsDisplayed()
+        compose.onNodeWithText("Home").assertIsDisplayed()
         compose.onNodeWithText("${dayPercent(FIXED_NOW)}%").assertIsDisplayed()
         compose.onNodeWithText("of the day").assertIsDisplayed()
         compose.onNodeWithText("Mum").assertIsDisplayed()
@@ -61,7 +61,7 @@ class FrostThemeTest {
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/frost_home.png")
         compose.onNodeWithText("Photos").performClick()
         assertEquals(Sample.photos, opened.single())
-        compose.onNodeWithText("Family").performClick()
+        compose.onNodeWithText("Home").performClick()
         assertEquals(1, picker)
         compose.onNodeWithTag("frost").performTouchInput { swipeUp() }
         assertEquals(1, drawer)

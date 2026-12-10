@@ -2,6 +2,7 @@ package io.shah.spaceslauncher.ui.editor
 
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.size
@@ -258,6 +259,26 @@ class FormsScreenshotTest {
         compose.waitForIdle()
         assertEquals(true, Sample.whatsapp.ref in store.config.value!!.spaces.first { it.id == "work" }.pauseApps)
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/editor_pause_list.png")
+    }
+
+    @Test fun homeEditorShowsItsPhotos() {
+        kotlinx.coroutines.runBlocking { store.update { c -> c.copy(spaces = c.spaces.map { if (it.id == "family") it.copy(theme = io.shah.spaceslauncher.model.ThemeId.HEARTH, photos = listOf("a.jpg", "b.jpg")) else it }) } }
+        val vm = io.shah.spaceslauncher.ui.editor.SpaceEditorViewModel(store, "family")
+        var picks = 0
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(io.shah.spaceslauncher.ui.common.LocalPhotoLoader provides io.shah.spaceslauncher.ui.theme.FakePhotos) {
+                FormTheme {
+                    io.shah.spaceslauncher.ui.editor.SpaceEditorScreen(vm, apps, { null }, quietAccess = true, onAllowQuiet = {}, onPickPhoto = {}, onClose = {}, onPickPhotos = { picks++ })
+                }
+            }
+        }
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Add photos"))
+        compose.onNodeWithText("Add photos").performClick()
+        assertEquals(1, picks)
+        compose.onNodeWithContentDescription("Remove photo 2").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("a.jpg"), store.config.value!!.spaces.first { it.id == "family" }.photos)
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/editor_photos.png")
     }
 
     @Test fun movingBackgroundsCanBeTurnedOff() {

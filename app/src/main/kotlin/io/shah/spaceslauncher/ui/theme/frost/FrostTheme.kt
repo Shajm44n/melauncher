@@ -1,5 +1,6 @@
 package io.shah.spaceslauncher.ui.theme.frost
 
+import io.shah.spaceslauncher.ui.common.WidgetArea
 import io.shah.spaceslauncher.ui.backdrop.Scene
 import io.shah.spaceslauncher.ui.backdrop.rememberSceneDrawer
 import io.shah.spaceslauncher.ui.backdrop.LiveScene
@@ -149,7 +150,7 @@ object FrostTheme : HomeTheme {
                     }
                 }
             }
-            Spacer(Modifier.weight(1f))
+            WidgetArea(state, tokens)
             Favourites(state, actions, backdrop)
             if (state.dock.isNotEmpty()) {
                 Glass(backdrop, Modifier.fillMaxWidth(), shape = RoundedCornerShape(30.dp)) {

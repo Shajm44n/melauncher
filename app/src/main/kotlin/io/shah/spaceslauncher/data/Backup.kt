@@ -99,5 +99,5 @@ object Backup {
         name.isNotEmpty() && !name.contains('/') && !name.contains('\\') && name != "." && name != ".."
 
     private fun photoNames(c: LauncherConfig) =
-        c.spaces.mapNotNull { (it.wallpaper as? WallpaperSpec.Photo)?.fileName }.filter(::safeName).toSet()
+        (c.spaces.mapNotNull { (it.wallpaper as? WallpaperSpec.Photo)?.fileName } + c.spaces.flatMap { it.photos }).filter(::safeName).toSet()
 }

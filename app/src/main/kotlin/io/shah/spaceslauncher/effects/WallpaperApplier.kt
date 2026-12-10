@@ -37,7 +37,9 @@ class WallpaperApplier(
         if (prefs.getString(LAST, null) == key) return@withContext
         val bitmap = when (val w = space.wallpaper) {
             is WallpaperSpec.Photo -> WallpaperFiles.decodeForScreen(app, ImageDecoder.createSource(File(dir, w.fileName))) ?: return@withContext
-            WallpaperSpec.ThemeArt -> renderArt(space).asAndroidBitmap()
+            // A Space with photos of its people puts the first one on the lock screen.
+            WallpaperSpec.ThemeArt -> firstPhoto(space)?.let { WallpaperFiles.decodeForScreen(app, ImageDecoder.createSource(it)) }
+                ?: renderArt(space).asAndroidBitmap()
         }
         (write ?: { writeBoth(WallpaperManager.getInstance(app), it) })(bitmap)
         prefs.edit().putString(LAST, key).apply()
@@ -49,9 +51,11 @@ class WallpaperApplier(
 
     private fun sourceKey(space: Space): String = when (val w = space.wallpaper) {
         is WallpaperSpec.Photo -> File(dir, w.fileName).let { "photo:${it.name}:${it.length()}:${it.lastModified()}" }
-        WallpaperSpec.ThemeArt -> "art:${space.theme}:${space.id}:" +
+        WallpaperSpec.ThemeArt -> firstPhoto(space)?.let { "photo:${it.name}:${it.length()}:${it.lastModified()}" } ?: "art:${space.theme}:${space.id}:" +
             if (space.theme == ThemeId.ART) Calendar.getInstance().get(Calendar.HOUR_OF_DAY) else 0
     }
+
+    private fun firstPhoto(space: Space): File? = space.photos.firstOrNull()?.let { File(dir, it) }?.takeIf { it.isFile }
 
     private fun renderArt(space: Space): ImageBitmap {
         val m = app.resources.displayMetrics

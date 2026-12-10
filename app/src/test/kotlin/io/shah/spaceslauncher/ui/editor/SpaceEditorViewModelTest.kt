@@ -239,4 +239,39 @@ class SpaceEditorViewModelTest {
         org.junit.Assert.assertEquals(emptySet<io.shah.spaceslauncher.model.AppRef>(), work.pauseApps)
         org.junit.Assert.assertEquals(setOf(io.shah.spaceslauncher.model.RoleGroup.SOCIAL), work.pauseRoles)
     }
+
+    @Test fun photosAreAddedInOrderUpToTwelve() {
+        val vm = vm("family")
+        vm.addPhotos(listOf("a.jpg", "b.jpg"))
+        vm.addPhotos((1..15).map { "p$it.jpg" })
+        val photos = store.config.value!!.spaces.first { it.id == "family" }.photos
+        assertEquals(SpaceEditorViewModel.MAX_PHOTOS, photos.size)
+        assertEquals(listOf("a.jpg", "b.jpg", "p1.jpg"), photos.take(3))
+    }
+
+    @Test fun aPhotoCanBeTakenOutOrMadeFirst() {
+        val vm = vm("family")
+        vm.addPhotos(listOf("a.jpg", "b.jpg", "c.jpg"))
+        vm.removePhoto("b.jpg")
+        vm.photoFirst("c.jpg")
+        assertEquals(listOf("c.jpg", "a.jpg"), store.config.value!!.spaces.first { it.id == "family" }.photos)
+    }
+
+    @Test fun widgetsAreAddedUpToFour() {
+        val vm = vm("family")
+        val removed = (1..5).mapNotNull { vm.addWidget(io.shah.spaceslauncher.model.WidgetRef(it, "com.x/.W$it", 180)) }
+        assertEquals(listOf(1, 2, 3, 4), store.config.value!!.spaces.first { it.id == "family" }.widgets.map { it.id })
+        // The fifth doesn't fit: its id comes back so the caller can free it.
+        assertEquals(listOf(5), removed)
+    }
+
+    @Test fun aWidgetCanBeResizedMovedAndRemoved() {
+        val vm = vm("family")
+        vm.addWidget(io.shah.spaceslauncher.model.WidgetRef(1, "a/.A", 180)); vm.addWidget(io.shah.spaceslauncher.model.WidgetRef(2, "b/.B", 180))
+        vm.setWidgetHeight(1, 270)
+        vm.moveWidgetUp(2)
+        assertEquals(listOf(2 to 180, 1 to 270), store.config.value!!.spaces.first { it.id == "family" }.widgets.map { it.id to it.heightDp })
+        vm.removeWidget(2)
+        assertEquals(listOf(1), store.config.value!!.spaces.first { it.id == "family" }.widgets.map { it.id })
+    }
 }

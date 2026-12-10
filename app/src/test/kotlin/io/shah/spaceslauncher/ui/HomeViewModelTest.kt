@@ -85,10 +85,10 @@ class HomeViewModelTest {
 
     @Test fun bannerWordsForReturnsAndFocus() = runTest(dispatcher) {
         val back = vm(current = "family") { it.copy(lastAuto = io.shah.spaceslauncher.model.AutoSwitch("family", "work", "weekday schedule ended", 0)) }
-        assertEquals("Back to Family · weekday schedule ended", back.state.value!!.banner)
+        assertEquals("Back to Home · weekday schedule ended", back.state.value!!.banner)
         store.update { it.copy(lastAuto = io.shah.spaceslauncher.model.AutoSwitch("family", "focus", io.shah.spaceslauncher.model.AutoSwitch.FOCUS_DONE, 0)) }
         runCurrent()
-        assertEquals("Focus done · back to Family", back.state.value!!.banner)
+        assertEquals("Focus done · back to Home", back.state.value!!.banner)
     }
 
     @Test fun bannerHidesAfterManualMove() = runTest(dispatcher) {
@@ -106,6 +106,12 @@ class HomeViewModelTest {
         assertEquals(true, on.state.value!!.doubleTapLock)
         on.onDoubleTapHome(); runCurrent()
         assertEquals(listOf<HomeViewModel.Nav>(HomeViewModel.Nav.Lock), navs)
+    }
+
+    @Test fun addPhotosAsksForTheCurrentSpacesPhotos() = runTest(dispatcher) {
+        val vm = vm(current = "family")
+        vm.onAddPhotos(); runCurrent()
+        assertEquals(listOf<HomeViewModel.Nav>(HomeViewModel.Nav.AddPhotos("family")), navs)
     }
 
     @Test fun undoReturns() = runTest(dispatcher) {

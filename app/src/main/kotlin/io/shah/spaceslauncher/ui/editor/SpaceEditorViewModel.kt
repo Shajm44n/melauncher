@@ -11,6 +11,7 @@ import io.shah.spaceslauncher.model.Slot
 import io.shah.spaceslauncher.model.Space
 import io.shah.spaceslauncher.model.ThemeId
 import io.shah.spaceslauncher.model.WallpaperSpec
+import io.shah.spaceslauncher.model.plusWidget
 import io.shah.spaceslauncher.switching.LastSpaceException
 import io.shah.spaceslauncher.switching.SpaceSwitcher
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +30,8 @@ class SpaceEditorViewModel(
     companion object {
         const val MAX_PINNED = 8
         const val MAX_DOCK = 4
+        const val MAX_PHOTOS = 12
+        const val MAX_WIDGETS = io.shah.spaceslauncher.model.MAX_WIDGETS
     }
 
     val space: StateFlow<Space?> = store.config.map { c -> c?.spaces?.firstOrNull { it.id == spaceId } }
@@ -61,6 +64,26 @@ class SpaceEditorViewModel(
 
     fun setTheme(theme: ThemeId) = edit(reapply = true) { it.copy(theme = theme) }
     fun setWallpaper(spec: WallpaperSpec) = edit(reapply = true) { it.copy(wallpaper = spec) }
+
+    /** Adds photos after the ones there, up to [MAX_PHOTOS] in all. */
+    fun addPhotos(names: List<String>) = edit(reapply = true) { s -> s.copy(photos = (s.photos + names.filter { it !in s.photos }).take(MAX_PHOTOS)) }
+    fun removePhoto(name: String) = edit(reapply = true) { s -> s.copy(photos = s.photos - name) }
+    /** The first photo also goes on the lock screen. */
+    fun photoFirst(name: String) = edit(reapply = true) { s -> if (name in s.photos) s.copy(photos = listOf(name) + (s.photos - name)) else s }
+
+    /** Adds a widget at the bottom. Returns its id when it doesn't fit (the caller frees it), else null. */
+    fun addWidget(ref: io.shah.spaceslauncher.model.WidgetRef): Int? {
+        val now = space.value ?: return ref.id
+        if (now.plusWidget(ref) == null) { _error.value = "Up to $MAX_WIDGETS widgets"; return ref.id }
+        edit { s -> s.plusWidget(ref) ?: s }
+        return null
+    }
+    fun removeWidget(id: Int) = edit { s -> s.copy(widgets = s.widgets.filter { it.id != id }) }
+    fun setWidgetHeight(id: Int, heightDp: Int) = edit { s -> s.copy(widgets = s.widgets.map { if (it.id == id) it.copy(heightDp = heightDp) else it }) }
+    fun moveWidgetUp(id: Int) = edit { s ->
+        val i = s.widgets.indexOfFirst { it.id == id }
+        if (i <= 0) s else s.copy(widgets = s.widgets.toMutableList().apply { add(i - 1, removeAt(i)) })
+    }
 
     fun addPinned(slot: Slot) {
         val now = space.value ?: return

@@ -51,6 +51,17 @@ class BackupTest {
         assertArrayEquals(bytes, File(photos, "kids.jpg").readBytes())
     }
 
+    @Test fun backupCarriesHomePhotos() {
+        val bytes = byteArrayOf(9, 8, 7)
+        File(photos, "gran.jpg").writeBytes(bytes)
+        val withPhotos = config.copy(spaces = config.spaces.map { if (it.id == "family") it.copy(photos = listOf("gran.jpg")) else it })
+        val out = ByteArrayOutputStream()
+        Backup.export(withPhotos, photos, out)
+        File(photos, "gran.jpg").delete()
+        Backup.import(ByteArrayInputStream(out.toByteArray()), photos).getOrThrow()
+        assertArrayEquals(bytes, File(photos, "gran.jpg").readBytes())
+    }
+
     @Test fun exportLeavesOutSwitchLog() {
         val config = config.copy(visits = listOf(io.shah.spaceslauncher.model.SpaceVisit("work", 5L)))
         val out = ByteArrayOutputStream()

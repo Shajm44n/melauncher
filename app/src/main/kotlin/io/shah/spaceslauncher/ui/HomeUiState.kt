@@ -74,6 +74,8 @@ interface HomeActions {
     fun onDismissBanner() {}
     /** A double-tap on empty home: lock the phone when that's turned on. */
     fun onDoubleTapHome() {}
+    /** Choose photos of your people for this Space's home. */
+    fun onAddPhotos() {}
 }
 
 /** Pinned apps to show on home: an app already in the dock is not repeated. */

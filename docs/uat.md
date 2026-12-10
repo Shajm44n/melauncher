@@ -18,7 +18,7 @@ Mark each row **Pass**, **Fail** or **Blocked**, and note anything odd in the la
 
 | # | Steps | Expected | Result | Notes |
 |---|---|---|---|---|
-| 1.1 | Start first run. | "One phone, many Spaces." welcome, then **Pick your Spaces** with Work, Family, Daily routine, Focus and Sleep, each with a one-line description. | | |
+| 1.1 | Start first run. | "One phone, many Spaces." welcome, then **Pick your Spaces** with Work, Home, Daily routine, Focus and Sleep, each with a one-line description. | | |
 | 1.2 | Untick one Space, continue. | Only the ticked Spaces are created. | | |
 | 1.3 | On "Let Spaces learn which apps you use when", tap **Allow usage access** and allow it; or skip. | With access: "Your apps, sorted" shows apps picked per Space ("Sorting…" first). Without: the usual apps are used. | | |
 | 1.4 | Tap **Looks good**. | Home opens in the first Space, with its own wallpaper and look. | | |
@@ -34,7 +34,7 @@ Mark each row **Pass**, **Fail** or **Blocked**, and note anything odd in the la
 | 2.5 | Tap a pinned app and a dock app. | They open. | | |
 | 2.6 | In Work, read the chip under the date, then tap one of the apps it names (e.g. Instagram). | The chip names the apps that pause ("Instagram, YouTube +2 pause 3 s"); the app shows a countdown with Cancel and Open now. Tapping the chip opens Work's editor. | | |
 | 2.7 | Enter Focus. | Black-text home with a timer ring; notifications held; "Focus done" when the timer ends, then you go back to where you were. | | |
-| 2.8 | Check each built-in Space's look. | Work: Monochrome icons. Family: Glass. Daily routine: Art + clock. Focus: Black text. Sleep: Night (dim, warm). | | |
+| 2.8 | Check each built-in Space's look. | Work: Monochrome icons. Home: Hearth (warm). Daily routine: Art + clock. Focus: Black text. Sleep: Night (dim, warm). | | |
 
 ## 3. Ways to open apps (one per Space)
 
@@ -44,7 +44,7 @@ a Space) › **Open apps as**. Pick a style; the line below the chips says what 
 | # | Steps | Expected | Result | Notes |
 |---|---|---|---|---|
 | 3.1 | In Work, swipe up on home. | **A–Z list** with letters down the side; tap or drag a letter to jump. | | |
-| 3.2 | In Family, swipe up. | **Drawer**: a sheet of big icons slides up over home; tap outside or pull the handle down to close. | | |
+| 3.2 | In Home, swipe up. | **Drawer**: a sheet of big icons slides up over home; tap outside or pull the handle down to close. | | |
 | 3.3 | In Daily routine, swipe up. | **Spiral**: home apps at the centre; drag round (or up/down) to wind out to more apps. | | |
 | 3.4 | In Focus, swipe up. | **Search only**: the keyboard opens; "Type a name to open an app." | | |
 | 3.5 | In Sleep, swipe up. | **Wheel**: one big name at a time; flick to turn, tap the centre one to open. | | |
@@ -139,7 +139,7 @@ a Space) › **Open apps as**. Pick a style; the line below the chips says what 
 
 | # | Steps | Expected | Result | Notes |
 |---|---|---|---|---|
-| 12.1 | Open each Space and watch the home screen for 10 seconds. | The background drifts slowly: Work's silk lines, Family's bubbles rise, Routine's clouds, Focus's stars turn, Sleep's mist, Lounge's bokeh. Text stays readable. *(phone)* | | |
+| 12.1 | Open each Space and watch the home screen for 10 seconds. | The background drifts slowly: Work's silk lines, Home's fireflies blink over the lit windows, Routine's clouds, Focus's stars turn, Sleep's mist, Lounge's bokeh. Text stays readable. *(phone)* | | |
 | 12.2 | Tilt the phone left/right and forward/back. | Layers shift by different amounts (depth); still again when you hold it still. *(phone)* | | |
 | 12.3 | Daily routine at different times (morning, noon, evening, night). | Sky colours, sun or moon position and stars match the time. *(phone)* | | |
 | 12.4 | Settings › Look › turn off **Moving backgrounds**. | Backgrounds stop moving and ignore tilt. | | |
@@ -157,6 +157,18 @@ a Space) › **Open apps as**. Pick a style; the line below the chips says what 
 | 11.4 | Turn sharing off, then on again. | What was waiting is gone. | | |
 | 11.5 | In this build (no key). | "Sending isn't set up in this build · Nothing leaves your phone". | | |
 | 11.6 | Direct build: Settings › Gestures. | Says double-tap lock and notifications on home are in the Play Store version; no Notifications on home section. | | |
+
+## 13. Home, photos and widgets (new)
+
+| # | Do this | Expect | Pass? | Notes |
+|---|---|---|---|---|
+| 13.1 | After updating, open the picker. | The Space once called Family is now **Home**, in the warm **Hearth** look. A name or look you had changed stays as you left it. | | |
+| 13.2 | Open Home with no photos. | "Good morning/afternoon/evening/night", the time and date, a dashed **Add photos of your people** frame, a golden-hour sky with lit windows and fireflies. | | |
+| 13.3 | Tap **Add photos of your people**, pick several photos. | Android's photo picker (no storage permission asked). The photos fill the screen, each drifting and zooming slowly for about 9 s, then fading into the next. The frame disappears. *(phone)* | | |
+| 13.4 | Edit Home › Photos of your people. | Thumbnails; ✕ removes one; tapping one moves it first and marks it **Lock screen**; up to 12. The lock screen shows the first photo. | | |
+| 13.5 | Edit Home › Widgets › **Add a widget**, pick a clock or weather widget. | Widgets listed by app with a preview and grid size. Android may ask once to allow Spaces to create widgets; some widgets ask their own question. The widget appears on Home. *(phone)* | | |
+| 13.6 | In the editor, tap the widget's size (Small/Medium/Large), move it up, remove it. | Home follows each change; a removed widget is gone for good. Up to 4 per Space. | | |
+| 13.7 | Give Work (Monochrome), Glass, Art or Frosted a widget; then switch a Space to Black text or Night. | Widgets show in the first four; Black text and Night show none and the editor says "Not in this look". | | |
 
 ## Known limits (by design)
 

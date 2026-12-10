@@ -1,5 +1,6 @@
 package io.shah.spaceslauncher.ui.theme.art
 
+import io.shah.spaceslauncher.ui.common.WidgetArea
 import io.shah.spaceslauncher.ui.backdrop.Scene
 import io.shah.spaceslauncher.ui.backdrop.rememberSceneDrawer
 import io.shah.spaceslauncher.ui.backdrop.LiveScene
@@ -96,7 +97,7 @@ object ArtTheme : HomeTheme {
             Text(timeText(now), color = tokens.ink, fontSize = 92.sp, fontFamily = tokens.displayFont, fontWeight = FontWeight.Normal, letterSpacing = (-2).sp)
             Text(dateText(now, "EEEE · d MMMM").uppercase(), color = tokens.muted, fontSize = 13.sp, letterSpacing = 3.sp)
             NoteFeed(state, actions, tokens, Modifier.padding(top = 20.dp))
-            Spacer(Modifier.weight(1f))
+            WidgetArea(state, tokens)
             if (state.showChooseApps) Word("CHOOSE UP TO 3 APPS", actions::onChooseApps)
             state.homePinned.forEach { app -> Word(app.label.uppercase() + badgeSuffix(LocalBadges.current, app.ref.pkg)) { actions.onAppTap(app) } }
             Spacer(Modifier.height(20.dp))

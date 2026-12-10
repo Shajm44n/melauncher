@@ -1,6 +1,10 @@
 package io.shah.spaceslauncher.ui.editor
 
 import androidx.compose.foundation.layout.Row
+import io.shah.spaceslauncher.model.showsWidgets
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -95,6 +99,14 @@ fun SpaceEditorScreen(
     /** "Modify system settings" is allowed, so a chosen ringtone can be applied. */
     writeSettings: Boolean = true,
     onAllowWriteSettings: () -> Unit = {},
+    /** Opens the photo picker for several photos; they come back through [SpaceEditorViewModel.addPhotos]. */
+    onPickPhotos: () -> Unit = {},
+    /** Opens the widget picker; the chosen widget comes back through [SpaceEditorViewModel.addWidget]. */
+    onAddWidget: () -> Unit = {},
+    /** A widget was taken off this Space: free its system id. */
+    onWidgetRemoved: (Int) -> Unit = {},
+    /** A widget's name from its provider. */
+    widgetLabel: (String) -> String = { it.substringAfterLast('.') },
 ) {
     val space by vm.space.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
@@ -153,6 +165,39 @@ fun SpaceEditorScreen(
             FormCard {
                 FormRow("Theme art", if (s.wallpaper == WallpaperSpec.ThemeArt) "In use" else null, onClick = { vm.setWallpaper(WallpaperSpec.ThemeArt) })
                 FormRow("Choose a photo…", if (s.wallpaper is WallpaperSpec.Photo) "In use" else null, onClick = onPickPhoto)
+            }
+        }
+        if (s.theme == ThemeId.HEARTH || s.photos.isNotEmpty()) item {
+            SectionTitle("Photos of your people")
+            PhotoGrid(s.photos, onRemove = vm::removePhoto, onFirst = vm::photoFirst)
+            FormCard {
+                if (s.photos.size < SpaceEditorViewModel.MAX_PHOTOS) FormRow("Add photos", color = Form.Accent, onClick = onPickPhotos)
+                FormRow(
+                    if (s.photos.isEmpty()) "Up to ${SpaceEditorViewModel.MAX_PHOTOS} photos" else "${s.photos.size} of ${SpaceEditorViewModel.MAX_PHOTOS}",
+                    "They drift slowly behind home. Tap one to put it first: it also goes on the lock screen.",
+                )
+            }
+        }
+        item {
+            SectionTitle("Widgets")
+            FormCard {
+                if (!s.showsWidgets) {
+                    FormRow("Not in this look", "Black text and Night keep home calm, so they show no widgets.")
+                } else {
+                    s.widgets.forEachIndexed { i, w ->
+                        val label = widgetLabel(w.provider)
+                        FormRow(label) {
+                            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                TextButton(onClick = { vm.setWidgetHeight(w.id, io.shah.spaceslauncher.widgets.WidgetSizes.next(w.heightDp)) }) {
+                                    Text(io.shah.spaceslauncher.widgets.WidgetSizes.name(w.heightDp))
+                                }
+                                if (i > 0) IconButton(onClick = { vm.moveWidgetUp(w.id) }) { Icon(Icons.Outlined.KeyboardArrowUp, "Move $label up", tint = Form.Muted) }
+                                IconButton(onClick = { vm.removeWidget(w.id); onWidgetRemoved(w.id) }) { Icon(Icons.Outlined.Close, "Remove widget $label", tint = Form.Muted) }
+                            }
+                        }
+                    }
+                    if (s.widgets.size < SpaceEditorViewModel.MAX_WIDGETS) FormRow("Add a widget", "Clock, weather, calendar, notes…", color = Form.Accent, onClick = onAddWidget)
+                }
             }
         }
         item {
@@ -445,5 +490,44 @@ internal fun WifiFields(ssid: String, onSsid: (String) -> Unit, wifiAccess: Bool
             FormRow("Allow precise location", color = Form.Accent, onClick = onAllowWifi)
         }
         OutlinedTextField(ssid, onSsid, label = { Text("Network name") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+    }
+}
+
+/** Three photos to a row; the first is marked, each has a remove button. */
+@Composable
+private fun PhotoGrid(photos: List<String>, onRemove: (String) -> Unit, onFirst: (String) -> Unit) {
+    if (photos.isEmpty()) return
+    val loader = io.shah.spaceslauncher.ui.common.LocalPhotoLoader.current
+    Column(Modifier.padding(bottom = 10.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+        photos.chunked(3).forEachIndexed { r, row ->
+            Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                row.forEachIndexed { c, name ->
+                    val i = r * 3 + c
+                    val img by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, name, loader) { value = loader?.load(name, thumb = true) }
+                    androidx.compose.foundation.layout.Box(
+                        Modifier.weight(1f).aspectRatio(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+                            .background(Form.Muted.copy(alpha = 0.2f))
+                            .clickable(onClickLabel = "Put photo ${i + 1} first") { onFirst(name) },
+                    ) {
+                        img?.let {
+                            androidx.compose.foundation.Image(it, null, Modifier.matchParentSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                        }
+                        if (i == 0) Text(
+                            "Lock screen", color = androidx.compose.ui.graphics.Color.White, fontSize = 11.sp,
+                            modifier = Modifier.align(androidx.compose.ui.Alignment.BottomStart).padding(6.dp)
+                                .background(androidx.compose.ui.graphics.Color(0x99000000), androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                        )
+                        IconButton(onClick = { onRemove(name) }, modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd)) {
+                            androidx.compose.foundation.layout.Box(
+                                Modifier.size(28.dp).background(androidx.compose.ui.graphics.Color(0x99000000), androidx.compose.foundation.shape.CircleShape),
+                                contentAlignment = androidx.compose.ui.Alignment.Center,
+                            ) { Icon(Icons.Outlined.Close, "Remove photo ${i + 1}", tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(16.dp)) }
+                        }
+                    }
+                }
+                repeat(3 - row.size) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) }
+            }
+        }
     }
 }

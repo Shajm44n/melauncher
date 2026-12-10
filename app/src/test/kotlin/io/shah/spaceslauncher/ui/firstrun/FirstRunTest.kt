@@ -52,7 +52,7 @@ class FirstRunTest {
     @Test fun nextDisabledWithNoSpaces() {
         show()
         compose.onNodeWithText("Skip").performClick()
-        listOf("Work", "Family", "Daily routine", "Focus", "Sleep").forEach { compose.onNodeWithText(it).performClick() }
+        listOf("Work", "Home", "Daily routine", "Focus", "Sleep").forEach { compose.onNodeWithText(it).performClick() }
         compose.onNodeWithText("Next").assertIsNotEnabled()
     }
 

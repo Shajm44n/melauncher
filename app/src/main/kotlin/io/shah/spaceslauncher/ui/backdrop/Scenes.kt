@@ -15,7 +15,7 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /** A living background: drawn fresh each frame from the time, the phone's tilt and the hour of day. */
-enum class Scene { HOLO, LIQUID, SKY, COSMOS, MOONLIT, EMBERS }
+enum class Scene { HOLO, LIQUID, SKY, COSMOS, MOONLIT, EMBERS, HEARTH }
 
 fun sceneFor(theme: ThemeId): Scene = when (theme) {
     ThemeId.MONO -> Scene.HOLO
@@ -24,6 +24,7 @@ fun sceneFor(theme: ThemeId): Scene = when (theme) {
     ThemeId.BLACK -> Scene.COSMOS
     ThemeId.NIGHT -> Scene.MOONLIT
     ThemeId.FROST -> Scene.EMBERS
+    ThemeId.HEARTH -> Scene.HEARTH
 }
 
 /**
@@ -39,6 +40,7 @@ fun DrawScope.drawScene(scene: Scene, t: Float, tilt: Offset, hour: Float) {
         Scene.COSMOS -> cosmos(time, tilt)
         Scene.MOONLIT -> moonlit(time, tilt)
         Scene.EMBERS -> embers(time, tilt)
+        Scene.HEARTH -> hearth(time, tilt)
     }
 }
 
@@ -302,4 +304,56 @@ private fun DrawScope.embers(t: Float, tilt: Offset) {
         val a = 0.14f + 0.16f * (0.5f + 0.5f * sin(t * b.speed * 3f + b.phase * 2f))
         drawCircle(Brush.radialGradient(0f to b.color.copy(alpha = a), 0.78f to b.color.copy(alpha = a * 0.85f), 1f to b.color.copy(alpha = 0f), center = c, radius = r), r, c)
     }
+}
+
+// ---- Home: golden hour over hills, the windows of homes lighting up, fireflies ----
+
+private val homeLights = Random(41).let { r -> List(26) { Star(r.nextFloat(), r.nextFloat(), 1.2f + r.nextFloat() * 1.6f, r.nextFloat() * 6f, 0.2f + r.nextFloat() * 0.5f) } }
+private val fireflies = Random(43).let { r -> List(28) { Star(r.nextFloat(), 0.45f + r.nextFloat() * 0.5f, 1.2f + r.nextFloat() * 1.8f, r.nextFloat() * 6f, 0.4f + r.nextFloat() * 1.2f) } }
+private val duskClouds = Random(47).let { r -> List(5) { Cloud(r.nextFloat(), 0.30f + r.nextFloat() * 0.2f, 0.8f + r.nextFloat() * 0.9f, 3f + r.nextFloat() * 5f) } }
+
+private fun DrawScope.hearth(t: Float, tilt: Offset) {
+    drawRect(Brush.verticalGradient(0f to Color(0xFF241233), 0.30f to Color(0xFF5B2550), 0.50f to Color(0xFFB4506A), 0.64f to Color(0xFFF58A62), 0.74f to Color(0xFFFFC27E), 1f to Color(0xFFFFC27E)))
+    // A low, breathing sun just above the hills.
+    val sun = Offset(size.width * 0.30f, size.height * 0.655f) + shift(tilt, 0.3f)
+    glow(Color(0xFFFFB061), sun, size.width * 0.95f, 0.55f + 0.06f * sin(t * 0.4f))
+    glow(Color(0xFFFFE2A8), sun, 90f * u, 0.85f)
+    drawCircle(Brush.radialGradient(listOf(Color(0xFFFFF4D8), Color(0xFFFFC77A)), sun, 40f * u), 40f * u, sun)
+    // The first stars, high up where it's already dusk.
+    val s = shift(tilt, 0.15f)
+    warmStars.forEach { st ->
+        drawCircle(Color(0xFFFFE6C8).copy(alpha = (0.1f + 0.4f * twinkle(st, t, 0.5f)) * (1f - st.y)), st.r * 0.8f * u, Offset(size.width * st.x, size.height * 0.32f * st.y) + s)
+    }
+    // Long, soft clouds catching the light.
+    val span = size.width + 440f * u
+    duskClouds.forEach { cl ->
+        val x = ((cl.x * span + t * cl.speed * u) % span) - 220f * u
+        val c = Offset(x, size.height * cl.y) + shift(tilt, 0.5f)
+        for (k in -2..2) glow(Color(0xFFFFB38A), c + Offset(k * 46f * u * cl.scale, (k * k) * 3f * u), 70f * u * cl.scale, 0.16f)
+    }
+    // Hills, far to near, with the lit windows of homes scattered on them.
+    val far = shift(tilt, 0.5f); val mid = shift(tilt, 0.9f); val near = shift(tilt, 1.4f)
+    ridge(size.height * 0.70f, 26f * u, 51, Color(0xFF7A3550), far)
+    homeLights.take(12).forEach { l -> window(l, t, Offset(size.width * l.x, size.height * (0.73f + 0.05f * l.y)) + far, 0.8f) }
+    ridge(size.height * 0.78f, 34f * u, 52, Color(0xFF4A2040), mid)
+    homeLights.drop(12).forEach { l -> window(l, t, Offset(size.width * l.x, size.height * (0.82f + 0.06f * l.y)) + mid, 1.1f) }
+    ridge(size.height * 0.88f, 24f * u, 53, Color(0xFF26122A), near)
+    // Fireflies wander and blink in front of everything.
+    fireflies.forEach { f ->
+        val p = Offset(
+            size.width * f.x + sin(t * f.speed * 0.3f + f.phase) * 40f * u,
+            size.height * f.y + cos(t * f.speed * 0.23f + f.phase * 1.7f) * 30f * u,
+        ) + shift(tilt, 1.6f)
+        val a = (0.5f + 0.5f * sin(t * f.speed + f.phase)).let { it * it }
+        glow(Color(0xFFFFD36B), p, 12f * u * f.r, 0.5f * a)
+        drawCircle(Color(0xFFFFF2C2).copy(alpha = 0.3f + 0.7f * a), f.r * u, p)
+    }
+}
+
+/** A small warm window, glowing a little brighter now and then. */
+private fun DrawScope.window(l: Star, t: Float, at: Offset, scale: Float) {
+    val a = 0.65f + 0.35f * twinkle(l, t, 0.15f)
+    glow(Color(0xFFFFB45C), at, 14f * u * scale, 0.45f * a)
+    val w = 3.2f * u * scale * l.r; val h = 2.6f * u * scale * l.r
+    drawRect(Color(0xFFFFE0A0).copy(alpha = a), at - Offset(w / 2, h / 2), Size(w, h))
 }

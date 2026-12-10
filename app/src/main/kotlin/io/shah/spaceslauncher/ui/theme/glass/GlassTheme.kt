@@ -1,5 +1,6 @@
 package io.shah.spaceslauncher.ui.theme.glass
 
+import io.shah.spaceslauncher.ui.common.WidgetArea
 import io.shah.spaceslauncher.ui.backdrop.Scene
 import io.shah.spaceslauncher.ui.backdrop.rememberSceneDrawer
 import io.shah.spaceslauncher.ui.backdrop.LiveScene
@@ -128,7 +129,7 @@ object GlassTheme : HomeTheme {
                 }
             }
             NoteFeed(state, actions, tokens, Modifier.padding(top = 20.dp))
-            Spacer(Modifier.weight(1f))
+            WidgetArea(state, tokens)
             val pinned = state.homePinned
             if (state.showChooseApps) {
                 GlassPanel(backdrop, Modifier.fillMaxWidth()) {

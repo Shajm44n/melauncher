@@ -63,7 +63,7 @@ class ScenesTest {
     @Test fun eachThemeHasItsScene() {
         assertEquals(
             mapOf(ThemeId.MONO to Scene.HOLO, ThemeId.GLASS to Scene.LIQUID, ThemeId.ART to Scene.SKY, ThemeId.BLACK to Scene.COSMOS,
-                ThemeId.NIGHT to Scene.MOONLIT, ThemeId.FROST to Scene.EMBERS),
+                ThemeId.NIGHT to Scene.MOONLIT, ThemeId.FROST to Scene.EMBERS, ThemeId.HEARTH to Scene.HEARTH),
             ThemeId.entries.associateWith(::sceneFor),
         )
     }

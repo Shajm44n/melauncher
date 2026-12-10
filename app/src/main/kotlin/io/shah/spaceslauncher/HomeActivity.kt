@@ -13,6 +13,7 @@ import android.service.quicksettings.TileService
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -30,6 +31,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import io.shah.spaceslauncher.effects.WallpaperFiles
 import io.shah.spaceslauncher.model.Presets
 import io.shah.spaceslauncher.model.WallpaperSpec
+import io.shah.spaceslauncher.model.plusWidget
 import io.shah.spaceslauncher.system.SpaceShortcuts
 import io.shah.spaceslauncher.system.SwitchSpaceReceiver
 import io.shah.spaceslauncher.ui.HomeHost
@@ -53,6 +55,7 @@ class HomeActivity : ComponentActivity() {
         data object Home : Screen
         data class Editor(val id: String) : Screen
         data object Settings : Screen
+        data class WidgetPicker(val id: String) : Screen
     }
 
     private var screen by mutableStateOf<Screen>(Screen.Home)
@@ -162,8 +165,104 @@ class HomeActivity : ComponentActivity() {
         }
     }
 
+    /** Several photos of your people for a Space's home: copied into app storage, then added after the ones there. */
+    private val pickPhotos = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(io.shah.spaceslauncher.ui.editor.SpaceEditorViewModel.MAX_PHOTOS)) { uris ->
+        val id = photoSpaceId ?: return@registerForActivityResult
+        if (uris.isEmpty()) return@registerForActivityResult
+        val editor = photoFor
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val names = uris.mapNotNull { WallpaperFiles.importPhoto(this@HomeActivity, it) }
+            when {
+                names.isEmpty() -> editor?.photoFailed()
+                editor != null -> editor.addPhotos(names)
+                else -> {
+                    val max = io.shah.spaceslauncher.ui.editor.SpaceEditorViewModel.MAX_PHOTOS
+                    container.store.update { c -> c.copy(spaces = c.spaces.map { s -> if (s.id == id) s.copy(photos = (s.photos + names).take(max)) else s }) }
+                    container.controller.reapplyCurrent()
+                }
+            }
+        }
+    }
+
+    private fun askForPhotos(spaceId: String, editor: SpaceEditorViewModel?) {
+        photoFor = editor; photoSpaceId = spaceId
+        pickPhotos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    }
+
+    private val widgetLabels = mutableMapOf<String, String>()
+
+    private val photoLoader = io.shah.spaceslauncher.ui.common.PhotoLoader { name, thumb ->
+        withContext(kotlinx.coroutines.Dispatchers.IO) { WallpaperFiles.load(this@HomeActivity, name, thumb)?.asImageBitmap() }
+    }
+
+    // ---- widgets ----
+
+    private val widgetHost by lazy { io.shah.spaceslauncher.widgets.WidgetHost(this) }
+
+    /** A widget being added (its id, Space, provider and starting height), kept across recreation. */
+    private data class PendingWidget(val id: Int, val spaceId: String, val provider: String, val heightDp: Int)
+    private var pendingWidget: PendingWidget? = null
+
+    /** Android's "allow Spaces to create widgets?" question, shown the first time. */
+    private val bindWidget = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val p = pendingWidget ?: return@registerForActivityResult
+        if (r.resultCode == RESULT_OK) configureOrPlace(p) else cancelWidget(p)
+    }
+
+    private fun startWidget(spaceId: String, choice: io.shah.spaceslauncher.ui.widgets.WidgetChoice) {
+        val info = widgetHost.providerInfo(choice.provider)
+        if (info == null) { android.widget.Toast.makeText(this, "That widget isn't available any more", android.widget.Toast.LENGTH_SHORT).show(); return }
+        val p = PendingWidget(widgetHost.allocate(), spaceId, choice.provider, choice.startHeightDp)
+        pendingWidget = p
+        if (widgetHost.bind(p.id, info)) configureOrPlace(p)
+        else runCatching { bindWidget.launch(widgetHost.bindIntent(p.id, info)) }.onFailure { cancelWidget(p) }
+    }
+
+    /** Widgets with settings ask their question first; the rest go straight onto the Space. */
+    private fun configureOrPlace(p: PendingWidget) {
+        if (widgetHost.info(p.id)?.configure != null) {
+            val asked = runCatching { widgetHost.host.startAppWidgetConfigureActivityForResult(this, p.id, 0, REQ_CONFIGURE_WIDGET, null) }.isSuccess
+            if (asked) return
+        }
+        placeWidget(p)
+    }
+
+    @Deprecated("Widget configuration still reports through onActivityResult")
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQ_CONFIGURE_WIDGET) return
+        val p = pendingWidget ?: return
+        if (resultCode == RESULT_OK) placeWidget(p) else cancelWidget(p)
+    }
+
+    private fun placeWidget(p: PendingWidget) {
+        pendingWidget = null
+        lifecycleScope.launch {
+            var placed = false
+            container.store.update { c ->
+                c.copy(spaces = c.spaces.map { s ->
+                    if (s.id != p.spaceId) s
+                    else s.plusWidget(io.shah.spaceslauncher.model.WidgetRef(p.id, p.provider, p.heightDp))?.also { placed = true } ?: s.also { placed = false }
+                })
+            }
+            if (!placed) widgetHost.free(p.id)
+        }
+        screen = Screen.Editor(p.spaceId)
+    }
+
+    private fun cancelWidget(p: PendingWidget) {
+        pendingWidget = null
+        widgetHost.free(p.id)
+        screen = Screen.Editor(p.spaceId)
+    }
+
+    override fun onStart() { super.onStart(); widgetHost.start() }
+    override fun onStop() { super.onStop(); widgetHost.stop() }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        pendingWidget?.let { outState.putIntArray(WIDGET_IDS, intArrayOf(it.id, it.heightDp)); outState.putStringArray(WIDGET_NAMES, arrayOf(it.spaceId, it.provider)) }
         photoSpaceId?.let { outState.putString(PHOTO_FOR, it) }
     }
     private val exportBackup = registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
@@ -178,9 +277,17 @@ class HomeActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // A launcher never closes on Back: Back leaves the editor or settings, otherwise returns home.
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() = if (screen != Screen.Home) screen = Screen.Home else vm.onHome()
+            override fun handleOnBackPressed() = when (val s = screen) {
+                is Screen.WidgetPicker -> screen = Screen.Editor(s.id)
+                Screen.Home -> vm.onHome()
+                else -> screen = Screen.Home
+            }
         })
         photoSpaceId = savedInstanceState?.getString(PHOTO_FOR)
+        val wIds = savedInstanceState?.getIntArray(WIDGET_IDS); val wNames = savedInstanceState?.getStringArray(WIDGET_NAMES)
+        if (wIds != null && wNames != null) pendingWidget = PendingWidget(wIds[0], wNames[0], wNames[1], wIds[1])
+        // Free widget ids no Space uses (a deleted Space, an add that was abandoned).
+        if (pendingWidget == null) lifecycleScope.launch { container.store.config.first()?.let(widgetHost::prune) }
         if (savedInstanceState == null) handleSwitchIntent(intent)
         container.syncSystemSurfaces(this)
         setContent {
@@ -199,7 +306,7 @@ class HomeActivity : ComponentActivity() {
             val apps by container.catalog.apps.collectAsStateWithLifecycle()
             val resolve = { slot: io.shah.spaceslauncher.model.Slot -> container.catalog.resolve(slot, container.roles::appFor) }
             when (val s = screen) {
-                is Screen.Editor -> FormTheme {
+                is Screen.Editor -> CompositionLocalProvider(io.shah.spaceslauncher.ui.common.LocalPhotoLoader provides photoLoader) { FormTheme {
                     val editor: SpaceEditorViewModel = viewModel(key = "edit-${s.id}", factory = viewModelFactory { initializer { SpaceEditorViewModel(container.store, s.id, onChanged = container.controller::reapplyCurrent) } })
                     SpaceEditorScreen(
                         editor, apps, resolve, quietAccess, onAllowQuiet = ::openQuietAccess,
@@ -225,7 +332,19 @@ class HomeActivity : ComponentActivity() {
                         onScheduleOn = { if (android.os.Build.VERSION.SDK_INT >= 33) ask(android.Manifest.permission.POST_NOTIFICATIONS, openSettings = false) },
                         is24Hour = android.text.format.DateFormat.is24HourFormat(this@HomeActivity),
                         onClose = { screen = Screen.Home },
+                        onPickPhotos = { askForPhotos(s.id, editor) },
+                        onAddWidget = { screen = Screen.WidgetPicker(s.id) },
+                        onWidgetRemoved = widgetHost::free,
+                        widgetLabel = { p -> widgetLabels.getOrPut(p) { widgetHost.label(p) } },
                     )
+                } }
+                is Screen.WidgetPicker -> FormTheme {
+                    val choices by androidx.compose.runtime.produceState<List<io.shah.spaceslauncher.ui.widgets.WidgetChoice>?>(null) {
+                        value = withContext(kotlinx.coroutines.Dispatchers.IO) { widgetHost.choices() }
+                    }
+                    choices?.let { list ->
+                        io.shah.spaceslauncher.ui.widgets.WidgetPickerScreen(list, onPick = { startWidget(s.id, it) }, onClose = { screen = Screen.Editor(s.id) })
+                    }
                 }
                 Screen.Settings -> FormTheme {
                     SettingsScreen(
@@ -260,7 +379,7 @@ class HomeActivity : ComponentActivity() {
                     val photo by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, wallpaperSpec) {
                         value = space?.let { withContext(kotlinx.coroutines.Dispatchers.IO) { container.wallpaper.currentBitmap(it) } }
                     }
-                    CompositionLocalProvider(LocalIconLoader provides container.icons, LocalWallpaper provides photo) {
+                    CompositionLocalProvider(LocalIconLoader provides container.icons, LocalWallpaper provides photo, io.shah.spaceslauncher.ui.common.LocalPhotoLoader provides photoLoader, io.shah.spaceslauncher.ui.common.LocalWidgetRenderer provides widgetHost.renderer) {
                         state?.let { HomeHost(it, vm) }
                     }
                 }
@@ -334,6 +453,7 @@ class HomeActivity : ComponentActivity() {
         screen = when (nav) {
             is HomeViewModel.Nav.EditSpace -> Screen.Editor(nav.id)
             HomeViewModel.Nav.Settings -> Screen.Settings
+            is HomeViewModel.Nav.AddPhotos -> { askForPhotos(nav.id, null); return }
             HomeViewModel.Nav.Lock -> {
                 container.analytics.track(io.shah.spaceslauncher.analytics.Event("lock_used"))
                 if (!io.shah.spaceslauncher.lock.LockService.lock()) {
@@ -348,5 +468,8 @@ class HomeActivity : ComponentActivity() {
     companion object {
         const val EXTRA_OPEN_PICKER = "open_picker"
         private const val PHOTO_FOR = "photoFor"
+        private const val WIDGET_IDS = "widgetIds"
+        private const val WIDGET_NAMES = "widgetNames"
+        private const val REQ_CONFIGURE_WIDGET = 0x5ACE
     }
 }
