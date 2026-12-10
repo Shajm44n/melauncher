@@ -10,7 +10,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import io.shah.spaceslauncher.control.SpaceController
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import io.shah.spaceslauncher.effects.WallpaperFiles
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import io.shah.spaceslauncher.apps.AppCatalog
@@ -54,7 +56,17 @@ class AppContainer(context: Context) {
     val effects: SpaceEffects = DeviceSpaceEffects(wallpaper, quiet)
 
     /** Work that outlives a screen: tile taps, intents, shortcut publishing. */
-    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val scope = CoroutineScope(
+        SupervisorJob() + Dispatchers.Default +
+            // A failure in background work must never take the launcher process down.
+            CoroutineExceptionHandler { _, e -> android.util.Log.w("Spaces", "background task failed", e) },
+    )
+
+    /** Secret that marks our own shortcut intents (see SpaceShortcuts.spaceIdFrom). Made once per install. */
+    val shortcutToken: String by lazy {
+        val prefs = app.getSharedPreferences("fx", Context.MODE_PRIVATE)
+        prefs.getString("shortcutToken", null) ?: java.util.UUID.randomUUID().toString().also { prefs.edit().putString("shortcutToken", it).apply() }
+    }
     val controller = SpaceController(store, effects)
 
     /**
@@ -65,7 +77,12 @@ class AppContainer(context: Context) {
         if (syncing) return
         syncing = true
         // Icon overrides follow the current Space.
-        scope.launch { store.config.filterNotNull().collect { c -> iconOverrides = SpaceSwitcher.current(c).iconOverrides } }
+        scope.launch {
+            store.config.filterNotNull().collect { c ->
+                iconOverrides = SpaceSwitcher.current(c).iconOverrides
+                runCatching { WallpaperFiles.prune(WallpaperFiles.dir(app), c) }
+            }
+        }
         scope.launch {
             store.config.filterNotNull()
                 .distinctUntilChanged { a, b ->
@@ -73,7 +90,7 @@ class AppContainer(context: Context) {
                         SpaceSwitcher.current(a).id == SpaceSwitcher.current(b).id
                 }
                 .collect { c ->
-                    SpaceShortcuts.publish(app, c)
+                    SpaceShortcuts.publish(app, c, shortcutToken)
                     runCatching { TileService.requestListeningState(app, ComponentName(app, SpaceTileService::class.java)) }
                 }
         }

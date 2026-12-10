@@ -3,7 +3,7 @@ package io.shah.spaceslauncher.effects
 import android.app.WallpaperManager
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas
@@ -38,16 +38,16 @@ class WallpaperApplier(
         val key = sourceKey(space)
         if (prefs.getString(LAST, null) == key) return@withContext
         val bitmap = when (val w = space.wallpaper) {
-            is WallpaperSpec.Photo -> BitmapFactory.decodeFile(File(dir, w.fileName).path) ?: return@withContext
+            is WallpaperSpec.Photo -> WallpaperFiles.decodeForScreen(app, ImageDecoder.createSource(File(dir, w.fileName))) ?: return@withContext
             WallpaperSpec.ThemeArt -> renderArt(space).asAndroidBitmap()
         }
         (write ?: { writeBoth(WallpaperManager.getInstance(app), it) })(bitmap)
         prefs.edit().putString(LAST, key).apply()
     }
 
-    /** The photo to show behind the home screen, or null when the theme draws its own art. */
+    /** The photo to show behind the home screen, or null when the theme draws its own art. Call off the main thread. */
     fun currentBitmap(space: Space): ImageBitmap? = (space.wallpaper as? WallpaperSpec.Photo)
-        ?.let { BitmapFactory.decodeFile(File(dir, it.fileName).path)?.asImageBitmap() }
+        ?.let { WallpaperFiles.decodeForScreen(app, ImageDecoder.createSource(File(dir, it.fileName)))?.asImageBitmap() }
 
     private fun sourceKey(space: Space): String = when (val w = space.wallpaper) {
         is WallpaperSpec.Photo -> File(dir, w.fileName).let { "photo:${it.name}:${it.length()}:${it.lastModified()}" }

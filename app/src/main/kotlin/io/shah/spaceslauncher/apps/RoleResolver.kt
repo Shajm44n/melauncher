@@ -18,12 +18,32 @@ interface RoleLookup {
 class RoleResolver(context: Context, private val catalog: AppCatalog) : RoleLookup {
     private val pm = context.packageManager
 
-    override fun appFor(role: Role): InstalledApp? {
+    // Lookups ask PackageManager (binder calls); cache them until the installed apps change.
+    private var cachedFor: List<InstalledApp>? = null
+    private val roleCache = mutableMapOf<Role, InstalledApp?>()
+    private val groupCache = mutableMapOf<RoleGroup, Set<String>>()
+
+    @Synchronized private fun fresh() {
+        val apps = catalog.apps.value
+        if (cachedFor !== apps) { cachedFor = apps; roleCache.clear(); groupCache.clear() }
+    }
+
+    override fun appFor(role: Role): InstalledApp? = synchronized(this) {
+        fresh()
+        if (role in roleCache) roleCache[role] else lookup(role).also { roleCache[role] = it }
+    }
+
+    override fun packagesFor(group: RoleGroup): Set<String> = synchronized(this) {
+        fresh()
+        groupCache.getOrPut(group) { lookupGroup(group) }
+    }
+
+    private fun lookup(role: Role): InstalledApp? {
         intentFor(role)?.let { intent -> fromIntent(intent)?.let { return it } }
         return listFor(role).firstNotNullOfOrNull { catalog.findPackage(it) }
     }
 
-    override fun packagesFor(group: RoleGroup): Set<String> = when (group) {
+    private fun lookupGroup(group: RoleGroup): Set<String> = when (group) {
         RoleGroup.SOCIAL -> SOCIAL.filterTo(mutableSetOf()) { catalog.findPackage(it) != null }
         RoleGroup.WORK_MAIL -> {
             val installed = MAIL_APPS.filter { catalog.findPackage(it) != null }

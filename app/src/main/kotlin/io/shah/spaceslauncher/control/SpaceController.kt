@@ -40,6 +40,13 @@ class SpaceController(
         SwitchOutcome(null, result.hint).also { _outcomes.tryEmit(it) }
     }
 
+    /** The current Space was edited, deleted or replaced by an import: apply its effects again. */
+    suspend fun reapplyCurrent() = mutex.withLock {
+        val c = store.config.first() ?: return@withLock
+        val result = effects.onChanged(SpaceSwitcher.current(c))
+        if (result.hint != null) _outcomes.tryEmit(SwitchOutcome(null, result.hint))
+    }
+
     /** Null when nothing changed. */
     suspend fun switch(transform: (LauncherConfig) -> LauncherConfig): SwitchOutcome? = mutex.withLock {
         val c = store.config.first() ?: return@withLock null

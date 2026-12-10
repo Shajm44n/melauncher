@@ -26,7 +26,9 @@ class SettingsViewModelTest {
     private val start = Presets.initialConfig(setOf("work", "family"), ThemeId.GLASS)
     private val store = FakeConfigRepository(start)
     private val c get() = store.config.value!!
-    private fun vm() = SettingsViewModel(store, tmp.root)
+    private var changes = 0
+    private fun vm(io: kotlinx.coroutines.CoroutineDispatcher = UnconfinedTestDispatcher()) =
+        SettingsViewModel(store, tmp.root, io = io, onChanged = { changes++ })
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
     @After fun tearDown() = Dispatchers.resetMain()
@@ -61,17 +63,35 @@ class SettingsViewModelTest {
     @Test fun exportThenImportRoundTrips() {
         val vm = vm()
         val out = ByteArrayOutputStream()
-        vm.export(out)
+        vm.export { out }
         vm.setHomeSpace("family")
-        vm.import(ByteArrayInputStream(out.toByteArray()))
+        vm.import { ByteArrayInputStream(out.toByteArray()) }
         assertEquals(start.homeSpaceId, c.homeSpaceId)
         assertEquals("Backup restored", vm.message.value)
     }
 
     @Test fun importErrorChangesNothing() {
         val vm = vm()
-        vm.import(ByteArrayInputStream("not a zip".toByteArray()))
+        vm.import { ByteArrayInputStream("not a zip".toByteArray()) }
         assertEquals(start, c)
         assertEquals("That file isn't a Spaces backup.", vm.message.value)
+    }
+
+    @Test fun backupRunsOnIoDispatcherNotMain() {
+        val io = kotlinx.coroutines.test.StandardTestDispatcher()
+        val vm = vm(io)
+        vm.export { ByteArrayOutputStream() }
+        assertEquals(null, vm.message.value) // nothing ran on the calling thread
+        io.scheduler.advanceUntilIdle()
+        assertEquals("Backup saved", vm.message.value)
+    }
+
+    @Test fun importAndDeleteReapplyEffects() {
+        val vm = vm()
+        val out = ByteArrayOutputStream(); vm.export { out }
+        vm.import { ByteArrayInputStream(out.toByteArray()) }
+        assertEquals(1, changes)
+        vm.deleteSpace("family")
+        assertEquals(2, changes)
     }
 }

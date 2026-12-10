@@ -52,4 +52,26 @@ class SpaceEffectsTest {
         assertEquals(HeldSummary("Focus", 80), effects.onLeave(focus, entered))
         assertNull(effects.onLeave(family, entered)) // not a quiet Space
     }
+
+    @Test fun leaveRestoresEvenIfSpaceNoLongerQuiet() = runTest {
+        shadowOf(nm).setNotificationPolicyAccessGranted(true)
+        effects.onEnter(focus)
+        effects.onLeave(focus.copy(quiet = focus.quiet.copy(enabled = false)), now) // quiet was switched off in the editor
+        assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, nm.currentInterruptionFilter)
+    }
+
+    @Test fun changedTurnsDndOffWhenQuietSwitchedOff() = runTest {
+        shadowOf(nm).setNotificationPolicyAccessGranted(true)
+        effects.onEnter(focus)
+        effects.onChanged(focus.copy(quiet = focus.quiet.copy(enabled = false)))
+        assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, nm.currentInterruptionFilter)
+        effects.onChanged(focus)
+        assertEquals(NotificationManager.INTERRUPTION_FILTER_PRIORITY, nm.currentInterruptionFilter)
+    }
+
+    @Test fun accessHintShownOncePerSpace() = runTest {
+        shadowOf(nm).setNotificationPolicyAccessGranted(false)
+        assertEquals("Allow Do Not Disturb access to keep Focus quiet", effects.onEnter(focus).hint)
+        assertNull(effects.onEnter(focus).hint)
+    }
 }

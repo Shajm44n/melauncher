@@ -9,19 +9,27 @@ import io.shah.spaceslauncher.model.Slot
 import io.shah.spaceslauncher.model.Space
 import io.shah.spaceslauncher.switching.LastSpaceException
 import io.shah.spaceslauncher.switching.SpaceSwitcher
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.UUID
 
 /** Settings for the whole launcher: dock, gestures, home Space, Spaces list, backup. */
-class SettingsViewModel(private val store: ConfigRepository, private val photosDir: File) : ViewModel() {
+class SettingsViewModel(
+    private val store: ConfigRepository,
+    private val photosDir: File,
+    private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val onChanged: suspend () -> Unit = {},
+) : ViewModel() {
     val config: StateFlow<LauncherConfig?> = store.config.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val _message = MutableStateFlow<String?>(null)
@@ -56,25 +64,29 @@ class SettingsViewModel(private val store: ConfigRepository, private val photosD
         viewModelScope.launch {
             var failed = false
             store.update { c -> try { SpaceSwitcher.delete(c, id) } catch (_: LastSpaceException) { failed = true; c } }
-            if (failed) _message.value = "Keep at least one Space"
+            if (failed) _message.value = "Keep at least one Space" else onChanged()
         }
     }
 
     /** Writes the backup and closes [out]. */
-    fun export(out: OutputStream) {
+    fun export(open: () -> OutputStream?) {
         viewModelScope.launch {
             val c = store.config.first() ?: return@launch
-            _message.value = runCatching { out.use { Backup.export(c, photosDir, it) } }
-                .fold({ "Backup saved" }, { "Couldn't save the backup" })
+            // Zip and file work, and opening the (maybe network-backed) document, stay off the main thread.
+            _message.value = withContext(io) {
+                runCatching { (open() ?: error("no file")).use { Backup.export(c, photosDir, it) } }
+            }.fold({ "Backup saved" }, { "Couldn't save the backup" })
         }
     }
 
     /** Reads a backup and closes [input]. Any problem leaves the current setup as it is. */
-    fun import(input: InputStream) {
+    fun import(open: () -> InputStream?) {
         viewModelScope.launch {
-            val result = input.use { Backup.import(it, photosDir) }
+            val result = withContext(io) {
+                runCatching { open() ?: error("Couldn't open that file") }.fold({ s -> s.use { Backup.import(it, photosDir) } }, { Result.failure(it) })
+            }
             result.fold(
-                { c -> store.replace(c); _message.value = "Backup restored" },
+                { c -> store.replace(c); onChanged(); _message.value = "Backup restored" },
                 { e -> _message.value = e.message ?: "Couldn't read that backup" },
             )
         }

@@ -23,7 +23,13 @@ class QuietNotifications(context: Context) {
     fun enter(rule: QuietRule): Boolean {
         if (!hasAccess()) return false
         return runCatching {
-            if (!prefs.contains(PREV)) prefs.edit().putInt(PREV, nm.currentInterruptionFilter).apply()
+            if (!prefs.contains(PREV)) {
+                // Remember the user's own filter and policy: on Android 10–14 setting a policy replaces theirs.
+                val p: Policy? = runCatching { nm.notificationPolicy }.getOrNull()
+                prefs.edit().putInt(PREV, nm.currentInterruptionFilter).apply {
+                    if (p != null) putInt(P_CAT, p.priorityCategories).putInt(P_CALLS, p.priorityCallSenders).putInt(P_MSGS, p.priorityMessageSenders)
+                }.apply()
+            }
             nm.notificationPolicy = policyFor(rule)
             nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY)
             prefs.edit().putInt(OURS, NotificationManager.INTERRUPTION_FILTER_PRIORITY).apply()
@@ -31,11 +37,16 @@ class QuietNotifications(context: Context) {
         }.getOrDefault(false)
     }
 
+    /** True while we have DND state of the user's saved, to put back. */
+    fun isHolding(): Boolean = prefs.contains(PREV)
+
     fun leave() {
         val prev = prefs.getInt(PREV, -1)
         val ours = prefs.getInt(OURS, -1)
-        prefs.edit().remove(PREV).remove(OURS).apply()
+        val policy = if (prefs.contains(P_CAT)) Policy(prefs.getInt(P_CAT, 0), prefs.getInt(P_CALLS, 0), prefs.getInt(P_MSGS, 0)) else null
+        prefs.edit().remove(PREV).remove(OURS).remove(P_CAT).remove(P_CALLS).remove(P_MSGS).apply()
         if (prev < 0 || !hasAccess()) return
+        runCatching { policy?.let { nm.notificationPolicy = it } }
         runCatching { if (nm.currentInterruptionFilter == ours) nm.setInterruptionFilter(prev) }
     }
 
@@ -50,5 +61,8 @@ class QuietNotifications(context: Context) {
         return Policy(categories, senders, senders)
     }
 
-    private companion object { const val PREV = "prevFilter"; const val OURS = "ourFilter" }
+    private companion object {
+        const val PREV = "prevFilter"; const val OURS = "ourFilter"
+        const val P_CAT = "prevPolicyCategories"; const val P_CALLS = "prevPolicyCalls"; const val P_MSGS = "prevPolicyMessages"
+    }
 }

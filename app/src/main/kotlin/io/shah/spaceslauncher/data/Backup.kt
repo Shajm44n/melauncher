@@ -70,6 +70,8 @@ object Backup {
 
     private fun validate(c: LauncherConfig) {
         if (c.spaces.isEmpty()) throw BackupError.Invalid("it has no Spaces")
+        if (c.spaces.any { it.id.isBlank() || it.id.length > 64 }) throw BackupError.Invalid("a Space has no id")
+        if (c.spaces.any { it.name.isBlank() || it.name.length > 60 }) throw BackupError.Invalid("a Space has no name")
         val ids = c.spaces.map { it.id }
         if (ids.toSet().size != ids.size) throw BackupError.Invalid("two Spaces share an id")
         if (c.currentId !in ids) throw BackupError.Invalid("the current Space is missing")

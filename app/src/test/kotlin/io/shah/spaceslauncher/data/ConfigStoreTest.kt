@@ -1,5 +1,6 @@
 package io.shah.spaceslauncher.data
 
+import org.junit.Assert.assertTrue
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import io.shah.spaceslauncher.model.Presets
@@ -39,5 +40,13 @@ class ConfigStoreTest {
         assertEquals("focus", c.currentId)
         assertEquals(listOf("work", "focus"), c.spaces.map { it.id })
         job2.cancelAndJoin()
+    }
+
+    @Test fun corruptFileReadsAsFirstRunInsteadOfCrashing() = runBlocking {
+        ConfigStore.file(context).apply { parentFile!!.mkdirs(); writeText("{ not json") }
+        val job = SupervisorJob()
+        assertNull(ConfigStore(context, CoroutineScope(Dispatchers.IO + job)).config.first())
+        job.cancelAndJoin()
+        assertTrue(java.io.File(ConfigStore.file(context).parentFile, "config.corrupt.json").exists())
     }
 }

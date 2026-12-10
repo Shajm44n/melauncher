@@ -10,4 +10,7 @@ data class EffectResult(val hint: String? = null)
 interface SpaceEffects {
     suspend fun onEnter(space: Space): EffectResult
     suspend fun onLeave(space: Space, enteredAtMs: Long): HeldSummary?
+
+    /** The current Space's look or quiet settings were edited, or a backup replaced it: apply it again. */
+    suspend fun onChanged(space: Space): EffectResult = EffectResult()
 }

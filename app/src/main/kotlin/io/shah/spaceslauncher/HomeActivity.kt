@@ -25,6 +25,7 @@ import io.shah.spaceslauncher.effects.WallpaperFiles
 import io.shah.spaceslauncher.model.Presets
 import io.shah.spaceslauncher.model.ThemeId
 import io.shah.spaceslauncher.model.WallpaperSpec
+import io.shah.spaceslauncher.system.SpaceShortcuts
 import io.shah.spaceslauncher.system.SwitchSpaceReceiver
 import io.shah.spaceslauncher.ui.HomeHost
 import io.shah.spaceslauncher.ui.HomeViewModel
@@ -38,6 +39,7 @@ import io.shah.spaceslauncher.ui.settings.SettingsScreen
 import io.shah.spaceslauncher.ui.settings.SettingsViewModel
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class HomeActivity : ComponentActivity() {
     private val container by lazy { (application as App).container }
@@ -60,7 +62,7 @@ class HomeActivity : ComponentActivity() {
     }
 
     private val settingsVm: SettingsViewModel by viewModels {
-        viewModelFactory { initializer { SettingsViewModel(container.store, WallpaperFiles.dir(this@HomeActivity)) } }
+        viewModelFactory { initializer { SettingsViewModel(container.store, WallpaperFiles.dir(this@HomeActivity), onChanged = container.controller::reapplyCurrent) } }
     }
 
     private val homeRole = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
@@ -75,10 +77,10 @@ class HomeActivity : ComponentActivity() {
         }
     }
     private val exportBackup = registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
-        uri?.let { contentResolver.openOutputStream(it) }?.let(settingsVm::export)
+        if (uri != null) settingsVm.export { contentResolver.openOutputStream(uri) }
     }
     private val importBackup = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        uri?.let { contentResolver.openInputStream(it) }?.let(settingsVm::import)
+        if (uri != null) settingsVm.import { contentResolver.openInputStream(uri) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -101,7 +103,7 @@ class HomeActivity : ComponentActivity() {
             val resolve = { slot: io.shah.spaceslauncher.model.Slot -> container.catalog.resolve(slot, container.roles::appFor) }
             when (val s = screen) {
                 is Screen.Editor -> FormTheme {
-                    val editor: SpaceEditorViewModel = viewModel(key = "edit-${s.id}", factory = viewModelFactory { initializer { SpaceEditorViewModel(container.store, s.id) } })
+                    val editor: SpaceEditorViewModel = viewModel(key = "edit-${s.id}", factory = viewModelFactory { initializer { SpaceEditorViewModel(container.store, s.id, onChanged = container.controller::reapplyCurrent) } })
                     SpaceEditorScreen(
                         editor, apps, resolve, quietAccess, onAllowQuiet = ::openQuietAccess,
                         onPickPhoto = { photoFor = editor; pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
@@ -120,7 +122,10 @@ class HomeActivity : ComponentActivity() {
                 Screen.Home -> {
                     val state by vm.state.collectAsStateWithLifecycle()
                     val wallpaperSpec = state?.space?.wallpaper
-                    val photo = remember(wallpaperSpec) { state?.space?.let(container.wallpaper::currentBitmap) }
+                    val space = state?.space
+                    val photo by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, wallpaperSpec) {
+                        value = space?.let { withContext(kotlinx.coroutines.Dispatchers.IO) { container.wallpaper.currentBitmap(it) } }
+                    }
                     CompositionLocalProvider(LocalIconLoader provides container.icons, LocalWallpaper provides photo) {
                         state?.let { HomeHost(it, vm) }
                     }
@@ -145,7 +150,7 @@ class HomeActivity : ComponentActivity() {
         when {
             intent == null -> Unit
             intent.action == SwitchSpaceReceiver.ACTION ->
-                intent.getStringExtra(SwitchSpaceReceiver.EXTRA_ID)?.let(vm::onSelectSpace)
+                SpaceShortcuts.spaceIdFrom(intent, container.shortcutToken)?.let(vm::onSelectSpace)
             intent.action == TileService.ACTION_QS_TILE_PREFERENCES || intent.getBooleanExtra(EXTRA_OPEN_PICKER, false) ->
                 vm.onOpenPicker()
         }

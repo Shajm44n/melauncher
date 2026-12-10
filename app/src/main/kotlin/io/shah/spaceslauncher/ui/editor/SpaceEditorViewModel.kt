@@ -20,7 +20,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** Edits one Space. Every change is saved at once; there is no Save button. */
-class SpaceEditorViewModel(private val store: ConfigRepository, private val spaceId: String) : ViewModel() {
+class SpaceEditorViewModel(
+    private val store: ConfigRepository,
+    private val spaceId: String,
+    private val onChanged: suspend () -> Unit = {},
+) : ViewModel() {
     companion object {
         const val MAX_PINNED = 8
         const val MAX_DOCK = 4
@@ -38,9 +42,11 @@ class SpaceEditorViewModel(private val store: ConfigRepository, private val spac
 
     fun clearError() { _error.value = null }
 
-    private fun edit(change: (Space) -> Space) {
+    /** [reapply]: the change affects wallpaper or Do Not Disturb, so effects run again. */
+    private fun edit(reapply: Boolean = false, change: (Space) -> Space) {
         viewModelScope.launch {
             store.update { c -> c.copy(spaces = c.spaces.map { if (it.id == spaceId) change(it) else it }) }
+            if (reapply) onChanged()
         }
     }
 
@@ -51,8 +57,8 @@ class SpaceEditorViewModel(private val store: ConfigRepository, private val spac
         edit { it.copy(name = clean.take(30)) }
     }
 
-    fun setTheme(theme: ThemeId) = edit { it.copy(theme = theme) }
-    fun setWallpaper(spec: WallpaperSpec) = edit { it.copy(wallpaper = spec) }
+    fun setTheme(theme: ThemeId) = edit(reapply = true) { it.copy(theme = theme) }
+    fun setWallpaper(spec: WallpaperSpec) = edit(reapply = true) { it.copy(wallpaper = spec) }
 
     fun addPinned(slot: Slot) {
         val now = space.value ?: return
@@ -71,8 +77,8 @@ class SpaceEditorViewModel(private val store: ConfigRepository, private val spac
     fun toggleHidden(ref: AppRef) = edit { it.copy(hidden = it.hidden.toggle(ref)) }
     fun togglePause(ref: AppRef) = edit { it.copy(pauseApps = it.pauseApps.toggle(ref)) }
     fun setPauseSeconds(n: Int) = edit { it.copy(pauseSeconds = n.coerceIn(1, 10)) }
-    fun setQuiet(enabled: Boolean) = edit { it.copy(quiet = it.quiet.copy(enabled = enabled)) }
-    fun setAllow(allow: QuietRule.Allow) = edit { it.copy(quiet = it.quiet.copy(allow = allow)) }
+    fun setQuiet(enabled: Boolean) = edit(reapply = true) { it.copy(quiet = it.quiet.copy(enabled = enabled)) }
+    fun setAllow(allow: QuietRule.Allow) = edit(reapply = true) { it.copy(quiet = it.quiet.copy(allow = allow)) }
 
     /** Null uses the shared dock. Phone always stays first; at most four. */
     fun setDockOverride(slots: List<Slot>?) = edit { s ->
@@ -90,7 +96,7 @@ class SpaceEditorViewModel(private val store: ConfigRepository, private val spac
             store.update { c ->
                 try { SpaceSwitcher.delete(c, spaceId) } catch (_: LastSpaceException) { failed = true; c }
             }
-            if (failed) _error.value = "Keep at least one Space" else _deleted.value = true
+            if (failed) _error.value = "Keep at least one Space" else { onChanged(); _deleted.value = true }
         }
     }
 

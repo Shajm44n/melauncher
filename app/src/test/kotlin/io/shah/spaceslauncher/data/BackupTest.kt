@@ -80,4 +80,13 @@ class BackupTest {
         assertTrue(Backup.import(ByteArrayInputStream(zip), photos).isSuccess)
         assertTrue(!File(context.filesDir, "evil.txt").exists() && !File(photos.parentFile!!.parentFile, "evil.txt").exists())
     }
+
+    @Test fun importRejectsBlankIdOrName() {
+        listOf(config.copy(spaces = config.spaces.map { if (it.id == "work") it.copy(name = "  ") else it }),
+            config.copy(spaces = config.spaces.map { if (it.id == "family") it.copy(id = "") else it })).forEach { bad ->
+            val json = io.shah.spaceslauncher.model.ConfigJson.format.encodeToString(io.shah.spaceslauncher.model.LauncherConfig.serializer(), bad)
+            val result = Backup.import(ByteArrayInputStream(zipOf("config.json" to json.toByteArray())), photos)
+            assertTrue(result.exceptionOrNull() is BackupError.Invalid)
+        }
+    }
 }

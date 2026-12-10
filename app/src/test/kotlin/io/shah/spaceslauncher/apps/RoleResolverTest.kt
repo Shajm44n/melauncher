@@ -66,4 +66,20 @@ class RoleResolverTest {
         )))
         assertEquals(setOf("com.microsoft.office.outlook"), RoleResolver(context, catalog).packagesFor(RoleGroup.WORK_MAIL))
     }
+
+    @Test fun lookupsAreCachedUntilAppsChange() {
+        val dial = Intent(Intent.ACTION_DIAL)
+        handles(dial, "com.samsung.android.dialer")
+        val dialer = app("Phone", pkg = "com.samsung.android.dialer")
+        val other = app("Dialer", pkg = "com.other.dialer")
+        val source = FakeAppSource(listOf(dialer, other))
+        val catalog = AppCatalog(source)
+        val resolver = RoleResolver(context, catalog)
+        assertEquals(dialer, resolver.appFor(Role.PHONE))
+        shadowOf(context.packageManager).removeResolveInfosForIntent(dial, "com.samsung.android.dialer")
+        handles(dial, "com.other.dialer")
+        assertEquals(dialer, resolver.appFor(Role.PHONE)) // same apps: no new PackageManager query
+        source.apps = listOf(other); catalog.refresh()
+        assertEquals(other, resolver.appFor(Role.PHONE))
+    }
 }

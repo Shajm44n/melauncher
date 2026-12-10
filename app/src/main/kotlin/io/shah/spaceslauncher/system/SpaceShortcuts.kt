@@ -13,8 +13,22 @@ import io.shah.spaceslauncher.switching.SpaceSwitcher
 /** Long-press the app icon (in another launcher, or in Samsung's routines) to jump to a Space. */
 object SpaceShortcuts {
     const val MAX = 4
+    const val EXTRA_TOKEN = "token"
 
-    fun publish(context: Context, config: LauncherConfig) {
+
+    /**
+     * The Space a shortcut intent asks for, or null. HomeActivity is exported, so any app could send it
+     * SWITCH_SPACE; only intents carrying this install's secret token (only in our own shortcuts) count.
+     */
+    fun spaceIdFrom(intent: Intent, token: String): String? {
+        if (intent.action != SwitchSpaceReceiver.ACTION || token.isEmpty()) return null
+        if (intent.getStringExtra(EXTRA_TOKEN) != token) return null
+        return intent.getStringExtra(SwitchSpaceReceiver.EXTRA_ID)
+    }
+
+    fun publish(context: Context, config: LauncherConfig, token: String) { runCatching { publishOrThrow(context, config, token) } }
+
+    private fun publishOrThrow(context: Context, config: LauncherConfig, token: String) {
         val sm = context.getSystemService(ShortcutManager::class.java) ?: return
         val current = SpaceSwitcher.current(config)
         val ordered = (listOf(current) + config.spaces.filter { it.id != current.id }).take(MAX)
@@ -26,10 +40,11 @@ object SpaceShortcuts {
                 .setRank(rank)
                 .setIntent(
                     Intent(SwitchSpaceReceiver.ACTION).setClass(context, HomeActivity::class.java)
-                        .putExtra(SwitchSpaceReceiver.EXTRA_ID, space.id),
+                        .putExtra(SwitchSpaceReceiver.EXTRA_ID, space.id)
+                        .putExtra(EXTRA_TOKEN, token),
                 )
                 .build()
         }
-        runCatching { sm.dynamicShortcuts = shortcuts }
+        sm.dynamicShortcuts = shortcuts
     }
 }

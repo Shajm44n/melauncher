@@ -9,19 +9,33 @@ class DeviceSpaceEffects(
     private val quiet: QuietNotifications,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : SpaceEffects {
+    /** Spaces whose "allow access" hint was already shown in this run, so it isn't repeated on every entry. */
+    private val hinted = mutableSetOf<String>()
+
     override suspend fun onEnter(space: Space): EffectResult {
         runCatching { wallpaper.apply(space) }
-        if (!space.quiet.enabled) return EffectResult()
-        if (!quiet.hasAccess()) return EffectResult("Allow Do Not Disturb access to keep ${space.name} quiet")
+        return applyQuiet(space)
+    }
+
+    override suspend fun onChanged(space: Space): EffectResult = onEnter(space)
+
+    private fun applyQuiet(space: Space): EffectResult {
+        if (!space.quiet.enabled) {
+            if (quiet.isHolding()) quiet.leave() // quiet was just switched off for the current Space
+            return EffectResult()
+        }
+        if (!quiet.hasAccess()) {
+            return EffectResult(if (hinted.add(space.id)) "Allow Do Not Disturb access to keep ${space.name} quiet" else null)
+        }
         quiet.enter(space.quiet)
         return EffectResult()
     }
 
     override suspend fun onLeave(space: Space, enteredAtMs: Long): HeldSummary? {
-        if (!space.quiet.enabled) return null
-        val wasQuiet = quiet.hasAccess()
-        quiet.leave()
+        // Put DND back whenever we hold it, even if the Space was edited to no longer be quiet.
+        val held = quiet.isHolding()
+        if (held) quiet.leave()
         val minutes = ((clock() - enteredAtMs) / 60_000).toInt()
-        return if (wasQuiet && minutes >= 10) HeldSummary(space.name, minutes) else null
+        return if (held && minutes >= 10) HeldSummary(space.name, minutes) else null
     }
 }

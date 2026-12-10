@@ -22,7 +22,8 @@ import org.junit.Test
 class SpaceEditorViewModelTest {
     private val store = FakeConfigRepository(Presets.initialConfig(setOf("work", "family"), ThemeId.GLASS))
     private val space get() = store.config.value!!.spaces.first { it.id == "work" }
-    private fun vm(id: String = "work") = SpaceEditorViewModel(store, id)
+    private var changes = 0
+    private fun vm(id: String = "work") = SpaceEditorViewModel(store, id, onChanged = { changes++ })
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
     @After fun tearDown() = Dispatchers.resetMain()
@@ -102,5 +103,16 @@ class SpaceEditorViewModelTest {
         vm.toggleHidden(ref); vm.setIconOverride("x", null)
         assertEquals(emptySet<AppRef>(), space.hidden)
         assertEquals(emptyMap<String, String>(), space.iconOverrides)
+    }
+
+    @Test fun quietWallpaperThemeAndDeleteReapplyEffects() {
+        val vm = vm("family")
+        vm.setQuiet(true); vm.setAllow(QuietRule.Allow.NONE); vm.setTheme(ThemeId.BLACK)
+        vm.setWallpaper(io.shah.spaceslauncher.model.WallpaperSpec.ThemeArt)
+        assertEquals(4, changes)
+        vm.rename("Home")
+        assertEquals(4, changes) // a name change needs no effects
+        vm.delete()
+        assertEquals(5, changes)
     }
 }

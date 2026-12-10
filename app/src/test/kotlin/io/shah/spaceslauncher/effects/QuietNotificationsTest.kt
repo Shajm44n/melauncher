@@ -51,4 +51,12 @@ class QuietNotificationsTest {
         assertFalse(quiet.enter(QuietRule(enabled = true)))
         assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, nm.currentInterruptionFilter)
     }
+
+    @Test fun leaveRestoresUsersOwnPolicy() {
+        val mine = NotificationManager.Policy(NotificationManager.Policy.PRIORITY_CATEGORY_EVENTS, 0, 0)
+        nm.notificationPolicy = mine
+        quiet.enter(QuietRule(enabled = true))
+        quiet.leave()
+        assertEquals(mine.priorityCategories, nm.notificationPolicy.priorityCategories)
+    }
 }

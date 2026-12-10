@@ -12,6 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerializationException
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
@@ -30,6 +31,11 @@ class ConfigStore(
 ) : ConfigRepository {
     private val store: DataStore<LauncherConfig?> = DataStoreFactory.create(
         serializer = JsonSerializer,
+        // An unreadable file must not crash-loop the home screen: keep a copy, then start over with first run.
+        corruptionHandler = ReplaceFileCorruptionHandler {
+            runCatching { file(context).copyTo(File(file(context).parentFile, "config.corrupt.json"), overwrite = true) }
+            null
+        },
         scope = scope,
         produceFile = { file(context) },
     )
