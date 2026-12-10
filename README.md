@@ -20,6 +20,28 @@ lock) and, for Focus and Sleep, Do Not Disturb. The aim is a phone that looks th
 |---|---|---|
 | ![Rules in the editor](docs/screenshots/editor_rules.jpg) | ![Rules in Settings](docs/screenshots/settings_rules.jpg) | ![Banner with Undo](docs/screenshots/auto_banner.jpg) |
 
+| Each Space opens apps its own way |
+|---|
+| ![Seven ways to open apps](docs/screenshots/app-access.jpg) |
+
+| Glass | Double-tap to lock | Sound that needs access says so |
+|---|---|---|
+| ![Glass](docs/screenshots/access_glass.jpg) | ![Lock disclosure](docs/screenshots/lock_disclosure.jpg) | ![Sound access](docs/screenshots/sound_access.jpg) |
+
+## New: a different way into your apps in every Space
+
+Swipe up on home and each Space opens its apps in a style that suits it. You can change it in the Space's settings under **Open apps as**.
+
+- **A–Z list** (Work): every app by name, with letters down the side to jump.
+- **Drawer** (Family): a sheet of big icons slides up over home.
+- **Spiral** (Daily routine): home apps at the centre; wind the spiral to see more.
+- **Search only** (Focus, Detox): nothing to browse; type a name to open an app.
+- **Wheel** (Sleep, Workout): one big name at a time; flick to turn, tap to open.
+- **Big tiles** (Drive): two large tiles per row, easy to hit.
+- **Glass** (Travel): frosted, translucent cards float over your blurred home screen (the blur needs Android 12 or later).
+
+**Double-tap to lock** (Settings > Gestures, off by default): double-tap empty space on home to lock the phone. Android only lets a home screen do this through an Accessibility service, so Spaces includes one whose only job is to lock the screen. It reads nothing, and fingerprint and face unlock keep working.
+
 ## New: stage 3, automatic switching
 
 - **Rules per Space:** a schedule (days, start, end, past midnight too), a Bluetooth device connecting (your car, your earbuds), or a Wi-Fi network (optional; Android only shows network names to apps with precise location).
