@@ -1,6 +1,8 @@
 package io.shah.spaceslauncher.ui
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.runtime.CompositionLocalProvider
@@ -19,6 +21,12 @@ import org.robolectric.annotation.GraphicsMode
 class SharedScreenshotTest {
     @get:Rule val compose = createComposeRule()
 
+    /** Through the rule, so icons (loaded asynchronously) are in the picture. */
+    private fun capture(name: String) {
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
+    }
+
     private fun show(state: HomeUiState) = compose.setContent {
         CompositionLocalProvider(LocalIconLoader provides Sample.icons, LocalNow provides FIXED_NOW) {
             HomeHost(state, NoActions)
@@ -28,7 +36,7 @@ class SharedScreenshotTest {
     @Test fun hostShowsSpaceNameAndDock() {
         show(Sample.state("work"))
         compose.onNodeWithText("Work", substring = true).assertIsDisplayed()
-        snap("shared_host_work") { HomeHost(Sample.state("work"), NoActions) }
+        capture("shared_host_work")
     }
 
     @Test fun pauseOverlayShowsCountdown() {
@@ -36,14 +44,14 @@ class SharedScreenshotTest {
         show(s)
         compose.onNodeWithText("Opening Instagram").assertIsDisplayed()
         compose.onNodeWithText("3").assertIsDisplayed()
-        snap("shared_pause") { HomeHost(s, NoActions) }
+        capture("shared_pause")
     }
 
     @Test fun pickerListsSpaces() {
         val s = Sample.state("work").copy(pickerOpen = true)
         show(s)
         compose.onNodeWithText("Daily routine").assertIsDisplayed()
-        snap("shared_picker") { HomeHost(s, NoActions) }
+        capture("shared_picker")
     }
 
     @Test fun heldCardShowsTime() {

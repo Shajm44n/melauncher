@@ -3,6 +3,8 @@ package io.shah.spaceslauncher.ui.theme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.compose.ui.test.onNodeWithText
 import io.shah.spaceslauncher.model.ThemeId
 import io.shah.spaceslauncher.ui.FIXED_NOW
@@ -13,7 +15,6 @@ import io.shah.spaceslauncher.ui.S23
 import io.shah.spaceslauncher.ui.Sample
 import io.shah.spaceslauncher.ui.common.LocalIconLoader
 import io.shah.spaceslauncher.ui.common.LocalNow
-import io.shah.spaceslauncher.ui.snap
 import io.shah.spaceslauncher.ui.theme.black.BlackTheme
 import io.shah.spaceslauncher.ui.theme.glass.GlassTheme
 import org.junit.Assert.assertEquals
@@ -31,12 +32,18 @@ import org.robolectric.annotation.GraphicsMode
 class TextThemesScreenshotTest {
     @get:Rule val compose = createComposeRule()
 
+    /** Through the rule, so icons (loaded asynchronously) are in the picture. */
+    private fun capture(name: String) {
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
+    }
+
     private fun check(name: String, state: HomeUiState, visibleText: String) {
         compose.setContent {
             CompositionLocalProvider(LocalIconLoader provides Sample.icons, LocalNow provides FIXED_NOW) { HomeHost(state, NoActions) }
         }
         compose.onNodeWithText(visibleText).assertIsDisplayed()
-        snap(name) { HomeHost(state, NoActions) }
+        capture(name)
     }
 
     @Test fun glassHome() = check("glass_home", Sample.state("family"), "Photos")
