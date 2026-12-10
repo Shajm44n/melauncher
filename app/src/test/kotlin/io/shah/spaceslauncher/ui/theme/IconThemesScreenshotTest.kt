@@ -57,7 +57,7 @@ class IconThemesScreenshotTest {
 
     @Test fun artHome() = check("art_home", Sample.state("routine"), "ALARM")
 
-    @Test fun artSheet() = check("art_sheet", Sample.state("routine").copy(drawerOpen = true), "Calculator")
+    @Test fun artSheet() = check("art_sheet", Sample.state("routine").copy(drawerOpen = true), "Alarm") // Daily routine opens as a spiral; the centre app is named
 
     @Test fun themesAreRegistered() {
         assertEquals(MonoTheme, themeFor(ThemeId.MONO))

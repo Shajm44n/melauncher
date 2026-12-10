@@ -56,7 +56,7 @@ class TextThemesScreenshotTest {
 
     @Test fun blackHome() = check("black_home", Sample.state("work", ThemeId.BLACK), "mail")
 
-    @Test fun blackAllApps() = check("black_all_apps", Sample.state("work", ThemeId.BLACK).copy(drawerOpen = true), "alarm")
+    @Test fun blackAllApps() = check("black_all_apps", Sample.state("work", ThemeId.BLACK).copy(drawerOpen = true), "Alarm") // Work opens as the A–Z list
 
     @Test fun blackSleepWarm() {
         check("black_sleep", Sample.state("sleep"), "Audiobook") // Sleep renders in Night now

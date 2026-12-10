@@ -6,8 +6,8 @@ add drawer etc etc. find what suits the space use case."
 ## Idea
 How you reach the full app list becomes part of a Space's personality, separate from its look (theme). Swipe up on
 home (or tap the search bar) opens the Space's style. Every style is drawn in the Space's theme colours and fonts.
-Typing a name always works: the search field sits at the top of every style except the wheel, and once something is
-typed, results show as a plain list. Hidden apps still only appear when their full name is typed.
+Typing a name always works: the search field sits at the top of every style, and once something is typed, results
+show as a plain list. Hidden apps still only appear when their full name is typed.
 
 ## Styles (`Space.appAccess: AppAccess?`, null = the Space's default)
 

@@ -103,7 +103,7 @@ object GlassTheme : HomeTheme {
         }
         Box(Modifier.fillMaxSize().onSizeChanged { rootSize = it }) {
             Canvas(Modifier.fillMaxSize()) { backdrop() }
-            if (state.drawerOpen) Search(state, actions, backdrop) else Rest(state, actions, backdrop)
+            Rest(state, actions, backdrop)
         }
     }
 
@@ -182,36 +182,6 @@ object GlassTheme : HomeTheme {
         }
     }
 
-    @Composable
-    private fun Search(state: HomeUiState, actions: HomeActions, backdrop: DrawScope.() -> Unit) {
-        val focus = remember { FocusRequester() }
-        LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-        Column(Modifier.fillMaxSize().tapEmptyToClose(actions::onHome).safeDrawingPadding().imePadding().padding(20.dp)) {
-            GlassPanel(backdrop, Modifier.fillMaxWidth()) {
-                Box(Modifier.heightIn(min = 56.dp).padding(horizontal = 20.dp), contentAlignment = Alignment.CenterStart) {
-                    if (state.query.isEmpty()) Text(state.searchHint, color = tokens.muted, fontSize = 17.sp)
-                    BasicTextField(
-                        state.query, actions::onQuery, singleLine = true,
-                        textStyle = TextStyle(color = tokens.ink, fontSize = 17.sp),
-                        cursorBrush = SolidColor(tokens.ink),
-                        modifier = Modifier.fillMaxWidth().focusRequester(focus),
-                    )
-                }
-            }
-            WebSearchRow(state, actions, tokens, Modifier.padding(top = 6.dp))
-            Spacer(Modifier.height(14.dp))
-            val list = if (state.query.isBlank()) state.allApps else state.results
-            if (list.isNotEmpty()) {
-                GlassPanel(backdrop, Modifier.fillMaxWidth().weight(1f, fill = false)) {
-                    LazyColumn(Modifier.keepTaps().padding(8.dp)) {
-                        items(list, key = { it.ref.toString() }) { app -> Row(app.label, paused = app.ref in state.pauseApps) { actions.onAppTap(app) } }
-                    }
-                }
-            } else if (state.query.isNotBlank()) {
-                Text("No app called “${state.query.trim()}”", color = tokens.muted, fontSize = 15.sp, modifier = Modifier.padding(12.dp))
-            }
-        }
-    }
 
     @Composable
     private fun Row(label: String, paused: Boolean = false, onClick: () -> Unit) {

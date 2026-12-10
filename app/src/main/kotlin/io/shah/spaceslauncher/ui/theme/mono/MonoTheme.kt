@@ -82,7 +82,7 @@ object MonoTheme : HomeTheme {
     @Composable
     override fun Home(state: HomeUiState, actions: HomeActions) {
         Box(Modifier.fillMaxSize().background(tokens.background)) {
-            if (state.drawerOpen) AllApps(state, actions) else Rest(state, actions)
+            Rest(state, actions)
         }
     }
 
@@ -164,30 +164,4 @@ object MonoTheme : HomeTheme {
         }
     }
 
-    @Composable
-    private fun AllApps(state: HomeUiState, actions: HomeActions) {
-        val list = if (state.query.isBlank()) state.allApps else state.results
-        Column(Modifier.fillMaxSize().tapEmptyToClose(actions::onHome).safeDrawingPadding().imePadding().padding(horizontal = 20.dp)) {
-            Box(
-                Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(tileColor).heightIn(min = 52.dp).padding(horizontal = 20.dp),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                if (state.query.isEmpty()) Text(state.searchHint, color = tokens.muted, fontSize = 16.sp)
-                BasicTextField(
-                    state.query, actions::onQuery, singleLine = true,
-                    textStyle = TextStyle(color = tokens.ink, fontSize = 16.sp), cursorBrush = SolidColor(tokens.accent),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            WebSearchRow(state, actions, tokens, Modifier.padding(top = 4.dp))
-            LazyVerticalGrid(
-                GridCells.Fixed(4), Modifier.fillMaxWidth().padding(top = 16.dp).keepTaps(),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                items(list, key = { it.ref.toString() }) { app ->
-                    Box(contentAlignment = Alignment.Center) { Tile(app, paused = app.ref in state.pauseApps) { actions.onAppTap(app) } }
-                }
-            }
-        }
-    }
 }

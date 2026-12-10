@@ -79,7 +79,6 @@ object ArtTheme : HomeTheme {
                 if (wallpaper != null) drawCover(wallpaper, size) else ArtGenerator.draw(this, palette, seedFor(state.space.id))
             }
             Rest(state, actions, now)
-            if (state.drawerOpen) Sheet(state, actions)
         }
     }
 
@@ -131,35 +130,4 @@ object ArtTheme : HomeTheme {
         )
     }
 
-    @Composable
-    private fun Sheet(state: HomeUiState, actions: HomeActions) {
-        val list = if (state.query.isBlank()) state.allApps else state.results
-        Box(Modifier.fillMaxSize().tapEmptyToClose(actions::onHome), contentAlignment = Alignment.BottomCenter) {
-            Column(
-                Modifier.fillMaxWidth().fillMaxHeight(0.78f).keepTaps()
-                    .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(tokens.panel)
-                    .safeDrawingPadding().imePadding().padding(horizontal = 24.dp),
-            ) {
-                Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp).clip(RoundedCornerShape(2.dp)).background(tokens.panelBorder).height(4.dp).fillMaxWidth(0.12f))
-                Box(Modifier.fillMaxWidth().padding(top = 14.dp).heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
-                    if (state.query.isEmpty()) Text(state.searchHint, color = tokens.muted, fontSize = 18.sp, fontFamily = tokens.displayFont)
-                    BasicTextField(
-                        state.query, actions::onQuery, singleLine = true,
-                        textStyle = TextStyle(color = tokens.ink, fontSize = 18.sp, fontFamily = tokens.displayFont),
-                        cursorBrush = SolidColor(tokens.ink), modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                WebSearchRow(state, actions, tokens)
-                LazyColumn(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    items(list, key = { it.ref.toString() }) { app ->
-                        val paused = app.ref in state.pauseApps
-                        Text(
-                            app.label, color = if (paused) tokens.muted.copy(alpha = 0.5f) else tokens.ink, fontSize = 22.sp, fontFamily = tokens.displayFont,
-                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { actions.onAppTap(app) }.heightIn(min = 48.dp).padding(vertical = 10.dp),
-                        )
-                    }
-                }
-            }
-        }
-    }
 }

@@ -84,7 +84,7 @@ object BlackTheme : HomeTheme {
     override fun Home(state: HomeUiState, actions: HomeActions) {
         val t = tokensFor(state.space)
         Box(Modifier.fillMaxSize().background(Color.Black)) {
-            if (state.drawerOpen) AllApps(state, actions, t) else Rest(state, actions, t)
+            Rest(state, actions, t)
         }
     }
 
@@ -174,46 +174,4 @@ object BlackTheme : HomeTheme {
         )
     }
 
-    @Composable
-    private fun AllApps(state: HomeUiState, actions: HomeActions, t: ThemeTokens) {
-        val list = if (state.query.isBlank()) state.allApps else state.results
-        Column(Modifier.fillMaxSize().tapEmptyToClose(actions::onHome).safeDrawingPadding().imePadding().padding(horizontal = 26.dp)) {
-            Box(Modifier.fillMaxWidth().padding(top = 16.dp).heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
-                if (state.query.isEmpty()) Text(state.searchHint, color = t.muted, fontSize = 20.sp)
-                BasicTextField(
-                    state.query, actions::onQuery, singleLine = true,
-                    textStyle = TextStyle(color = t.ink, fontSize = 20.sp), cursorBrush = SolidColor(t.ink),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(t.panelBorder))
-            WebSearchRow(state, actions, t, Modifier.padding(top = 4.dp))
-            Text("all apps · ${state.allApps.size}", color = t.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
-            LazyColumn(Modifier.fillMaxWidth().keepTaps()) {
-                var last = ' '
-                list.forEach { app ->
-                    val letter = app.label.firstOrNull()?.lowercaseChar() ?: ' '
-                    if (letter != last && state.query.isBlank()) {
-                        last = letter
-                        item(key = "h$letter") { Text("$letter", color = dim, fontSize = 12.sp, modifier = Modifier.padding(top = 14.dp, bottom = 2.dp)) }
-                    }
-                    item(key = app.ref.toString()) {
-                        val paused = app.ref in state.pauseApps
-                        Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { actions.onAppTap(app) }.heightIn(min = 44.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(app.label.lowercase(), color = if (paused) dim else t.ink, fontSize = 21.sp, fontWeight = FontWeight.Light)
-                            if (paused) {
-                                Text(
-                                    "pause", color = Color(0xFFC58A4A), fontSize = 11.sp,
-                                    modifier = Modifier.padding(start = 10.dp).border(1.dp, Color(0xFF6A4A2A), RoundedCornerShape(20.dp)).padding(horizontal = 8.dp, vertical = 1.dp),
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
 }

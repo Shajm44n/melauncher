@@ -66,7 +66,7 @@ object NightTheme : HomeTheme {
     @Composable
     override fun Home(state: HomeUiState, actions: HomeActions) {
         Box(Modifier.fillMaxSize().background(bg)) {
-            if (state.drawerOpen) Search(state, actions) else Rest(state, actions)
+            Rest(state, actions)
         }
     }
 
@@ -123,28 +123,6 @@ object NightTheme : HomeTheme {
         ) { Text(hint, color = tokens.muted, fontSize = 16.sp) }
     }
 
-    @Composable
-    private fun Search(state: HomeUiState, actions: HomeActions) {
-        val list = if (state.query.isBlank()) state.allApps else state.results
-        Column(Modifier.fillMaxSize().tapEmptyToClose(actions::onHome).safeDrawingPadding().imePadding().padding(horizontal = 28.dp)) {
-            Box(Modifier.fillMaxWidth().padding(top = 16.dp).heightIn(min = 52.dp), contentAlignment = Alignment.CenterStart) {
-                if (state.query.isEmpty()) Text(state.searchHint, color = tokens.muted, fontSize = 20.sp)
-                BasicTextField(
-                    state.query, actions::onQuery, singleLine = true,
-                    textStyle = TextStyle(color = tokens.ink, fontSize = 20.sp), cursorBrush = SolidColor(tokens.ink), modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            WebSearchRow(state, actions, tokens)
-            LazyColumn(Modifier.fillMaxWidth().keepTaps().padding(top = 8.dp)) {
-                items(list, key = { it.ref.toString() }) { app ->
-                    Text(
-                        app.label, color = if (app.ref in state.pauseApps) tokens.muted else tokens.ink, fontSize = 20.sp, fontWeight = FontWeight.Light,
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { actions.onAppTap(app) }.heightIn(min = 48.dp).padding(vertical = 12.dp),
-                    )
-                }
-            }
-        }
-    }
 }
 
 /** "Alarm 6:45 · 7 h 57 min of sleep". */
