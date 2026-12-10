@@ -1,5 +1,7 @@
 package io.shah.spaceslauncher.ui.theme.mono
 
+import io.shah.spaceslauncher.ui.common.keepTaps
+import io.shah.spaceslauncher.ui.common.tapEmptyToClose
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -137,7 +139,7 @@ object MonoTheme : HomeTheme {
     @Composable
     private fun AllApps(state: HomeUiState, actions: HomeActions) {
         val list = if (state.query.isBlank()) state.allApps else state.results
-        Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(horizontal = 20.dp)) {
+        Column(Modifier.fillMaxSize().tapEmptyToClose(actions::onHome).safeDrawingPadding().imePadding().padding(horizontal = 20.dp)) {
             Box(
                 Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(tileColor).heightIn(min = 52.dp).padding(horizontal = 20.dp),
                 contentAlignment = Alignment.CenterStart,
@@ -150,7 +152,7 @@ object MonoTheme : HomeTheme {
                 )
             }
             LazyVerticalGrid(
-                GridCells.Fixed(4), Modifier.fillMaxWidth().padding(top = 16.dp),
+                GridCells.Fixed(4), Modifier.fillMaxWidth().padding(top = 16.dp).keepTaps(),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 items(list, key = { it.ref.toString() }) { app ->

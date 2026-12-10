@@ -1,5 +1,6 @@
 package io.shah.spaceslauncher.ui.common
 
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberUpdatedState
@@ -21,3 +22,10 @@ fun Modifier.swipeUp(onSwipeUp: () -> Unit): Modifier {
         ) { _, dy -> total += dy }
     }
 }
+
+/** A tap that no child handled (empty space) calls [onClose]. Used to close search. */
+fun Modifier.tapEmptyToClose(onClose: () -> Unit): Modifier =
+    pointerInput(onClose) { detectTapGestures(onTap = { onClose() }) }
+
+/** Swallows taps on gaps inside content, so they don't reach [tapEmptyToClose]. */
+fun Modifier.keepTaps(): Modifier = pointerInput(Unit) { detectTapGestures { } }

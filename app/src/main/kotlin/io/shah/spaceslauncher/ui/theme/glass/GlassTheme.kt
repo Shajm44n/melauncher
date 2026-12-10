@@ -1,5 +1,7 @@
 package io.shah.spaceslauncher.ui.theme.glass
 
+import io.shah.spaceslauncher.ui.common.keepTaps
+import io.shah.spaceslauncher.ui.common.tapEmptyToClose
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -124,7 +126,7 @@ object GlassTheme : HomeTheme {
     private fun Search(state: HomeUiState, actions: HomeActions, backdrop: DrawScope.() -> Unit) {
         val focus = remember { FocusRequester() }
         LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-        Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(20.dp)) {
+        Column(Modifier.fillMaxSize().tapEmptyToClose(actions::onHome).safeDrawingPadding().imePadding().padding(20.dp)) {
             GlassPanel(backdrop, Modifier.fillMaxWidth()) {
                 Box(Modifier.heightIn(min = 56.dp).padding(horizontal = 20.dp), contentAlignment = Alignment.CenterStart) {
                     if (state.query.isEmpty()) Text("Search apps", color = tokens.muted, fontSize = 17.sp)
@@ -140,7 +142,7 @@ object GlassTheme : HomeTheme {
             val list = if (state.query.isBlank()) state.allApps else state.results
             if (list.isNotEmpty()) {
                 GlassPanel(backdrop, Modifier.fillMaxWidth().weight(1f, fill = false)) {
-                    LazyColumn(Modifier.padding(8.dp)) {
+                    LazyColumn(Modifier.keepTaps().padding(8.dp)) {
                         items(list, key = { it.ref.toString() }) { app -> Row(app.label, paused = app.ref in state.pauseApps) { actions.onAppTap(app) } }
                     }
                 }

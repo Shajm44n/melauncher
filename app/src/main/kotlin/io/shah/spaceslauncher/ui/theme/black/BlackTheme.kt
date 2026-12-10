@@ -1,5 +1,7 @@
 package io.shah.spaceslauncher.ui.theme.black
 
+import io.shah.spaceslauncher.ui.common.keepTaps
+import io.shah.spaceslauncher.ui.common.tapEmptyToClose
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -104,7 +106,7 @@ object BlackTheme : HomeTheme {
     @Composable
     private fun AllApps(state: HomeUiState, actions: HomeActions, t: ThemeTokens) {
         val list = if (state.query.isBlank()) state.allApps else state.results
-        Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(horizontal = 26.dp)) {
+        Column(Modifier.fillMaxSize().tapEmptyToClose(actions::onHome).safeDrawingPadding().imePadding().padding(horizontal = 26.dp)) {
             Box(Modifier.fillMaxWidth().padding(top = 16.dp).heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
                 if (state.query.isEmpty()) Text("search", color = t.muted, fontSize = 20.sp)
                 BasicTextField(
@@ -115,7 +117,7 @@ object BlackTheme : HomeTheme {
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(t.panelBorder))
             Text("all apps · ${state.allApps.size}", color = t.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
-            LazyColumn(Modifier.fillMaxWidth()) {
+            LazyColumn(Modifier.fillMaxWidth().keepTaps()) {
                 var last = ' '
                 list.forEach { app ->
                     val letter = app.label.firstOrNull()?.lowercaseChar() ?: ' '

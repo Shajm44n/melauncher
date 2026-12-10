@@ -1,5 +1,7 @@
 package io.shah.spaceslauncher.ui.theme.art
 
+import io.shah.spaceslauncher.ui.common.keepTaps
+import io.shah.spaceslauncher.ui.common.tapEmptyToClose
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -103,9 +105,9 @@ object ArtTheme : HomeTheme {
     @Composable
     private fun Sheet(state: HomeUiState, actions: HomeActions) {
         val list = if (state.query.isBlank()) state.allApps else state.results
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        Box(Modifier.fillMaxSize().tapEmptyToClose(actions::onHome), contentAlignment = Alignment.BottomCenter) {
             Column(
-                Modifier.fillMaxWidth().fillMaxHeight(0.78f)
+                Modifier.fillMaxWidth().fillMaxHeight(0.78f).keepTaps()
                     .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(tokens.panel)
                     .safeDrawingPadding().imePadding().padding(horizontal = 24.dp),
             ) {
