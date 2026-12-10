@@ -44,6 +44,9 @@ class FirstRunTest {
         }
     }
 
+    /** The sorted step loads off the main thread, which the test clock doesn't wait for. */
+    private fun waitFor(text: String) = compose.waitUntil(5_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+
     private fun shot(name: String) { compose.waitForIdle(); compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png") }
 
     @Test fun nextDisabledWithNoSpaces() {
@@ -62,6 +65,7 @@ class FirstRunTest {
         compose.onNodeWithText("Next").performClick()
         shot("firstrun_3_usage")
         compose.onNodeWithText("Skip").performClick()
+        waitFor("Usual apps")
         assertEquals(4, compose.onAllNodesWithText("Usual apps").fetchSemanticsNodes().size)
         compose.onNodeWithText("Looks good").performClick()
         assertEquals(setOf("work", "family", "routine", "focus") to emptyMap<String, List<AppRef>>(), finished)
@@ -82,7 +86,7 @@ class FirstRunTest {
         compose.onNodeWithText("Skip").performClick()
         compose.onNodeWithText("Next").performClick()
         compose.onNodeWithText("Your apps, sorted").assertExists()
-        compose.onNodeWithText("Slack").assertExists()
+        waitFor("Slack")
         shot("firstrun_4_sorted")
         compose.onNodeWithText("Looks good").performClick()
         assertEquals(mapOf("work" to listOf(slack.ref, gmail.ref)), finished!!.second)

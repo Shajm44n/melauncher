@@ -33,15 +33,23 @@ class AutoSwitcher(
     suspend fun check() = mutex.withLock {
         val c = store.config.first()?.takeIf { it.firstRunDone } ?: return@withLock
         val now = clock()
+        // A Focus session that has run out goes back to where it came from.
+        val focusEnd = io.shah.spaceslauncher.switching.SpaceSwitcher.focusEnd(c)
+        if (focusEnd != null && now >= focusEnd) {
+            val back = io.shah.spaceslauncher.switching.SpaceSwitcher.focusBack(c)
+            controller.select(back)
+            store.update { latest -> if (latest.currentId == back) latest.copy(lastAuto = AutoSwitch(back, c.currentId, AutoSwitch.FOCUS_DONE, now)) else latest }
+        }
         val s = sensors()
-        val d = RuleEngine.evaluate(c, RuleContext(now, zone(), s.bluetooth, s.wifi))
+        val cur = store.config.first() ?: return@withLock
+        val d = RuleEngine.evaluate(cur, RuleContext(now, zone(), s.bluetooth, s.wifi))
         d.switchTo?.let { controller.select(it) }
         store.update { latest ->
             val switched = d.switchTo != null && latest.currentId == d.switchTo
             latest.copy(
                 ruleState = d.state,
                 skips = latest.skips.filter { it.untilMs > now },
-                lastAuto = if (switched) AutoSwitch(d.switchTo!!, c.currentId, d.reason.orEmpty(), now) else latest.lastAuto,
+                lastAuto = if (switched) AutoSwitch(d.switchTo!!, cur.currentId, d.reason.orEmpty(), now) else latest.lastAuto,
             )
         }
         store.config.first()?.let(onArm)
@@ -53,9 +61,6 @@ class AutoSwitcher(
         controller.select(a.fromId)
         store.update { it.copy(lastAuto = null) }
     }
-
-    /** Hide the banner without going back. */
-    suspend fun dismiss() = store.update { it.copy(lastAuto = null) }
 
     suspend fun skipToday(ruleId: String) {
         store.update { RuleEngine.skipToday(it, ruleId, clock(), zone()) }

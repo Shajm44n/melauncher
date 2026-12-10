@@ -27,6 +27,17 @@ object SpaceSwitcher {
         return c.copy(currentId = c.spaces[((i + by) % n + n) % n].id)
     }
 
+    /** When the current Space's Focus timer ends, if it has one and we know when it was entered. */
+    fun focusEnd(c: LauncherConfig): Long? {
+        val space = current(c)
+        if (space.focusMinutes <= 0 || c.enteredAtMs <= 0) return null
+        return c.enteredAtMs + space.focusMinutes * 60_000L
+    }
+
+    /** Where a Focus session goes back to: the Space before it, else the home Space. */
+    fun focusBack(c: LauncherConfig): String =
+        c.previousId?.takeIf { id -> id != c.currentId && c.spaces.any { it.id == id } } ?: c.homeSpaceId
+
     fun delete(c: LauncherConfig, id: String): LauncherConfig {
         if (c.spaces.none { it.id == id }) return c
         if (c.spaces.size == 1) throw LastSpaceException()

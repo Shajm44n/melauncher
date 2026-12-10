@@ -123,7 +123,10 @@ class AppContainer(context: Context) {
         // Rules, skips or heads-up changed: check now and re-arm the alarms.
         scope.launch {
             store.config.filterNotNull()
-                .distinctUntilChanged { a, b -> a.rules == b.rules && a.skips == b.skips && a.headsUpMinutes == b.headsUpMinutes }
+                .distinctUntilChanged { a, b ->
+                    a.rules == b.rules && a.skips == b.skips && a.headsUpMinutes == b.headsUpMinutes &&
+                        a.currentId == b.currentId && a.enteredAtMs == b.enteredAtMs
+                }
                 .collect { auto.check() }
         }
         io.shah.spaceslauncher.auto.WifiWatcher.start(app) { ssid -> if (ssid != wifiSsid) { wifiSsid = ssid; scope.launch { auto.check() } } }

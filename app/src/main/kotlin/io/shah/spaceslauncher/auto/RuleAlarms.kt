@@ -16,7 +16,9 @@ class RuleAlarms(context: Context) {
     fun arm(c: LauncherConfig, nowMs: Long, zone: ZoneId) {
         val check = pi(RuleReceiver.ACTION_CHECK, CHECK_CODE)
         val heads = pi(RuleReceiver.ACTION_HEADS_UP, HEADS_UP_CODE)
-        am.cancel(check); am.cancel(heads)
+        val focus = pi(RuleReceiver.ACTION_CHECK, FOCUS_CODE)
+        am.cancel(check); am.cancel(heads); am.cancel(focus)
+        io.shah.spaceslauncher.switching.SpaceSwitcher.focusEnd(c)?.takeIf { it > nowMs }?.let { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, it, focus) }
         RuleEngine.nextChange(c, nowMs, zone)?.let { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, it, check) }
         if (c.headsUpMinutes <= 0) return
         val (rule, start) = RuleEngine.nextStart(c, nowMs, zone) ?: return
@@ -31,5 +33,5 @@ class RuleAlarms(context: Context) {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
-    private companion object { const val CHECK_CODE = 1; const val HEADS_UP_CODE = 2 }
+    private companion object { const val CHECK_CODE = 1; const val HEADS_UP_CODE = 2; const val FOCUS_CODE = 3 }
 }

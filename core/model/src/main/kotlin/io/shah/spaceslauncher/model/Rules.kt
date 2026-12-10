@@ -33,4 +33,6 @@ data class RuleSkip(val ruleId: String, val untilMs: Long)
 
 /** The last automatic switch, for the banner and Undo. */
 @Serializable
-data class AutoSwitch(val toId: String, val fromId: String, val reason: String, val atMs: Long)
+data class AutoSwitch(val toId: String, val fromId: String, val reason: String, val atMs: Long) {
+    companion object { const val FOCUS_DONE = "Focus done" }
+}

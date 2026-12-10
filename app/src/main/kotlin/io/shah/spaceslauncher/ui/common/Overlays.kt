@@ -207,3 +207,25 @@ fun HintBar(text: String, tokens: ThemeTokens, onDismiss: () -> Unit, modifier: 
             .padding(14.dp),
     )
 }
+
+/** After an automatic switch: "Switched to Work · weekday schedule", with Undo. Tap elsewhere on it to hide. */
+@Composable
+fun SwitchBanner(text: String, tokens: ThemeTokens, onUndo: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier
+            .statusBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(if (tokens.dark) Color(0xF0202026) else Color(0xF0FFFFFF))
+            .clickable(role = Role.Button, onClick = onDismiss)
+            .padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, color = if (tokens.dark) Color.White else Color(0xFF16161A), fontFamily = tokens.bodyFont, fontSize = 15.sp, modifier = Modifier.weight(1f))
+        Text(
+            "Undo", color = tokens.accent, fontFamily = tokens.bodyFont, fontSize = 15.sp,
+            modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onUndo).padding(horizontal = 12.dp, vertical = 12.dp),
+        )
+    }
+}

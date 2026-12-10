@@ -71,6 +71,42 @@ class HomeViewModelTest {
         return vm
     }
 
+    @Test fun bannerShowsReason() = runTest(dispatcher) {
+        val vm = vm(current = "work") { it.copy(lastAuto = io.shah.spaceslauncher.model.AutoSwitch("work", "family", "weekday schedule", 0)) }
+        assertEquals("Switched to Work · weekday schedule", vm.state.value!!.banner)
+        advanceTimeBy(10 * 60_000L + 1); runCurrent()
+        assertNull(vm.state.value!!.banner)
+    }
+
+    @Test fun bannerWordsForReturnsAndFocus() = runTest(dispatcher) {
+        val back = vm(current = "family") { it.copy(lastAuto = io.shah.spaceslauncher.model.AutoSwitch("family", "work", "weekday schedule ended", 0)) }
+        assertEquals("Back to Family · weekday schedule ended", back.state.value!!.banner)
+        store.update { it.copy(lastAuto = io.shah.spaceslauncher.model.AutoSwitch("family", "focus", io.shah.spaceslauncher.model.AutoSwitch.FOCUS_DONE, 0)) }
+        runCurrent()
+        assertEquals("Focus done · back to Family", back.state.value!!.banner)
+    }
+
+    @Test fun bannerHidesAfterManualMove() = runTest(dispatcher) {
+        val vm = vm(current = "work") { it.copy(lastAuto = io.shah.spaceslauncher.model.AutoSwitch("work", "family", "weekday schedule", 0)) }
+        vm.onSelectSpace("routine"); runCurrent()
+        assertNull(vm.state.value!!.banner)
+    }
+
+    @Test fun undoReturns() = runTest(dispatcher) {
+        val vm = vm(current = "work") { it.copy(lastAuto = io.shah.spaceslauncher.model.AutoSwitch("work", "family", "weekday schedule", 0)) }
+        vm.onUndoSwitch(); runCurrent()
+        assertEquals("family", store.config.value!!.currentId)
+        assertNull(store.config.value!!.lastAuto)
+        assertNull(vm.state.value!!.banner)
+    }
+
+    @Test fun dismissBanner() = runTest(dispatcher) {
+        val vm = vm(current = "work") { it.copy(lastAuto = io.shah.spaceslauncher.model.AutoSwitch("work", "family", "weekday schedule", 0)) }
+        vm.onDismissBanner(); runCurrent()
+        assertEquals("work", store.config.value!!.currentId)
+        assertNull(vm.state.value!!.banner)
+    }
+
     @Test fun focusCountsDownFromEntry() = runTest(dispatcher) {
         val vm = vm(current = "focus") { it.copy(enteredAtMs = 0L + 1, previousId = "work") }
         advanceTimeBy(10 * 60_000L); runCurrent()

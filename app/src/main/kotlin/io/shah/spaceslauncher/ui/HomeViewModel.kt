@@ -48,6 +48,7 @@ class HomeViewModel(
     companion object {
         const val GESTURE_TIP = "Tip: swipe with three fingers to change Space"
         const val FOCUS_TICK_MS = 30_000L
+        const val BANNER_MS = 10 * 60_000L
     }
 
     sealed interface Nav {
@@ -76,6 +77,12 @@ class HomeViewModel(
                     delay(minOf(FOCUS_TICK_MS, end - clock()))
                     tick.update { it + 1 }
                 }
+            }
+        }
+        // Hide the banner when its time is up.
+        viewModelScope.launch {
+            store.config.map { it?.lastAuto?.atMs }.distinctUntilChanged().collectLatest { at ->
+                if (at != null && clock() < at + BANNER_MS) { delay(at + BANNER_MS - clock()); tick.update { it + 1 } }
             }
         }
         viewModelScope.launch {
@@ -120,6 +127,7 @@ class HomeViewModel(
             showChooseApps = space.pinned.isEmpty(),
             pauseApps = apps.filter { isPauseApp(it, space) }.mapTo(mutableSetOf()) { it.ref },
             threeFingerSwipe = c.threeFingerSwipe,
+            banner = banner(c),
         )
     }
 
@@ -140,16 +148,32 @@ class HomeViewModel(
         catalog.findPackage(note.pkg)?.let { onAppTap(it) }
     }
 
-    /** When the current Space's Focus timer ends, if it has one and we know when it was entered. */
-    private fun focusEnd(c: LauncherConfig): Long? {
-        val space = SpaceSwitcher.current(c)
-        if (space.focusMinutes <= 0 || c.enteredAtMs <= 0) return null
-        return c.enteredAtMs + space.focusMinutes * 60_000L
+    private fun focusEnd(c: LauncherConfig): Long? = SpaceSwitcher.focusEnd(c)
+
+    override fun onEndFocus() = switchTo { c -> SpaceSwitcher.select(c, SpaceSwitcher.focusBack(c)) }
+
+    /** "Switched to Work · weekday schedule", for [BANNER_MS] after an automatic switch, while still there. */
+    private fun banner(c: LauncherConfig): String? {
+        val a = c.lastAuto?.takeIf { it.toId == c.currentId && clock() - it.atMs < BANNER_MS } ?: return null
+        val to = c.spaces.firstOrNull { it.id == a.toId }?.name ?: return null
+        return when {
+            a.reason == io.shah.spaceslauncher.model.AutoSwitch.FOCUS_DONE -> "Focus done · back to $to"
+            a.reason.endsWith(" ended") -> "Back to $to · ${a.reason}"
+            else -> "Switched to $to · ${a.reason}"
+        }
     }
 
-    override fun onEndFocus() = switchTo { c ->
-        val back = c.previousId?.takeIf { id -> id != c.currentId && c.spaces.any { it.id == id } } ?: c.homeSpaceId
-        SpaceSwitcher.select(c, back)
+    /** Go back to where the automatic switch came from; it holds like any manual switch. */
+    override fun onUndoSwitch() {
+        viewModelScope.launch {
+            val a = store.config.first()?.lastAuto ?: return@launch
+            controller.select(a.fromId)
+            store.update { it.copy(lastAuto = null) }
+        }
+    }
+
+    override fun onDismissBanner() {
+        viewModelScope.launch { store.update { it.copy(lastAuto = null) } }
     }
 
     private fun isPauseApp(app: InstalledApp, space: Space) =

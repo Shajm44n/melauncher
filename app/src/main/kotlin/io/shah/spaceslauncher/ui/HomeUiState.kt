@@ -38,6 +38,8 @@ data class HomeUiState(
     val notes: List<io.shah.spaceslauncher.notify.Note> = emptyList(),
     /** Package → number of notifications, for badges on home. */
     val badges: Map<String, Int> = emptyMap(),
+    /** After an automatic switch: what happened, with Undo. */
+    val banner: String? = null,
 )
 
 /** A Focus session: how long, how much is left (never below 0), when it ends, and the Space to go back to. */
@@ -65,6 +67,9 @@ interface HomeActions {
     fun onEndFocus() {}
     /** Open what a notification in the feed opens. */
     fun onNoteTap(note: io.shah.spaceslauncher.notify.Note) {}
+    /** Go back to where an automatic switch came from. */
+    fun onUndoSwitch() {}
+    fun onDismissBanner() {}
 }
 
 /** Pinned apps to show on home: an app already in the dock is not repeated. */

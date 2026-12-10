@@ -2,6 +2,7 @@ package io.shah.spaceslauncher.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,7 +21,11 @@ fun HomeHost(state: HomeUiState, actions: HomeActions, modifier: Modifier = Modi
     val swipeOn = state.threeFingerSwipe && !state.drawerOpen && !state.pickerOpen && state.pause == null
     Box(modifier.fillMaxSize().threeFingerSwipe(swipeOn, actions::onNextSpace, actions::onPreviousSpace)) {
         androidx.compose.runtime.CompositionLocalProvider(io.shah.spaceslauncher.ui.common.LocalBadges provides state.badges, io.shah.spaceslauncher.ui.common.LocalIconPack provides state.space.iconPack) { theme.Home(state, actions) }
-        state.held?.let { HeldCard(it, tokens, actions::onDismissHeld, Modifier.align(Alignment.TopCenter)) }
+        // The column takes the status bar's inset once, so the cards inside don't each add it.
+        androidx.compose.foundation.layout.Column(Modifier.align(Alignment.TopCenter).statusBarsPadding()) {
+            state.banner?.let { io.shah.spaceslauncher.ui.common.SwitchBanner(it, tokens, actions::onUndoSwitch, actions::onDismissBanner) }
+            state.held?.let { HeldCard(it, tokens, actions::onDismissHeld) }
+        }
         state.hint?.let { HintBar(it, tokens, actions::onDismissHint, Modifier.align(Alignment.BottomCenter)) }
         if (state.pickerOpen) {
             SpacePicker(

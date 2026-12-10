@@ -32,4 +32,11 @@ class RuleAlarmsTest {
         r.arm(autoConfig(), mon(10), ZoneOffset.UTC)
         assertEquals(listOf(mon(17, 30), mon(8, 55, day = 15)), alarms.scheduledAlarms.map { it.triggerAtTime }.sorted())
     }
+
+    @Test fun armsFocusEnd() {
+        val focus = io.shah.spaceslauncher.model.Presets.builtIn().first { it.id == "focus" }
+        val c = autoConfig().let { it.copy(spaces = it.spaces + focus, currentId = "focus", enteredAtMs = mon(10), rules = emptyList()) }
+        RuleAlarms(context).arm(c, mon(10, 5), ZoneOffset.UTC)
+        assertEquals(listOf(mon(10, 50)), alarms.scheduledAlarms.map { it.triggerAtTime })
+    }
 }

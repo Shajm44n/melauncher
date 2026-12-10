@@ -47,4 +47,14 @@ class AutoSwitcherTest {
         assertEquals("routine", c.currentId)
         assertEquals("weekday schedule ended", c.lastAuto?.reason)
     }
+
+    @Test fun focusEndSwitchesBack() = runTest {
+        store.update { it.copy(currentId = "focus", enteredAtMs = mon(10), previousId = "work", ruleState = io.shah.spaceslauncher.model.RuleState(listOf("work-weekdays"), "routine"), spaces = it.spaces + io.shah.spaceslauncher.model.Presets.builtIn().first { s -> s.id == "focus" }) }
+        now = mon(10, 30); auto.check()
+        assertEquals("focus", store.config.value!!.currentId)
+        now = mon(10, 50); auto.check()
+        val c = store.config.value!!
+        assertEquals("work", c.currentId)
+        assertEquals(AutoSwitch("work", "focus", AutoSwitch.FOCUS_DONE, mon(10, 50)), c.lastAuto)
+    }
 }
