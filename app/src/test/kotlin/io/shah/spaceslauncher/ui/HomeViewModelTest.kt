@@ -114,6 +114,12 @@ class HomeViewModelTest {
         assertEquals(listOf<HomeViewModel.Nav>(HomeViewModel.Nav.AddPhotos("family")), navs)
     }
 
+    @Test fun managePhotosOpensThisSpacesPhotos() = runTest(dispatcher) {
+        val vm = vm(current = "family")
+        vm.onManagePhotos(); runCurrent()
+        assertEquals(listOf<HomeViewModel.Nav>(HomeViewModel.Nav.EditPhotos("family")), navs)
+    }
+
     @Test fun undoReturns() = runTest(dispatcher) {
         val vm = vm(current = "work") { it.copy(lastAuto = io.shah.spaceslauncher.model.AutoSwitch("work", "family", "weekday schedule", 0)) }
         vm.onUndoSwitch(); runCurrent()

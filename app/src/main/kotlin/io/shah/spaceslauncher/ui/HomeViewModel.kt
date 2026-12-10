@@ -60,6 +60,8 @@ class HomeViewModel(
         data object Lock : Nav
         /** Pick photos for this Space's home (the photo picker, then they're added to [id]). */
         data class AddPhotos(val id: String) : Nav
+        /** The Space editor, opened at its photos. */
+        data class EditPhotos(val id: String) : Nav
     }
 
     private data class Ephemeral(
@@ -264,5 +266,6 @@ class HomeViewModel(
 
     override fun onDoubleTapHome() { if (state.value?.doubleTapLock == true) navigate(Nav.Lock) }
     override fun onAddPhotos() { state.value?.space?.id?.let { navigate(Nav.AddPhotos(it)) } }
+    override fun onManagePhotos() { state.value?.space?.id?.let { navigate(Nav.EditPhotos(it)) } }
     override fun onOpenSettings() { eph.update { it.copy(pickerOpen = false) }; navigate(Nav.Settings) }
 }

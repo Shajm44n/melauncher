@@ -281,6 +281,29 @@ class FormsScreenshotTest {
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/editor_photos.png")
     }
 
+    @Test fun settingsLeadsToEachHomesPhotos() {
+        kotlinx.coroutines.runBlocking { store.update { c -> c.copy(spaces = c.spaces.map { if (it.id == "family") it.copy(theme = io.shah.spaceslauncher.model.ThemeId.HEARTH, photos = listOf("a.jpg", "b.jpg", "c.jpg")) else it }) } }
+        var opened: String? = null
+        val vm = SettingsViewModel(store, tmp.root)
+        compose.setContent { FormTheme { SettingsScreen(vm, apps, { null }, quietAccess = true, onAllowQuiet = {}, onEditSpace = {}, onExport = {}, onImport = {}, onClose = {}, onEditPhotos = { opened = it }) } }
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Photos for Home"))
+        compose.onNodeWithText("3 photos").assertExists()
+        compose.onNodeWithText("Photos for Home").performClick()
+        assertEquals("family", opened)
+    }
+
+    @Test fun editorCanOpenAtThePhotos() {
+        kotlinx.coroutines.runBlocking { store.update { c -> c.copy(spaces = c.spaces.map { if (it.id == "family") it.copy(theme = io.shah.spaceslauncher.model.ThemeId.HEARTH, photos = listOf("a.jpg")) else it }) } }
+        val vm = io.shah.spaceslauncher.ui.editor.SpaceEditorViewModel(store, "family")
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(io.shah.spaceslauncher.ui.common.LocalPhotoLoader provides io.shah.spaceslauncher.ui.theme.FakePhotos) {
+                FormTheme { io.shah.spaceslauncher.ui.editor.SpaceEditorScreen(vm, apps, { null }, quietAccess = true, onAllowQuiet = {}, onPickPhoto = {}, onClose = {}, startAtPhotos = true) }
+            }
+        }
+        compose.onNodeWithText("Add photos").assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/editor_photos_top.png")
+    }
+
     @Test fun movingBackgroundsCanBeTurnedOff() {
         val vm = SettingsViewModel(store, tmp.root)
         compose.setContent { FormTheme { SettingsScreen(vm, apps, { null }, quietAccess = true, onAllowQuiet = {}, onEditSpace = {}, onExport = {}, onImport = {}, onClose = {}) } }

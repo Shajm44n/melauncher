@@ -53,7 +53,7 @@ class HomeActivity : ComponentActivity() {
 
     private sealed interface Screen {
         data object Home : Screen
-        data class Editor(val id: String) : Screen
+        data class Editor(val id: String, val atPhotos: Boolean = false) : Screen
         data object Settings : Screen
         data class WidgetPicker(val id: String) : Screen
     }
@@ -333,6 +333,7 @@ class HomeActivity : ComponentActivity() {
                         is24Hour = android.text.format.DateFormat.is24HourFormat(this@HomeActivity),
                         onClose = { screen = Screen.Home },
                         onPickPhotos = { askForPhotos(s.id, editor) },
+                        startAtPhotos = s.atPhotos,
                         onAddWidget = { screen = Screen.WidgetPicker(s.id) },
                         onWidgetRemoved = widgetHost::free,
                         widgetLabel = { p -> widgetLabels.getOrPut(p) { widgetHost.label(p) } },
@@ -350,6 +351,7 @@ class HomeActivity : ComponentActivity() {
                     SettingsScreen(
                         settingsVm, apps, resolve, quietAccess, onAllowQuiet = ::openQuietAccess,
                         onEditSpace = { screen = Screen.Editor(it) },
+                        onEditPhotos = { screen = Screen.Editor(it, atPhotos = true) },
                         onExport = { exportBackup.launch("spaces-backup.zip") },
                         onImport = { importBackup.launch(arrayOf("application/zip", "application/octet-stream")) },
                         onClose = { screen = Screen.Home },
@@ -454,6 +456,7 @@ class HomeActivity : ComponentActivity() {
             is HomeViewModel.Nav.EditSpace -> Screen.Editor(nav.id)
             HomeViewModel.Nav.Settings -> Screen.Settings
             is HomeViewModel.Nav.AddPhotos -> { askForPhotos(nav.id, null); return }
+            is HomeViewModel.Nav.EditPhotos -> Screen.Editor(nav.id, atPhotos = true)
             HomeViewModel.Nav.Lock -> {
                 container.analytics.track(io.shah.spaceslauncher.analytics.Event("lock_used"))
                 if (!io.shah.spaceslauncher.lock.LockService.lock()) {

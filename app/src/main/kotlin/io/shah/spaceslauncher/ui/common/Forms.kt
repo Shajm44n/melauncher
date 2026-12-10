@@ -65,13 +65,17 @@ fun FormTheme(content: @Composable () -> Unit) = MaterialTheme(
 )
 
 @Composable
-fun FormPage(title: String, onBack: () -> Unit, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
+fun FormPage(
+    title: String, onBack: () -> Unit,
+    state: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(),
+    content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit,
+) {
     Column(Modifier.fillMaxSize().background(Form.Bg).safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Form.Ink) }
             Text(title, color = Form.Ink, fontSize = 22.sp)
         }
-        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), content = content)
+        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), state = state, content = content)
     }
 }
 

@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -134,8 +135,20 @@ object HearthTheme : HomeTheme {
         val now = rememberNow()
         val hour = remember(now) { Calendar.getInstance().apply { timeInMillis = now }.get(Calendar.HOUR_OF_DAY) }
         Column(Modifier.fillMaxSize().swipeUp(actions::onOpenDrawer).safeDrawingPadding().padding(horizontal = 20.dp)) {
-            Panel(backdrop, Modifier.padding(top = 8.dp).rise(0), RoundedCornerShape(22.dp)) {
-                SpaceName(state.space.name, tokens, actions::onOpenPicker, onLongClick = { actions.onEditSpace(state.space.id) }, modifier = Modifier.padding(horizontal = 6.dp))
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp).rise(0), verticalAlignment = Alignment.CenterVertically) {
+                Panel(backdrop, shape = RoundedCornerShape(22.dp)) {
+                    SpaceName(state.space.name, tokens, actions::onOpenPicker, onLongClick = { actions.onEditSpace(state.space.id) }, modifier = Modifier.padding(horizontal = 6.dp))
+                }
+                Spacer(Modifier.weight(1f))
+                // Once there are photos the invite is gone; this keeps a way back to add, remove or reorder them.
+                if (state.space.photos.isNotEmpty()) {
+                    Panel(backdrop, Modifier.size(48.dp), CircleShape) {
+                        Box(
+                            Modifier.matchParentSize().clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = actions::onManagePhotos),
+                            contentAlignment = Alignment.Center,
+                        ) { Icon(Icons.Outlined.PhotoLibrary, "Your photos", tint = tokens.ink, modifier = Modifier.size(22.dp)) }
+                    }
+                }
             }
             if (state.searchOnTop) SearchBar(state, backdrop, actions, Modifier.padding(top = 14.dp))
             Column(Modifier.padding(top = 30.dp, start = 4.dp).rise(1)) {

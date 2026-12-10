@@ -38,6 +38,8 @@ fun SettingsScreen(
     quietAccess: Boolean,
     onAllowQuiet: () -> Unit,
     onEditSpace: (String) -> Unit,
+    /** Opens a Space's editor at its photos. */
+    onEditPhotos: (String) -> Unit = onEditSpace,
     onExport: () -> Unit,
     onImport: () -> Unit,
     onClose: () -> Unit,
@@ -136,6 +138,13 @@ fun SettingsScreen(
             SectionTitle("Look")
             FormCard {
                 SwitchRow("Moving backgrounds", c.liveBackgrounds, "Backgrounds drift slowly and follow the tilt of your phone. Only while home is on screen.", onChange = vm::setLiveBackgrounds)
+                c.spaces.filter { it.theme == io.shah.spaceslauncher.model.ThemeId.HEARTH || it.photos.isNotEmpty() }.forEach { sp ->
+                    FormRow(
+                        "Photos for ${sp.name}",
+                        when (sp.photos.size) { 0 -> "None yet: showing photos for the time of day"; 1 -> "1 photo"; else -> "${sp.photos.size} photos" },
+                        onClick = { onEditPhotos(sp.id) },
+                    )
+                }
             }
         }
         item {

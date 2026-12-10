@@ -76,6 +76,8 @@ interface HomeActions {
     fun onDoubleTapHome() {}
     /** Choose photos of your people for this Space's home. */
     fun onAddPhotos() {}
+    /** See, add to or change this Space's photos. */
+    fun onManagePhotos() {}
 }
 
 /** Pinned apps to show on home: an app already in the dock is not repeated. */

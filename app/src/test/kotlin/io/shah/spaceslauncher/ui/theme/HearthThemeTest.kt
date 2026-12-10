@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
@@ -139,4 +140,18 @@ class HearthThemeTest {
     @Test fun realEvening() = real("evening", 17)
     @Test fun realDusk() = real("dusk", 19)
     @Test fun realNight() = real("night", 22)
+
+    /** After the first photos, home keeps a way back to them. */
+    @Test fun withPhotosAButtonOpensThem() {
+        var opened = 0
+        val s = Sample.state("family")
+        show(s.copy(space = s.space.copy(photos = listOf("a.jpg"))), object : HomeActions by NoActions { override fun onManagePhotos() { opened++ } })
+        compose.onNodeWithContentDescription("Your photos").performClick()
+        assertEquals(1, opened)
+    }
+
+    @Test fun withoutPhotosTheInviteIsTheWayIn() {
+        show(Sample.state("family"))
+        compose.onNodeWithContentDescription("Your photos").assertDoesNotExist()
+    }
 }

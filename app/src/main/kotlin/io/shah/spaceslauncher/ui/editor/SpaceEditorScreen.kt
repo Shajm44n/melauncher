@@ -107,6 +107,8 @@ fun SpaceEditorScreen(
     onWidgetRemoved: (Int) -> Unit = {},
     /** A widget's name from its provider. */
     widgetLabel: (String) -> String = { it.substringAfterLast('.') },
+    /** Open scrolled to the photos (from home's photo button or Settings). */
+    startAtPhotos: Boolean = false,
 ) {
     val space by vm.space.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
@@ -125,7 +127,10 @@ fun SpaceEditorScreen(
     fun slotLabel(slot: Slot) = resolve(slot)?.label ?: (slot as? Slot.ForRole)?.role?.label ?: "Not installed"
     fun appLabel(ref: io.shah.spaceslauncher.model.AppRef) = apps.firstOrNull { it.ref == ref }?.label ?: ref.pkg
 
-    FormPage("Edit ${s.name}", onClose) {
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    // Photos sit right after the name, so item 1 is where they start.
+    LaunchedEffect(startAtPhotos) { if (startAtPhotos && (s.theme == ThemeId.HEARTH || s.photos.isNotEmpty())) list.scrollToItem(1) }
+    FormPage("Edit ${s.name}", onClose, list) {
         item {
             SectionTitle("Name")
             OutlinedTextField(
@@ -135,6 +140,21 @@ fun SpaceEditorScreen(
                 keyboardActions = KeyboardActions(onDone = { vm.rename(name) }),
             )
             LaunchedEffect(name) { if (name.isNotBlank() && name.trim() != s.name) vm.rename(name) }
+        }
+        if (s.theme == ThemeId.HEARTH || s.photos.isNotEmpty()) item {
+            SectionTitle("Photos of your people")
+            PhotoGrid(s.photos, onRemove = vm::removePhoto, onFirst = vm::photoFirst)
+            FormCard {
+                if (s.photos.size < SpaceEditorViewModel.MAX_PHOTOS) FormRow("Add photos", color = Form.Accent, onClick = onPickPhotos)
+                if (s.theme == ThemeId.HEARTH && s.photos.isEmpty()) SwitchRow(
+                    "Real photos for the time of day", s.timePhotos,
+                    "Until you add your own: sunrise, a sunny meadow, golden evening, dusk, a moonlit night", vm::setTimePhotos,
+                )
+                FormRow(
+                    if (s.photos.isEmpty()) "Up to ${SpaceEditorViewModel.MAX_PHOTOS} photos" else "${s.photos.size} of ${SpaceEditorViewModel.MAX_PHOTOS}",
+                    "They drift slowly behind home. Tap one to put it first: it also goes on the lock screen.",
+                )
+            }
         }
         item {
             SectionTitle("Look")
@@ -165,21 +185,6 @@ fun SpaceEditorScreen(
             FormCard {
                 FormRow("Theme art", if (s.wallpaper == WallpaperSpec.ThemeArt) "In use" else null, onClick = { vm.setWallpaper(WallpaperSpec.ThemeArt) })
                 FormRow("Choose a photo…", if (s.wallpaper is WallpaperSpec.Photo) "In use" else null, onClick = onPickPhoto)
-            }
-        }
-        if (s.theme == ThemeId.HEARTH || s.photos.isNotEmpty()) item {
-            SectionTitle("Photos of your people")
-            PhotoGrid(s.photos, onRemove = vm::removePhoto, onFirst = vm::photoFirst)
-            FormCard {
-                if (s.photos.size < SpaceEditorViewModel.MAX_PHOTOS) FormRow("Add photos", color = Form.Accent, onClick = onPickPhotos)
-                if (s.theme == ThemeId.HEARTH && s.photos.isEmpty()) SwitchRow(
-                    "Real photos for the time of day", s.timePhotos,
-                    "Until you add your own: sunrise, a sunny meadow, golden evening, dusk, a moonlit night", vm::setTimePhotos,
-                )
-                FormRow(
-                    if (s.photos.isEmpty()) "Up to ${SpaceEditorViewModel.MAX_PHOTOS} photos" else "${s.photos.size} of ${SpaceEditorViewModel.MAX_PHOTOS}",
-                    "They drift slowly behind home. Tap one to put it first: it also goes on the lock screen.",
-                )
             }
         }
         item {
