@@ -64,6 +64,9 @@ fun SpaceEditorScreen(
     onAllowQuiet: () -> Unit,
     onPickPhoto: () -> Unit,
     onClose: () -> Unit,
+    /** Opens the phone's ringtone picker; the result comes back through [SpaceEditorViewModel.setRingtone]. */
+    onPickRingtone: () -> Unit = {},
+    ringtoneName: (String) -> String = { "Chosen ringtone" },
 ) {
     val space by vm.space.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
@@ -135,6 +138,19 @@ fun SpaceEditorScreen(
             FormCard {
                 SwitchRow("Quiet notifications", s.quiet.enabled, "Do Not Disturb while you're in this Space", vm::setQuiet)
                 SwitchRow("Notifications on home", s.feed, "The latest three, when turned on in Settings", vm::setFeed)
+            }
+        }
+        item {
+            SectionTitle("Sound")
+            ChipRow(
+                io.shah.spaceslauncher.model.SoundMode.entries, s.sound.mode,
+                { when (it) { io.shah.spaceslauncher.model.SoundMode.KEEP -> "As it is"; io.shah.spaceslauncher.model.SoundMode.RING -> "Ring"; io.shah.spaceslauncher.model.SoundMode.VIBRATE -> "Vibrate"; io.shah.spaceslauncher.model.SoundMode.SILENT -> "Silent" } },
+                vm::setSoundMode,
+            )
+            FormCard {
+                FormRow("Ringtone", s.sound.ringtone?.let(ringtoneName) ?: "The phone's ringtone", onClick = onPickRingtone) {
+                    if (s.sound.ringtone != null) IconButton(onClick = { vm.setRingtone(null) }) { Icon(Icons.Outlined.Close, "Use the phone's ringtone", tint = Form.Muted) }
+                }
                 if (s.quiet.enabled && !quietAccess) {
                     FormRow("Needs Do Not Disturb access.", color = Form.Accent, onClick = onAllowQuiet) { TextButton(onClick = onAllowQuiet) { Text("Allow") } }
                 }

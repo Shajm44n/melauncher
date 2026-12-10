@@ -15,6 +15,8 @@ class DeviceSpaceEffects(
     private val wallpaperScope: CoroutineScope? = null,
     /** Apps (by name) whose notifications arrived since a time, most first; empty without notification access. */
     private val heldApps: (Long) -> List<Pair<String, Int>> = { emptyList() },
+    /** Ring mode and ringtone per Space; null leaves sound alone. */
+    private val sound: SoundEffects? = null,
 ) : SpaceEffects {
     private var wallpaperJob: Job? = null
     /** Spaces whose "allow access" hint was already shown in this run, so it isn't repeated on every entry. */
@@ -28,10 +30,15 @@ class DeviceSpaceEffects(
             wallpaperJob?.cancel()
             wallpaperJob = scope.launch { runCatching { wallpaper.apply(space) } }
         }
-        return applyQuiet(space)
+        val quietResult = applyQuiet(space)
+        val toneHint = sound?.enter(space.sound)?.takeIf { hinted.add("sound:" + space.id) }
+        return EffectResult(quietResult.hint ?: toneHint)
     }
 
-    override suspend fun onChanged(space: Space): EffectResult = onEnter(space)
+    override suspend fun onChanged(space: Space): EffectResult {
+        sound?.leave() // the Space's sound may have changed: start from what the phone had
+        return onEnter(space)
+    }
 
     private fun applyQuiet(space: Space): EffectResult {
         if (!space.quiet.enabled) {
@@ -47,6 +54,7 @@ class DeviceSpaceEffects(
 
     override suspend fun onLeave(space: Space, enteredAtMs: Long): HeldSummary? {
         // Put DND back whenever we hold it, even if the Space was edited to no longer be quiet.
+        sound?.leave()
         val held = quiet.isHolding()
         if (held) quiet.leave()
         val minutes = ((clock() - enteredAtMs) / 60_000).toInt()

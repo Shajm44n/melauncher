@@ -33,6 +33,7 @@ object Presets {
             quiet = QuietRule(enabled = true),
             search = SearchStyle(SearchBar.HIDDEN, "Only what you need", web = false),
             focusMinutes = 50,
+            sound = SoundRule(SoundMode.VIBRATE),
             feed = false,
         ),
         Space(
@@ -44,6 +45,7 @@ object Presets {
             quiet = QuietRule(enabled = true),
             search = SearchStyle(SearchBar.HIDDEN, "search", web = false),
             feed = false,
+            sound = SoundRule(SoundMode.SILENT),
         ),
     )
 

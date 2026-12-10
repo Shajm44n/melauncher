@@ -83,6 +83,21 @@ class HomeActivity : ComponentActivity() {
 
     /** The editor that asked for a photo, so the answer goes to the right Space. */
     private var photoFor: SpaceEditorViewModel? = null
+    private var toneFor: SpaceEditorViewModel? = null
+
+    /** The phone's ringtone picker; then, if needed, "Modify system settings" so the tone can be applied. */
+    private val pickTone = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode != RESULT_OK) return@registerForActivityResult
+        @Suppress("DEPRECATION")
+        val uri = result.data?.getParcelableExtra<android.net.Uri>(android.media.RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+        toneFor?.setRingtone(uri?.toString())
+        if (uri != null && !android.provider.Settings.System.canWrite(this)) {
+            runCatching { startActivity(Intent(android.provider.Settings.ACTION_MANAGE_WRITE_SETTINGS, android.net.Uri.parse("package:$packageName"))) }
+        }
+    }
+
+    private fun ringtoneName(uri: String): String =
+        runCatching { android.media.RingtoneManager.getRingtone(this, android.net.Uri.parse(uri))?.getTitle(this) }.getOrNull() ?: "Chosen ringtone"
     /** Saved across recreation (the photo picker can outlive this activity), so the photo still lands. */
     private var photoSpaceId: String? = null
     private val pickPhoto = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -144,6 +159,15 @@ class HomeActivity : ComponentActivity() {
                     SpaceEditorScreen(
                         editor, apps, resolve, quietAccess, onAllowQuiet = ::openQuietAccess,
                         onPickPhoto = { photoFor = editor; photoSpaceId = s.id; pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                        onPickRingtone = {
+                            toneFor = editor
+                            pickTone.launch(
+                                Intent(android.media.RingtoneManager.ACTION_RINGTONE_PICKER)
+                                    .putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TYPE, android.media.RingtoneManager.TYPE_RINGTONE)
+                                    .putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false),
+                            )
+                        },
+                        ringtoneName = ::ringtoneName,
                         onClose = { screen = Screen.Home },
                     )
                 }

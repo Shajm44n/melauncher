@@ -9,6 +9,8 @@
         android:protectionLevel="signature" />
 
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <!-- Only when a Space has its own ringtone; asked for then. -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <!-- Usage access: the user turns it on in Settings during first run, so Spaces can sort apps. -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />

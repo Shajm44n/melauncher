@@ -87,6 +87,8 @@ class SpaceEditorViewModel(
     }
 
     fun setFeed(on: Boolean) = edit { it.copy(feed = on) }
+    fun setSoundMode(mode: io.shah.spaceslauncher.model.SoundMode) = edit(reapply = true) { it.copy(sound = it.sound.copy(mode = mode)) }
+    fun setRingtone(uri: String?) = edit(reapply = true) { it.copy(sound = it.sound.copy(ringtone = uri)) }
 
     fun setPauseSeconds(n: Int) = edit { it.copy(pauseSeconds = n.coerceIn(1, 10)) }
     fun setQuiet(enabled: Boolean) = edit(reapply = true) { it.copy(quiet = it.quiet.copy(enabled = enabled)) }

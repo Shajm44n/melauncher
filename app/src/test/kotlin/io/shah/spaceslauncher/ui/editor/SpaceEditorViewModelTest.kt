@@ -30,6 +30,15 @@ class SpaceEditorViewModelTest {
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
     @After fun tearDown() = Dispatchers.resetMain()
 
+    @Test fun soundModeAndRingtone() {
+        val vm = vm()
+        vm.setSoundMode(io.shah.spaceslauncher.model.SoundMode.SILENT)
+        vm.setRingtone("content://tone/1")
+        assertEquals(io.shah.spaceslauncher.model.SoundRule(io.shah.spaceslauncher.model.SoundMode.SILENT, "content://tone/1"), store.config.value!!.spaces.first { it.id == "work" }.sound)
+        vm.setRingtone(null)
+        assertEquals(null, store.config.value!!.spaces.first { it.id == "work" }.sound.ringtone)
+    }
+
     @Test fun feedToggle() {
         vm().setFeed(false)
         assertEquals(false, store.config.value!!.spaces.first { it.id == "work" }.feed)

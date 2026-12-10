@@ -40,6 +40,14 @@ sealed interface WallpaperSpec {
     data class Photo(val fileName: String) : WallpaperSpec
 }
 
+/** What the phone does when it rings in a Space. KEEP leaves it as it was. */
+@Serializable
+enum class SoundMode { KEEP, RING, VIBRATE, SILENT }
+
+/** A Space's sound: ring mode and, optionally, its own ringtone (a content URI). */
+@Serializable
+data class SoundRule(val mode: SoundMode = SoundMode.KEEP, val ringtone: String? = null)
+
 @Serializable
 data class QuietRule(val enabled: Boolean = false, val allow: Allow = Allow.STARRED) {
     @Serializable
@@ -70,6 +78,7 @@ data class Space(
     val roleApps: Map<Role, AppRef> = emptyMap(),
     /** Show recent notifications on this Space's home (when notifications on home are on). */
     val feed: Boolean = true,
+    val sound: SoundRule = SoundRule(),
 )
 
 /** Where a Space shows its search bar on the home screen. HIDDEN: no bar, swipe up still searches. */

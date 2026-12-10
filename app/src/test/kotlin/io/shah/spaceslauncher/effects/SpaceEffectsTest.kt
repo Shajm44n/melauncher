@@ -54,6 +54,18 @@ class SpaceEffectsTest {
         assertNull(effects.onLeave(family, entered)) // not a quiet Space
     }
 
+    @Test fun soundFollowsTheSpace() = runTest {
+        shadowOf(nm).setNotificationPolicyAccessGranted(true)
+        val audio = context.getSystemService(android.media.AudioManager::class.java)
+        audio.ringerMode = android.media.AudioManager.RINGER_MODE_NORMAL
+        val fx = DeviceSpaceEffects(WallpaperApplier(context), QuietNotifications(context), clock = { now }, sound = SoundEffects(context, canWrite = { false }, getRingtone = { null }, setRingtone = {}))
+        val vibrate = family.copy(sound = io.shah.spaceslauncher.model.SoundRule(io.shah.spaceslauncher.model.SoundMode.VIBRATE))
+        fx.onEnter(vibrate)
+        assertEquals(android.media.AudioManager.RINGER_MODE_VIBRATE, audio.ringerMode)
+        fx.onLeave(vibrate, now)
+        assertEquals(android.media.AudioManager.RINGER_MODE_NORMAL, audio.ringerMode)
+    }
+
     @Test fun heldSummaryListsTopApps() = runTest {
         shadowOf(nm).setNotificationPolicyAccessGranted(true)
         var since = -1L

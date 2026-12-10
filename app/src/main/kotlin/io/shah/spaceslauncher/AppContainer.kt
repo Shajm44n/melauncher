@@ -25,6 +25,7 @@ import io.shah.spaceslauncher.effects.DeviceSpaceEffects
 import io.shah.spaceslauncher.effects.QuietNotifications
 import io.shah.spaceslauncher.effects.WallpaperApplier
 import io.shah.spaceslauncher.effects.SpaceEffects
+import io.shah.spaceslauncher.effects.SoundEffects
 import io.shah.spaceslauncher.model.Role
 
 /** Hand-wired dependencies, one per process. */
@@ -55,7 +56,7 @@ class AppContainer(context: Context) {
     val quiet = QuietNotifications(app)
     // Lazy: [scope] is declared below. Wallpaper writes run there, latest switch wins.
     val effects: SpaceEffects by lazy {
-        DeviceSpaceEffects(wallpaper, quiet, wallpaperScope = scope, heldApps = { since ->
+        DeviceSpaceEffects(wallpaper, quiet, wallpaperScope = scope, sound = SoundEffects(app), heldApps = { since ->
             notes.countsSince(since).map { (pkg, n) -> (catalog.findPackage(pkg)?.label ?: pkg) to n }
         })
     }
