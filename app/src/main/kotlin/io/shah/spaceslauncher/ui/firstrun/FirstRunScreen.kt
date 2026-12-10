@@ -55,7 +55,8 @@ import io.shah.spaceslauncher.apps.InstalledApp
 import io.shah.spaceslauncher.model.AppRef
 import io.shah.spaceslauncher.model.Presets
 import io.shah.spaceslauncher.model.Role
-import io.shah.spaceslauncher.model.ThemeId
+import io.shah.spaceslauncher.model.Slot
+import io.shah.spaceslauncher.model.Space
 import io.shah.spaceslauncher.ui.HomeActions
 import io.shah.spaceslauncher.ui.HomeUiState
 import io.shah.spaceslauncher.ui.common.LocalIconLoader
@@ -69,17 +70,17 @@ private val Accent = Color(0xFFFFB37A)
 
 /**
  * Three steps, under a minute, no permission prompts: make Spaces the Home app (or skip),
- * pick Spaces, pick a look. Tapping a look finishes.
+ * pick Spaces, then see each Space in its own look and start.
  */
 @Composable
-fun FirstRunScreen(onRequestHome: () -> Unit, onFinish: (Set<String>, ThemeId) -> Unit) {
+fun FirstRunScreen(onRequestHome: () -> Unit, onFinish: (Set<String>) -> Unit) {
     var step by rememberSaveable { mutableStateOf(1) }
     var chosen by rememberSaveable { mutableStateOf(Presets.builtIn().map { it.id }.toSet()) }
     Box(Modifier.fillMaxSize().background(Bg).safeDrawingPadding().padding(24.dp)) {
         when (step) {
             1 -> StepHome(onMake = { onRequestHome(); step = 2 }, onSkip = { step = 2 })
             2 -> StepSpaces(chosen, { id -> chosen = if (id in chosen) chosen - id else chosen + id }) { step = 3 }
-            else -> StepLook(chosen) { theme -> onFinish(chosen, theme) }
+            else -> StepLooks(chosen) { onFinish(chosen) }
         }
     }
 }
@@ -153,49 +154,52 @@ private fun blurb(id: String) = when (id) {
 }
 
 @Composable
-private fun StepLook(chosen: Set<String>, onPick: (ThemeId) -> Unit) {
+private fun StepLooks(chosen: Set<String>, onStart: () -> Unit) {
+    val spaces = Presets.builtIn().filter { it.id in chosen }
     Column(Modifier.fillMaxSize()) {
-        Header(3, "Pick a look", "Every Space starts with this one. Give each Space its own later.")
+        Header(3, "Each Space,\nits own look", "Change any of them later from the Space editor.")
         Spacer(Modifier.height(20.dp))
-        val rows = ThemeId.entries.chunked(2)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            rows.forEach { row ->
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    row.forEach { theme -> LookCard(theme, chosen, Modifier.weight(1f)) { onPick(theme) } }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            spaces.chunked(2).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    row.forEach { space -> LookCard(space, Modifier.weight(1f)) }
+                    if (row.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
         }
+        Spacer(Modifier.height(16.dp))
+        PrimaryButton("Start", onClick = onStart)
     }
 }
 
+/** A Space's real home screen in its own theme, as a picture with the Space's name under it. */
 @Composable
-private fun LookCard(theme: ThemeId, chosen: Set<String>, modifier: Modifier, onClick: () -> Unit) {
-    Column(modifier.semantics(mergeDescendants = true) { contentDescription = theme.displayName }.clickable(role = SemRole.Button, onClick = onClick)) {
+private fun LookCard(space: Space, modifier: Modifier) {
+    Column(modifier.semantics(mergeDescendants = true) { contentDescription = "${space.name}, ${space.theme.displayName}" }) {
         Box(
-            Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(18.dp)).border(1.dp, Color(0xFF2E2E33), RoundedCornerShape(18.dp)),
+            Modifier.fillMaxWidth().aspectRatio(412f / 884f).clip(RoundedCornerShape(18.dp)).border(1.dp, Color(0xFF2E2E33), RoundedCornerShape(18.dp)),
         ) {
-            Box(Modifier.matchParentSize().clearAndSetSemantics {}) { ThemePreview(theme, chosen) }
-            // The miniature is a picture: the whole card picks the look.
-            Box(Modifier.matchParentSize().clickable(role = SemRole.Button, onClick = onClick))
+            Box(Modifier.matchParentSize().clearAndSetSemantics {}) { ThemePreview(space) }
         }
-        Text(theme.displayName, color = Ink, fontSize = 15.sp, modifier = Modifier.padding(top = 8.dp, start = 4.dp))
+        Text(space.name, color = Ink, fontSize = 15.sp, modifier = Modifier.padding(top = 8.dp, start = 4.dp))
+        Text(space.theme.displayName, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp))
     }
 }
 
 /** The theme's real home screen, drawn at phone size and scaled down, with made-up apps. */
 @Composable
-private fun ThemePreview(theme: ThemeId, chosen: Set<String>) {
+private fun ThemePreview(space: Space) {
     var boxWidthPx by remember { mutableStateOf(0) }
     val phoneW = 412.dp
     val phoneH = 884.dp
     val scale = with(LocalDensity.current) { if (boxWidthPx == 0) 0.3f else boxWidthPx / phoneW.toPx() }
-    val state = remember(theme, chosen) { previewState(theme, chosen) }
+    val state = remember(space) { previewState(space) }
     Box(Modifier.fillMaxSize().onSizeChanged { boxWidthPx = it.width }) {
         CompositionLocalProvider(LocalIconLoader provides previewIcons) {
             Box(
                 Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).requiredSize(phoneW, phoneH)
                     .graphicsLayer { scaleX = scale; scaleY = scale; transformOrigin = TransformOrigin(0f, 0f) },
-            ) { themeFor(theme).Home(state, InertActions) }
+            ) { themeFor(space.theme).Home(state, InertActions) }
         }
     }
 }
@@ -204,18 +208,18 @@ private val previewApps: Map<Role, InstalledApp> = listOf(
     Role.PHONE to "Phone", Role.MESSAGES to "Messages", Role.CAMERA to "Camera", Role.MAPS to "Maps",
     Role.MAIL to "Mail", Role.CALENDAR to "Calendar", Role.CHAT to "Chat", Role.PHOTOS to "Photos",
     Role.ALARM to "Alarm", Role.FITNESS to "Fitness", Role.MUSIC to "Music", Role.NEWS to "News",
+    Role.DOCS to "Docs", Role.VIDEO_CALL to "Video call", Role.AUDIOBOOK to "Audiobook", Role.TIMER to "Timer",
 ).associate { (role, label) -> role to InstalledApp(AppRef("preview.${role.name.lowercase()}", "Main", 0), label, Process.myUserHandle()) }
 
 private val previewIcons = IconLoader(drawables = { null }, roleOf = { app -> previewApps.entries.firstOrNull { it.value == app }?.key })
 
-private fun previewState(theme: ThemeId, chosen: Set<String>): HomeUiState {
-    val spaces = Presets.builtIn().filter { it.id in chosen }.ifEmpty { Presets.builtIn() }.map { it.copy(theme = theme) }
-    val space = spaces.firstOrNull { it.id == "work" } ?: spaces.first()
+private fun previewState(space: Space): HomeUiState {
+    val spaces = listOf(space)
     val a = previewApps
     return HomeUiState(
         space = space, spaces = spaces,
-        pinned = listOf(a.getValue(Role.MAIL), a.getValue(Role.CALENDAR), a.getValue(Role.CHAT)),
-        dock = listOf(a.getValue(Role.PHONE), a.getValue(Role.MESSAGES), a.getValue(Role.CAMERA), a.getValue(Role.MAPS)),
+        pinned = space.pinned.mapNotNull { (it as? Slot.ForRole)?.role?.let(a::get) },
+        dock = (space.dockOverride ?: Presets.defaultDock()).mapNotNull { (it as? Slot.ForRole)?.role?.let(a::get) },
         allApps = a.values.sortedBy { it.label },
         threeFingerSwipe = false,
     )

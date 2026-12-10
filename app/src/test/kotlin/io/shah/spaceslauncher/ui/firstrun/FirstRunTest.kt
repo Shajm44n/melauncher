@@ -8,7 +8,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.captureRoboImage
-import io.shah.spaceslauncher.model.ThemeId
 import io.shah.spaceslauncher.ui.FIXED_NOW
 import io.shah.spaceslauncher.ui.S23
 import io.shah.spaceslauncher.ui.Sample
@@ -28,11 +27,11 @@ import org.robolectric.annotation.GraphicsMode
 class FirstRunTest {
     @get:Rule val compose = createComposeRule()
     private var homeRequests = 0
-    private var finished: Pair<Set<String>, ThemeId>? = null
+    private var finished: Set<String>? = null
 
     private fun show() = compose.setContent {
         CompositionLocalProvider(LocalIconLoader provides Sample.icons, LocalNow provides FIXED_NOW) {
-            FirstRunScreen(onRequestHome = { homeRequests++ }, onFinish = { s, t -> finished = s to t })
+            FirstRunScreen(onRequestHome = { homeRequests++ }, onFinish = { s -> finished = s })
         }
     }
 
@@ -45,7 +44,7 @@ class FirstRunTest {
         compose.onNodeWithText("Next").assertIsNotEnabled()
     }
 
-    @Test fun finishingSavesChosenSpacesAndTheme() {
+    @Test fun finishingSavesChosenSpaces() {
         show()
         shot("firstrun_1_home")
         compose.onNodeWithText("Make Spaces your Home").performClick()
@@ -53,17 +52,21 @@ class FirstRunTest {
         shot("firstrun_2_spaces")
         compose.onNodeWithText("Next").performClick()
         shot("firstrun_3_look")
-        compose.onNodeWithContentDescription("Black text").performClick()
-        assertEquals(setOf("work", "family", "routine", "focus") to ThemeId.BLACK, finished)
+        // Each chosen Space is shown in its own look; Sleep was unticked.
+        compose.onNodeWithContentDescription("Work, Monochrome icons").assertExists()
+        compose.onNodeWithContentDescription("Family, Glass").assertExists()
+        compose.onNodeWithContentDescription("Sleep, Black text").assertDoesNotExist()
+        compose.onNodeWithText("Start").performClick()
+        assertEquals(setOf("work", "family", "routine", "focus"), finished)
     }
 
     @Test fun noPermissionIntentsLaunched() {
         show()
         compose.onNodeWithText("Make Spaces your Home").performClick()
         compose.onNodeWithText("Next").performClick()
-        compose.onNodeWithContentDescription("Glass").performClick()
+        compose.onNodeWithText("Start").performClick()
         // The only thing first run asks the system for is the Home role, once.
         assertEquals(1, homeRequests)
-        assertEquals(5, finished!!.first.size)
+        assertEquals(5, finished!!.size)
     }
 }

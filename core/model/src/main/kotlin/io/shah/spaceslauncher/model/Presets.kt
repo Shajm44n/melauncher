@@ -42,9 +42,12 @@ object Presets {
     fun defaultDock(userChoice: Slot? = null): List<Slot> =
         roles(Role.PHONE, Role.MESSAGES, Role.CAMERA) + listOfNotNull(userChoice)
 
-    /** The config saved at the end of first run: the chosen built-in Spaces, all in one theme. */
-    fun initialConfig(chosen: Set<String>, theme: ThemeId): LauncherConfig {
-        val spaces = builtIn().filter { it.id in chosen }.map { it.copy(theme = theme) }
+    /**
+     * The config saved at the end of first run: the chosen built-in Spaces, each in its own look
+     * so every Space feels like a different phone. [theme] forces one look on all (tests, restores).
+     */
+    fun initialConfig(chosen: Set<String>, theme: ThemeId? = null): LauncherConfig {
+        val spaces = builtIn().filter { it.id in chosen }.map { if (theme != null) it.copy(theme = theme) else it }
         require(spaces.isNotEmpty()) { "Choose at least one Space" }
         val home = spaces.firstOrNull { it.id == HOME_SPACE_ID } ?: spaces.first()
         return LauncherConfig(

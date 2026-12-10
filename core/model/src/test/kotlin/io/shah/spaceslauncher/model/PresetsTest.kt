@@ -71,6 +71,11 @@ class PresetsTest {
         assertEquals("routine", Presets.initialConfig(setOf("work", "routine"), ThemeId.ART).homeSpaceId)
     }
 
+    @Test fun initialConfigKeepsEachSpacesOwnTheme() {
+        val c = Presets.initialConfig(setOf("work", "family", "routine", "focus", "sleep"))
+        assertEquals(spaces.map { it.theme }, c.spaces.map { it.theme })
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun initialConfigRejectsEmptyChoice() {
         Presets.initialConfig(emptySet(), ThemeId.GLASS)

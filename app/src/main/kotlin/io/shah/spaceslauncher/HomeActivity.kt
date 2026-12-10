@@ -23,7 +23,6 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.shah.spaceslauncher.effects.WallpaperFiles
 import io.shah.spaceslauncher.model.Presets
-import io.shah.spaceslauncher.model.ThemeId
 import io.shah.spaceslauncher.model.WallpaperSpec
 import io.shah.spaceslauncher.system.SpaceShortcuts
 import io.shah.spaceslauncher.system.SwitchSpaceReceiver
@@ -166,9 +165,9 @@ class HomeActivity : ComponentActivity() {
         }
     }
 
-    private fun finishFirstRun(chosen: Set<String>, theme: ThemeId) {
+    private fun finishFirstRun(chosen: Set<String>) {
         lifecycleScope.launch {
-            container.store.replace(Presets.initialConfig(chosen, theme).copy(firstRunDone = true))
+            container.store.replace(Presets.initialConfig(chosen).copy(firstRunDone = true))
             container.controller.enterCurrent() // wallpaper and quiet for the first Space
         }
     }
