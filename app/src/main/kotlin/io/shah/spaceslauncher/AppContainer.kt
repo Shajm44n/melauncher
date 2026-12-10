@@ -7,11 +7,11 @@ import io.shah.spaceslauncher.apps.InstalledApp
 import io.shah.spaceslauncher.apps.LauncherAppsSource
 import io.shah.spaceslauncher.apps.RoleResolver
 import io.shah.spaceslauncher.data.ConfigStore
-import io.shah.spaceslauncher.effects.EffectResult
+import io.shah.spaceslauncher.effects.DeviceSpaceEffects
+import io.shah.spaceslauncher.effects.QuietNotifications
+import io.shah.spaceslauncher.effects.WallpaperApplier
 import io.shah.spaceslauncher.effects.SpaceEffects
 import io.shah.spaceslauncher.model.Role
-import io.shah.spaceslauncher.model.Space
-import io.shah.spaceslauncher.ui.HeldSummary
 
 /** Hand-wired dependencies, one per process. */
 class AppContainer(context: Context) {
@@ -33,8 +33,7 @@ class AppContainer(context: Context) {
 
     val icons = IconLoader.forDevice(app, ::roleOf)
 
-    var effects: SpaceEffects = object : SpaceEffects {
-        override suspend fun onEnter(space: Space) = EffectResult()
-        override suspend fun onLeave(space: Space, enteredAtMs: Long): HeldSummary? = null
-    }
+    val wallpaper = WallpaperApplier(app)
+    val quiet = QuietNotifications(app)
+    val effects: SpaceEffects = DeviceSpaceEffects(wallpaper, quiet)
 }

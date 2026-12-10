@@ -18,6 +18,7 @@ import io.shah.spaceslauncher.model.ThemeId
 import io.shah.spaceslauncher.ui.HomeHost
 import io.shah.spaceslauncher.ui.HomeViewModel
 import io.shah.spaceslauncher.ui.common.LocalIconLoader
+import io.shah.spaceslauncher.ui.common.LocalWallpaper
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -47,7 +48,9 @@ class HomeActivity : ComponentActivity() {
         }
         setContent {
             val state by vm.state.collectAsStateWithLifecycle()
-            CompositionLocalProvider(LocalIconLoader provides container.icons) {
+            val wallpaperSpec = state?.space?.wallpaper
+            val photo = androidx.compose.runtime.remember(wallpaperSpec) { state?.space?.let(container.wallpaper::currentBitmap) }
+            CompositionLocalProvider(LocalIconLoader provides container.icons, LocalWallpaper provides photo) {
                 state?.let { HomeHost(it, vm) }
             }
         }
