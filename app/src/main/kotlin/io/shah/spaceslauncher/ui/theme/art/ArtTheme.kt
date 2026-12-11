@@ -66,7 +66,7 @@ object ArtTheme : HomeTheme {
         background = Brush.verticalGradient(listOf(Color(0xFF13213A), Color(0xFF3B2D4F), Color(0xFFC46B4E))),
         ink = Color(0xFFFFF4E8), muted = Color(0xCCFFE6D2), accent = Color(0xFFFFB37A),
         panel = Color(0xDB1A1424), panelBorder = Color(0x33FFE6D2),
-        displayFont = FontFamily.Serif, bodyFont = FontFamily.SansSerif, iconStyle = null, dark = true,
+        displayFont = FontFamily.SansSerif, bodyFont = FontFamily.SansSerif, iconStyle = null, dark = true,
     )
 
     /** Same seed per Space, so a Space keeps its landscape. */

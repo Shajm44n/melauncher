@@ -150,7 +150,10 @@ fun SettingsScreen(
         item {
             SectionTitle("Gestures")
             FormCard {
-                SwitchRow("Three-finger swipe changes Space", c.threeFingerSwipe, onChange = vm::setThreeFingerSwipe)
+                SwitchRow("Swipe with several fingers to change Space", c.threeFingerSwipe, onChange = vm::setThreeFingerSwipe)
+                if (c.threeFingerSwipe) FormRow("Fingers for the swipe", "Two is easier with one hand; three avoids accidental swipes.") {
+                    ChipRow(listOf(2, 3), c.swipeFingers, { "$it fingers" }, vm::setSwipeFingers)
+                }
                 if (!sensitiveServices) FormRow("Double-tap to lock and notifications on home", "In the Play Store version. Android blocks them in apps installed from a file.")
                 if (sensitiveServices) SwitchRow("Double-tap to lock", c.doubleTapLock, "Double-tap empty space on home to lock the phone") { on ->
                     // Google Play asks for a clear disclosure before sending anyone to turn on an Accessibility service.

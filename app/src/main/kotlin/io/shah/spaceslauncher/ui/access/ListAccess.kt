@@ -31,12 +31,7 @@ import kotlinx.coroutines.launch
 
 private val LETTERS = ('A'..'Z').map { it.toString() } + "#"
 
-internal fun letterOf(app: InstalledApp): String {
-    val first = app.label.firstOrNull() ?: return "#"
-    // "É" → "E": drop the accent so Épices sits under E, not in "#".
-    val base = java.text.Normalizer.normalize(first.toString(), java.text.Normalizer.Form.NFD).firstOrNull()?.uppercaseChar()
-    return base?.takeIf { it in 'A'..'Z' }?.toString() ?: "#"
-}
+private fun letterOf(app: InstalledApp): String = app.label.firstOrNull()?.uppercaseChar()?.takeIf { it in 'A'..'Z' }?.toString() ?: "#"
 
 /** Line scroll A–Z with letter headings, and a rail on the right: tap or slide along it to jump. */
 @Composable

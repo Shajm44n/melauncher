@@ -29,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -70,13 +69,7 @@ internal fun DrawerAccess(state: HomeUiState, actions: HomeActions, tokens: Them
                         GridCells.Fixed(4), Modifier.fillMaxWidth().padding(top = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(18.dp),
                     ) {
-                        val groups = state.allApps.groupBy(::letterOf).toSortedMap(compareBy { if (it == "#") "~" else it })
-                        groups.forEach { (letter, apps) ->
-                        item(key = "h-$letter", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
-                            Text(letter, color = tokens.accent, fontFamily = tokens.displayFont, fontSize = 15.sp,
-                                modifier = Modifier.testTag("letter-$letter").padding(start = 6.dp, top = 4.dp))
-                        }
-                        items(apps, key = { it.ref.toString() }) { app ->
+                        items(state.allApps, key = { it.ref.toString() }) { app ->
                             Column(
                                 Modifier.clip(RoundedCornerShape(16.dp)).clickable { actions.onAppTap(app) }.padding(4.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -85,7 +78,6 @@ internal fun DrawerAccess(state: HomeUiState, actions: HomeActions, tokens: Them
                                 Text(app.label, color = tokens.ink, fontFamily = tokens.bodyFont, fontSize = 13.sp, maxLines = 1,
                                     overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
                             }
-                        }
                         }
                     }
                 }

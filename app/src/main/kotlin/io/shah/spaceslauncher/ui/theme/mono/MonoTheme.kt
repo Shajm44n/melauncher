@@ -118,7 +118,7 @@ object MonoTheme : HomeTheme {
             if (state.searchOnTop) SearchPill(state.searchHint, actions::onOpenSearch)
             Spacer(Modifier.height(if (state.searchOnTop) 20.dp else 40.dp))
             Column(Modifier.fillMaxWidth().padding(start = 4.dp)) {
-                Text(timeText(now), color = t.ink, style = lift, fontSize = 68.sp, fontWeight = FontWeight.Light, letterSpacing = (-2).sp)
+                Text(timeText(now), color = t.ink, style = lift, fontSize = 68.sp, fontWeight = FontWeight.Bold, letterSpacing = (-2).sp)
                 Text(dateText(now, "EEEE, d MMMM"), color = t.muted, style = lift, fontSize = 15.sp)
                 // Names exactly what pauses; tap to change it in the Space editor.
                 val paused = state.allApps.filter { it.ref in state.pauseApps }.map { it.label }

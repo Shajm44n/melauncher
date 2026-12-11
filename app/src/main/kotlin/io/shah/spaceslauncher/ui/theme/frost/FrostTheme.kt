@@ -170,7 +170,7 @@ object FrostTheme : HomeTheme {
             Column(Modifier.padding(20.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(timeText(now), color = tokens.ink, fontSize = 60.sp, fontWeight = FontWeight.Light, letterSpacing = (-2).sp)
+                        Text(timeText(now), color = tokens.ink, fontSize = 60.sp, fontWeight = FontWeight.Bold, letterSpacing = (-2).sp)
                         Text(dateText(now, "EEEE, d MMMM"), color = tokens.muted, fontSize = 15.sp)
                     }
                     Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) {

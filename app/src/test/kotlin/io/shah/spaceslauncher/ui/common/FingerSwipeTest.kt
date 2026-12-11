@@ -16,13 +16,13 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
-class ThreeFingerSwipeTest {
+class FingerSwipeTest {
     @get:Rule val compose = createComposeRule()
     private var next = 0
     private var previous = 0
 
-    private fun setUp(enabled: Boolean = true) = compose.setContent {
-        Box(Modifier.fillMaxSize().testTag("home").threeFingerSwipe(enabled, onLeft = { next++ }, onRight = { previous++ }))
+    private fun setUp(enabled: Boolean = true, fingers: Int = 3) = compose.setContent {
+        Box(Modifier.fillMaxSize().testTag("home").fingerSwipe(fingers, enabled, onLeft = { next++ }, onRight = { previous++ }))
     }
 
     /** Puts [fingers] pointers down, moves each by (dxDp, dyDp) in 10 steps, lifts them. */
@@ -46,8 +46,23 @@ class ThreeFingerSwipeTest {
         assertEquals(0, next); assertEquals(1, previous)
     }
 
-    @Test fun twoFingersDoNothing() {
+    @Test fun twoFingersDoNothingWhenThreeAreSet() {
         setUp(); swipe(2, -120f, 0f)
+        assertEquals(0, next + previous)
+    }
+
+    @Test fun twoFingerLeftCallsNext() {
+        setUp(fingers = 2); swipe(2, -120f, 0f)
+        assertEquals(1, next); assertEquals(0, previous)
+    }
+
+    @Test fun twoFingerRightCallsPrevious() {
+        setUp(fingers = 2); swipe(2, 120f, 10f)
+        assertEquals(1, previous)
+    }
+
+    @Test fun threeFingersDoNothingWhenTwoAreSet() {
+        setUp(fingers = 2); swipe(3, -120f, 0f)
         assertEquals(0, next + previous)
     }
 

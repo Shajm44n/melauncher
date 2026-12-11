@@ -75,6 +75,14 @@ class SettingsViewModelTest {
         assertEquals(false, c.dockEnabled); assertEquals(false, c.threeFingerSwipe); assertEquals("family", c.homeSpaceId)
     }
 
+    @Test fun swipeFingersDefaultsToTwoAndStaysInRange() {
+        val vm = vm()
+        assertEquals(2, c.swipeFingers)
+        vm.setSwipeFingers(3); assertEquals(3, c.swipeFingers)
+        vm.setSwipeFingers(7); assertEquals(3, c.swipeFingers)
+        vm.setSwipeFingers(1); assertEquals(2, c.swipeFingers)
+    }
+
     @Test fun addBlankAndDuplicate() {
         val vm = vm()
         val blank = vm.addSpace(duplicateOf = null)

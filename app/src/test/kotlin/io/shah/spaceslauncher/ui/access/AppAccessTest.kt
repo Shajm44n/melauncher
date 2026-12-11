@@ -167,11 +167,10 @@ class AppAccessTest {
         assertEquals(Sample.gmail, opened.single())
     }
 
-    @Test fun drawerShowsRecentStripAndLetterHeaders() {
+    @Test fun drawerShowsRecentStripAboveItsGrid() {
         open("family", AppAccess.DRAWER) { it.copy(allApps = alphabet + recents, recent = recents) }
         shot("drawer_recent")
         compose.onNodeWithTag("recent-strip", useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithTag("letter-A", useUnmergedTree = true).assertExists()
     }
 
     @Test fun glassShowsRecentStrip() {

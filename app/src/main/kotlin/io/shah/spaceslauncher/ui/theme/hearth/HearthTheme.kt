@@ -100,7 +100,7 @@ object HearthTheme : HomeTheme {
         background = Brush.verticalGradient(listOf(Color(0xFF5B2550), Color(0xFFF58A62))),
         ink = Color(0xFFFFF6EC), muted = Color(0xDDFFE6D2), accent = Color(0xFFFFB46B),
         panel = Color(0x33FFE2C6), panelBorder = Color(0x66FFE2C6),
-        displayFont = FontFamily.Serif, bodyFont = FontFamily.SansSerif, iconStyle = IconStyle.MONO_LINE, dark = true,
+        displayFont = FontFamily.SansSerif, bodyFont = FontFamily.SansSerif, iconStyle = IconStyle.MONO_LINE, dark = true,
     )
 
     /** A greeting for [hour] (0..23). */
@@ -150,7 +150,7 @@ object HearthTheme : HomeTheme {
             }
             if (state.searchOnTop) SearchBar(state, backdrop, actions, Modifier.padding(top = 14.dp))
             Column(Modifier.padding(top = 30.dp, start = 4.dp).rise(1)) {
-                Text(greeting(hour), color = tokens.ink, style = lift, fontFamily = FontFamily.Serif, fontSize = 44.sp, lineHeight = 48.sp)
+                Text(greeting(hour), color = tokens.ink, style = lift, fontFamily = FontFamily.SansSerif, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, letterSpacing = (-1.5).sp, fontSize = 44.sp, lineHeight = 48.sp)
                 Text(
                     "${timeText(now)} · ${dateText(now, "EEEE d MMMM")}", color = tokens.muted, style = lift, fontSize = 16.sp,
                     modifier = Modifier.padding(top = 6.dp, start = 2.dp),

@@ -52,7 +52,7 @@ class HomeViewModel(
 ) : ViewModel(), HomeActions {
 
     companion object {
-        const val GESTURE_TIP = "Tip: swipe with three fingers to change Space"
+        fun gestureTip(fingers: Int) = "Tip: swipe with ${if (fingers == 3) "three" else "two"} fingers to change Space"
         const val FOCUS_TICK_MS = 30_000L
         const val BANNER_MS = 10 * 60_000L
     }
@@ -138,10 +138,11 @@ class HomeViewModel(
             pickerOpen = e.pickerOpen,
             drawerOpen = e.drawerOpen,
             focusSearch = e.focusSearch,
-            hint = e.hint ?: GESTURE_TIP.takeIf { c.firstRunDone && c.threeFingerSwipe && !c.gestureHintShown },
+            hint = e.hint ?: gestureTip(c.swipeFingers).takeIf { c.firstRunDone && c.threeFingerSwipe && !c.gestureHintShown },
             showChooseApps = space.pinned.isEmpty(),
             pauseApps = apps.filter { isPauseApp(it, space) }.mapTo(mutableSetOf()) { it.ref },
             threeFingerSwipe = c.threeFingerSwipe,
+            swipeFingers = c.swipeFingers,
             doubleTapLock = c.doubleTapLock,
             liveBackgrounds = c.liveBackgrounds,
             banner = banner(c),
@@ -264,7 +265,7 @@ class HomeViewModel(
     override fun onClosePicker() = eph.update { it.copy(pickerOpen = false) }
     override fun onDismissHeld() = eph.update { it.copy(held = null) }
     override fun onDismissHint() {
-        if (eph.value.hint == null && state.value?.hint == GESTURE_TIP) {
+        if (eph.value.hint == null && state.value?.hint?.startsWith("Tip: swipe with") == true) {
             viewModelScope.launch { store.update { it.copy(gestureHintShown = true) } }
         }
         eph.update { it.copy(hint = null) }

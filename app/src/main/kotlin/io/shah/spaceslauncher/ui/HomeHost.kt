@@ -17,7 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import io.shah.spaceslauncher.model.access
-import io.shah.spaceslauncher.ui.common.threeFingerSwipe
+import io.shah.spaceslauncher.ui.common.fingerSwipe
 import io.shah.spaceslauncher.ui.common.HeldCard
 import io.shah.spaceslauncher.ui.common.HintBar
 import io.shah.spaceslauncher.ui.common.PauseOverlay
@@ -33,7 +33,7 @@ fun HomeHost(state: HomeUiState, actions: HomeActions, modifier: Modifier = Modi
     val lockOn = state.doubleTapLock && !state.drawerOpen && !state.pickerOpen && state.pause == null
     Box(
         modifier.fillMaxSize()
-            .threeFingerSwipe(swipeOn, actions::onNextSpace, actions::onPreviousSpace)
+            .fingerSwipe(state.swipeFingers, swipeOn, actions::onNextSpace, actions::onPreviousSpace)
             // Only taps nothing else took: apps, the Space name and search keep their own taps.
             .then(if (lockOn) Modifier.pointerInput(Unit) { detectTapGestures(onDoubleTap = { actions.onDoubleTapHome() }) } else Modifier),
     ) {

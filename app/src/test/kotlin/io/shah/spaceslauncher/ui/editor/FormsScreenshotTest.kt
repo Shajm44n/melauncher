@@ -236,7 +236,7 @@ class FormsScreenshotTest {
     @Test fun directInstallBuildHidesLockAndNotificationFeed() {
         val vm = SettingsViewModel(store, tmp.root)
         compose.setContent { FormTheme { SettingsScreen(vm, apps, { null }, quietAccess = true, onAllowQuiet = {}, onEditSpace = {}, onExport = {}, onImport = {}, onClose = {}, sensitiveServices = false) } }
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Three-finger swipe changes Space"))
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Swipe with several fingers to change Space"))
         compose.onNodeWithText("Double-tap to lock").assertDoesNotExist()
         compose.onNodeWithText("Show notifications and badges").assertDoesNotExist()
         compose.onNodeWithText("In the Play Store version", substring = true).assertExists()

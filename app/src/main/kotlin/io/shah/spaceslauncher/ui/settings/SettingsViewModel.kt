@@ -70,6 +70,7 @@ class SettingsViewModel(
     }
 
     fun setDockEnabled(on: Boolean) = change { it.copy(dockEnabled = on) }
+    fun setSwipeFingers(n: Int) = change { it.copy(swipeFingers = n.coerceIn(2, 3)) }
     fun setThreeFingerSwipe(on: Boolean) = change { it.copy(threeFingerSwipe = on) }
     fun setNotesOnHome(on: Boolean) = change { it.copy(notesOnHome = on) }
 

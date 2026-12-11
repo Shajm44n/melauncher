@@ -165,6 +165,8 @@ data class LauncherConfig(
     val dock: List<Slot>,
     val dockEnabled: Boolean = true,
     val threeFingerSwipe: Boolean = true,
+    /** How many fingers the Space swipe takes: 2 (default) or 3. */
+    val swipeFingers: Int = 2,
     /** Double-tap on empty home locks the phone (through the Accessibility service). */
     val doubleTapLock: Boolean = false,
     /** Theme backgrounds drift and follow the phone's tilt while home is on screen. */

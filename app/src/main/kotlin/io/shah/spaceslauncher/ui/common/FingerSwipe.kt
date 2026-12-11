@@ -15,11 +15,11 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 
 /**
- * Exactly three fingers moving sideways together (mean travel ≥ 80 dp, more than twice the vertical
+ * Exactly [fingers] (2 or 3) fingers moving sideways together (mean travel ≥ 80 dp, more than twice the vertical
  * travel) change Space: left = next, right = previous. One switch per gesture.
  */
 @Composable
-fun Modifier.threeFingerSwipe(enabled: Boolean, onLeft: () -> Unit, onRight: () -> Unit): Modifier {
+fun Modifier.fingerSwipe(fingers: Int, enabled: Boolean, onLeft: () -> Unit, onRight: () -> Unit): Modifier {
     if (!enabled) return this
     val threshold = with(LocalDensity.current) { 80.dp.toPx() }
     val haptics = LocalHapticFeedback.current
@@ -35,8 +35,8 @@ fun Modifier.threeFingerSwipe(enabled: Boolean, onLeft: () -> Unit, onRight: () 
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 val down = event.changes.filter { it.pressed }
                 down.forEach { starts.putIfAbsent(it.id, it.position) }
-                if (down.size > 3) tooMany = true
-                if (!fired && !tooMany && down.size == 3 && down.all { it.id in starts }) {
+                if (down.size > fingers) tooMany = true
+                if (!fired && !tooMany && down.size == fingers && down.all { it.id in starts }) {
                     val dx = down.map { it.position.x - starts.getValue(it.id).x }.average().toFloat()
                     val dy = down.map { it.position.y - starts.getValue(it.id).y }.average().toFloat()
                     if (abs(dx) >= threshold && abs(dx) > 2 * abs(dy)) {

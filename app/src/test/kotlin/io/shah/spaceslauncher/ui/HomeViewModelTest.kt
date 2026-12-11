@@ -342,7 +342,7 @@ class HomeViewModelTest {
         val store = FakeConfigRepository(Presets.initialConfig(setOf("work", "family"), ThemeId.MONO).copy(firstRunDone = true))
         val vm = HomeViewModel(store, AppCatalog(source), FakeRoles(), effects, clock = { testScheduler.currentTime })
         runCurrent()
-        assertEquals(HomeViewModel.GESTURE_TIP, vm.state.value!!.hint)
+        assertEquals(HomeViewModel.gestureTip(2), vm.state.value!!.hint)
         vm.onDismissHint(); runCurrent()
         assertEquals(true, store.config.value!!.gestureHintShown)
         assertEquals(null, vm.state.value!!.hint)

@@ -63,7 +63,7 @@ object NightTheme : HomeTheme {
         background = Brush.verticalGradient(listOf(bg, bg)),
         ink = Color(0xFFD39A62), muted = Color(0xFF9E7A5C), accent = Color(0xFFE8B07A),
         panel = tile, panelBorder = Color(0xFF3A2A20),
-        displayFont = FontFamily.Serif, bodyFont = FontFamily.SansSerif, iconStyle = null, dark = true,
+        displayFont = FontFamily.SansSerif, bodyFont = FontFamily.SansSerif, iconStyle = null, dark = true,
     )
 
     @Composable
@@ -82,7 +82,7 @@ object NightTheme : HomeTheme {
             SpaceName(state.space.name, tokens.copy(ink = tokens.muted), actions::onOpenPicker, onLongClick = { actions.onEditSpace(state.space.id) }, modifier = Modifier.padding(top = 8.dp))
             if (state.searchOnTop) SearchBar(state.searchHint, actions::onOpenSearch, Modifier.padding(top = 12.dp))
             Text(
-                "$hh\n$mm", color = tokens.ink, fontFamily = tokens.displayFont, fontWeight = FontWeight.ExtraLight,
+                "$hh\n$mm", color = tokens.ink, fontFamily = tokens.displayFont, fontWeight = FontWeight.Bold,
                 fontSize = 168.sp, lineHeight = 146.sp, letterSpacing = (-6).sp, modifier = Modifier.padding(top = 24.dp),
             )
             state.nextAlarmMs?.takeIf { it > now }?.let { alarm ->
