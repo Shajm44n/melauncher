@@ -47,6 +47,7 @@ class HomeViewModelTest {
     private fun note(app: io.shah.spaceslauncher.apps.InstalledApp, key: String = app.label) = io.shah.spaceslauncher.notify.Note(key, app.ref.pkg, "from ${app.label}", "hi", 1)
     private val notesOn: (io.shah.spaceslauncher.model.LauncherConfig) -> io.shah.spaceslauncher.model.LauncherConfig = { it.copy(notesOnHome = true) }
 
+    private val recents = kotlinx.coroutines.flow.MutableStateFlow(emptyList<io.shah.spaceslauncher.model.AppRef>())
     private lateinit var store: FakeConfigRepository
     private val navs = mutableListOf<HomeViewModel.Nav>()
     private val tracked = mutableListOf<io.shah.spaceslauncher.analytics.Event>()
@@ -71,6 +72,8 @@ class HomeViewModelTest {
             notes = notes,
             navigate = { navs += it },
             track = { tracked += it },
+            recents = recents,
+            recordRecent = { r -> recents.value = io.shah.spaceslauncher.model.Recents.push(recents.value, r) },
         )
         runCurrent()
         return vm
@@ -410,5 +413,95 @@ class HomeViewModelTest {
     @Test fun stateCarriesMovingBackgrounds() = runTest(dispatcher) {
         assertEquals(true, vm().state.value!!.liveBackgrounds)
         assertEquals(false, vm(tweak = { it.copy(liveBackgrounds = false) }).state.value!!.liveBackgrounds)
+    }
+
+    // ---- recent apps ----
+
+    @Test fun openingAnAppPutsItFirstAmongTheRecent() = runTest(dispatcher) {
+        val vm = vm(current = "family")
+        vm.onAppTap(mail); runCurrent()
+        vm.onAppTap(camera); runCurrent()
+        assertEquals(listOf("Camera", "Gmail"), vm.state.value!!.recent.map { it.label })
+    }
+
+    @Test fun anAppThatFailedToOpenIsNotRemembered() = runTest(dispatcher) {
+        val vm = vm(current = "family")
+        source.launchResult = false
+        vm.onAppTap(mail); runCurrent()
+        assertEquals(emptyList<String>(), vm.state.value!!.recent.map { it.label })
+    }
+
+    @Test fun anAppOpenedAfterThePauseIsRemembered() = runTest(dispatcher) {
+        val vm = vm(current = "work")
+        vm.onAppTap(insta); runCurrent()
+        assertEquals(emptyList<String>(), vm.state.value!!.recent.map { it.label })
+        advanceTimeBy(3_500); runCurrent()
+        vm.onPauseOpenNow(); runCurrent()
+        assertEquals(listOf("Instagram"), vm.state.value!!.recent.map { it.label })
+    }
+
+    @Test fun aHiddenAppDoesNotShowAmongTheRecent() = runTest(dispatcher) {
+        val vm = vm(current = "family")
+        vm.onAppTap(insta); runCurrent()
+        store.update { c -> c.copy(spaces = c.spaces.map { if (it.id == "family") it.copy(hidden = setOf(insta.ref)) else it }) }
+        runCurrent()
+        assertEquals(emptyList<String>(), vm.state.value!!.recent.map { it.label })
+    }
+
+    @Test fun atMostSixAreShownNewestFirst() = runTest(dispatcher) {
+        val many = (1..9).map { app("App$it") }
+        source.apps = source.apps + many
+        val vm = vm(current = "family")
+        source.changed(); runCurrent()
+        many.forEach { vm.onAppTap(it); runCurrent() }
+        assertEquals(listOf("App9", "App8", "App7", "App6", "App5", "App4"), vm.state.value!!.recent.map { it.label })
+    }
+
+    // ---- search: keyboard and the Search key ----
+
+    @Test fun tappingSearchOpensTheListWithTheKeyboard() = runTest(dispatcher) {
+        val vm = vm()
+        vm.onOpenSearch(); runCurrent()
+        assertTrue(vm.state.value!!.drawerOpen)
+        assertTrue(vm.state.value!!.focusSearch)
+    }
+
+    @Test fun swipingUpOpensTheListWithoutTheKeyboard() = runTest(dispatcher) {
+        val vm = vm()
+        vm.onOpenDrawer(); runCurrent()
+        assertTrue(vm.state.value!!.drawerOpen)
+        assertFalse(vm.state.value!!.focusSearch)
+    }
+
+    @Test fun goingHomeDropsTheKeyboardRequest() = runTest(dispatcher) {
+        val vm = vm()
+        vm.onOpenSearch(); vm.onHome(); runCurrent()
+        assertFalse(vm.state.value!!.focusSearch)
+        vm.onOpenDrawer(); runCurrent()
+        assertFalse(vm.state.value!!.focusSearch)
+    }
+
+    @Test fun theSearchKeySearchesTheWebWhenNoAppMatches() = runTest(dispatcher) {
+        val vm = vm()
+        vm.onQuery("weather in pune"); runCurrent()
+        vm.onSubmitSearch(); runCurrent()
+        assertEquals(listOf("weather in pune"), source.webSearches)
+        assertFalse(vm.state.value!!.drawerOpen)
+    }
+
+    @Test fun theSearchKeyOpensAnAppTypedByName() = runTest(dispatcher) {
+        val vm = vm(current = "family")
+        vm.onQuery("gmail"); runCurrent()
+        vm.onSubmitSearch(); runCurrent()
+        assertEquals(listOf(mail.ref), source.launched)
+        assertEquals(emptyList<String>(), source.webSearches)
+    }
+
+    @Test fun theSearchKeyDoesNothingWhenWebSearchIsOffAndNothingMatches() = runTest(dispatcher) {
+        val vm = vm { c -> c.copy(spaces = c.spaces.map { it.copy(search = it.search.copy(web = false)) }) }
+        vm.onQuery("weather in pune"); runCurrent()
+        vm.onSubmitSearch(); runCurrent()
+        assertEquals(emptyList<String>(), source.webSearches)
+        assertEquals("weather in pune", vm.state.value!!.query)
     }
 }

@@ -115,7 +115,7 @@ object MonoTheme : HomeTheme {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             SpaceName(state.space.name, t, actions::onOpenPicker, onLongClick = { actions.onEditSpace(state.space.id) }, modifier = Modifier.align(Alignment.Start).padding(top = 8.dp))
-            if (state.searchOnTop) SearchPill(state.searchHint, actions::onOpenDrawer)
+            if (state.searchOnTop) SearchPill(state.searchHint, actions::onOpenSearch)
             Spacer(Modifier.height(if (state.searchOnTop) 20.dp else 40.dp))
             Column(Modifier.fillMaxWidth().padding(start = 4.dp)) {
                 Text(timeText(now), color = t.ink, style = lift, fontSize = 68.sp, fontWeight = FontWeight.Light, letterSpacing = (-2).sp)
@@ -147,7 +147,7 @@ object MonoTheme : HomeTheme {
             }
             Spacer(Modifier.height(24.dp))
             Dock(state.dock, t, actions::onAppTap, Modifier.padding(bottom = if (state.searchOnBottom) 0.dp else 16.dp))
-            if (state.searchOnBottom) SearchPill(state.searchHint, actions::onOpenDrawer)
+            if (state.searchOnBottom) SearchPill(state.searchHint, actions::onOpenSearch)
         }
     }
 

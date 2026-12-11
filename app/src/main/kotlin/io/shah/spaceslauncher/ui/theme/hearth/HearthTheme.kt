@@ -246,7 +246,7 @@ object HearthTheme : HomeTheme {
     private fun SearchBar(state: HomeUiState, backdrop: DrawScope.() -> Unit, actions: HomeActions, modifier: Modifier) {
         Panel(backdrop, modifier.fillMaxWidth(), RoundedCornerShape(26.dp)) {
             Row(
-                Modifier.fillMaxWidth().clickable(onClick = actions::onOpenDrawer).heightIn(min = 52.dp).padding(horizontal = 20.dp),
+                Modifier.fillMaxWidth().clickable(onClick = actions::onOpenSearch).heightIn(min = 52.dp).padding(horizontal = 20.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 SearchGlyph(tokens.muted)

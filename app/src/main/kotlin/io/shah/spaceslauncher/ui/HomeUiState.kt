@@ -17,6 +17,8 @@ data class HomeUiState(
     val dock: List<InstalledApp?>,
     /** The Space's visible apps, sorted by label. */
     val allApps: List<InstalledApp>,
+    /** The apps opened last (newest first, at most six) that this Space shows; the list leads with them. */
+    val recent: List<InstalledApp> = emptyList(),
     val query: String = "",
     val results: List<InstalledApp> = emptyList(),
     val pause: PauseState? = null,
@@ -24,6 +26,8 @@ data class HomeUiState(
     val pickerOpen: Boolean = false,
     /** The app list / search page (swipe up, or "all apps"). */
     val drawerOpen: Boolean = false,
+    /** The list was opened by tapping the search bar, so its field takes the keyboard straight away. */
+    val focusSearch: Boolean = false,
     val hint: String? = null,
     val showChooseApps: Boolean = false,
     val pauseApps: Set<io.shah.spaceslauncher.model.AppRef> = emptySet(),
@@ -57,6 +61,10 @@ interface HomeActions {
     fun onPreviousSpace()
     fun onOpenPicker()
     fun onOpenDrawer()
+    /** The search bar was tapped: the app list opens with the keyboard up. */
+    fun onOpenSearch() = onOpenDrawer()
+    /** The keyboard's Search key: open the app typed, or search the web for the words. */
+    fun onSubmitSearch() {}
     fun onClosePicker()
     fun onDismissHeld()
     fun onDismissHint()

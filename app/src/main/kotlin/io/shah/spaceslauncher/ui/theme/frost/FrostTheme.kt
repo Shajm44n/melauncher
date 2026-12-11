@@ -129,11 +129,11 @@ object FrostTheme : HomeTheme {
                 Spacer(Modifier.weight(1f))
                 if (!state.searchOnTop) {
                     Glass(backdrop, Modifier.size(48.dp), shape = CircleShape) {
-                        Box(Modifier.fillMaxSize().clickable(role = Role.Button, onClick = actions::onOpenDrawer), contentAlignment = Alignment.Center) { SearchGlyph(tokens.ink) }
+                        Box(Modifier.fillMaxSize().clickable(role = Role.Button, onClick = actions::onOpenSearch), contentAlignment = Alignment.Center) { SearchGlyph(tokens.ink) }
                     }
                 }
             }
-            if (state.searchOnTop) SearchBar(state.searchHint, backdrop, actions::onOpenDrawer)
+            if (state.searchOnTop) SearchBar(state.searchHint, backdrop, actions::onOpenSearch)
             Today(now, backdrop)
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 SmallCard(backdrop, Modifier.weight(1f), { Icon(Icons.Outlined.Alarm, null, tint = amber, modifier = Modifier.size(22.dp)) },
@@ -157,7 +157,7 @@ object FrostTheme : HomeTheme {
                     Dock(state.dock, tokens, actions::onAppTap, Modifier.padding(vertical = 12.dp))
                 }
             }
-            if (state.searchOnBottom) SearchBar(state.searchHint, backdrop, actions::onOpenDrawer, Modifier.padding(bottom = 10.dp))
+            if (state.searchOnBottom) SearchBar(state.searchHint, backdrop, actions::onOpenSearch, Modifier.padding(bottom = 10.dp))
             else Text("Swipe up for apps", color = tokens.muted, fontSize = 13.sp, modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 10.dp))
         }
     }

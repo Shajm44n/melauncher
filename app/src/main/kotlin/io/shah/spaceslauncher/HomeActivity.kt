@@ -110,6 +110,7 @@ class HomeActivity : ComponentActivity() {
                     suggestionCount = container.suggestions.state.map { it?.list?.size ?: 0 },
                     notes = container.notes.notes, openNote = container.notes::open,
                     track = container.analytics::track,
+                    recents = container.recents.recent, recordRecent = container.recents::record,
                 )
             }
         }

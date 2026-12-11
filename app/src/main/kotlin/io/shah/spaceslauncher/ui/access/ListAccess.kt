@@ -31,7 +31,7 @@ import kotlinx.coroutines.launch
 
 private val LETTERS = ('A'..'Z').map { it.toString() } + "#"
 
-private fun letterOf(app: InstalledApp): String = app.label.firstOrNull()?.uppercaseChar()?.takeIf { it in 'A'..'Z' }?.toString() ?: "#"
+internal fun letterOf(app: InstalledApp): String = app.label.firstOrNull()?.uppercaseChar()?.takeIf { it in 'A'..'Z' }?.toString() ?: "#"
 
 /** Line scroll A–Z with letter headings, and a rail on the right: tap or slide along it to jump. */
 @Composable

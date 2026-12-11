@@ -2,6 +2,7 @@ package io.shah.spaceslauncher.ui.access
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -155,5 +156,45 @@ class AppAccessTest {
         AppAccess.entries.forEach { a -> assertTrue(a.label.isNotBlank()) }
         open("work", AppAccess.SPIRAL) { it.copy(allApps = emptyList(), pinned = emptyList()) }
         compose.onNodeWithText("No apps here", substring = true).assertExists()
+    }
+
+    private val recents get() = listOf(Sample.gmail) + (1..5).map { Sample.app("Recent$it") }
+
+    @Test fun listShowsRecentStripAboveAZ() {
+        open("work", AppAccess.LIST) { it.copy(allApps = alphabet + recents, recent = recents) }
+        compose.onNodeWithTag("recent-strip").assertIsDisplayed()
+        compose.onNodeWithTag("recent-${Sample.gmail.ref}").performClick()
+        assertEquals(Sample.gmail, opened.single())
+    }
+
+    @Test fun drawerShowsRecentStripAndLetterHeaders() {
+        open("family", AppAccess.DRAWER) { it.copy(allApps = alphabet + recents, recent = recents) }
+        shot("drawer_recent")
+        compose.onNodeWithTag("recent-strip", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("letter-A", useUnmergedTree = true).assertExists()
+    }
+
+    @Test fun glassShowsRecentStrip() {
+        open("family", AppAccess.GLASS) { it.copy(allApps = alphabet + recents, recent = recents) }
+        compose.onNodeWithTag("recent-strip").assertIsDisplayed()
+    }
+
+    @Test fun recentStripHiddenWhileTypingOrEmpty() {
+        open("work", AppAccess.LIST) { it.copy(allApps = alphabet) }
+        compose.onNodeWithTag("recent-strip").assertDoesNotExist()
+    }
+
+    @Test fun recentStripHiddenWhenQueryNotBlank() {
+        open("work", AppAccess.LIST) { it.copy(allApps = alphabet + recents, recent = recents, query = "a", results = alphabet) }
+        compose.onNodeWithTag("recent-strip").assertDoesNotExist()
+    }
+
+    @Test fun searchKeySubmits() {
+        var submitted = 0
+        val a = object : HomeActions by NoActions { override fun onSubmitSearch() { submitted++ } }
+        val s = Sample.state("work").let { it.copy(space = it.space.copy(appAccess = AppAccess.LIST), drawerOpen = true) }
+        compose.setContent { CompositionLocalProvider(LocalIconLoader provides Sample.icons, LocalNow provides FIXED_NOW) { HomeHost(s, a) } }
+        compose.onNode(hasSetTextAction()).performImeAction()
+        assertEquals(1, submitted)
     }
 }

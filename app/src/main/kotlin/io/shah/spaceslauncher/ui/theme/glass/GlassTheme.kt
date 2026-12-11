@@ -119,7 +119,7 @@ object GlassTheme : HomeTheme {
             GlassPanel(backdrop, Modifier.padding(top = 8.dp), shape = RoundedCornerShape(22.dp)) {
                 SpaceName(state.space.name, tokens, actions::onOpenPicker, onLongClick = { actions.onEditSpace(state.space.id) }, modifier = Modifier.padding(horizontal = 6.dp))
             }
-            if (state.searchOnTop) SearchBar(state.searchHint, backdrop, actions::onOpenDrawer, Modifier.padding(top = 16.dp))
+            if (state.searchOnTop) SearchBar(state.searchHint, backdrop, actions::onOpenSearch, Modifier.padding(top = 16.dp))
             Spacer(Modifier.height(if (state.searchOnTop) 24.dp else 36.dp))
             Text(timeText(now), color = tokens.ink, fontSize = 68.sp, fontWeight = FontWeight.Light, letterSpacing = (-2).sp, modifier = Modifier.padding(start = 8.dp))
             Text(dateText(now, "EEEE, d MMMM"), color = tokens.muted, fontSize = 16.sp, modifier = Modifier.padding(start = 10.dp, top = 4.dp))
@@ -148,7 +148,7 @@ object GlassTheme : HomeTheme {
             Spacer(Modifier.height(20.dp))
             Dock(state.dock, tokens, actions::onAppTap)
             if (state.searchOnBottom) {
-                SearchBar(state.searchHint, backdrop, actions::onOpenDrawer, Modifier.padding(top = 14.dp, bottom = 12.dp))
+                SearchBar(state.searchHint, backdrop, actions::onOpenSearch, Modifier.padding(top = 14.dp, bottom = 12.dp))
             } else if (!state.searchOnTop) {
                 Text(
                     "Swipe up to search", color = tokens.muted, fontSize = 13.sp,

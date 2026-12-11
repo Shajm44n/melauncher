@@ -63,8 +63,9 @@ fun AppAccessView(state: HomeUiState, actions: HomeActions, themeTokens: ThemeTo
     if (access == AppAccess.GLASS) { GlassAccess(state, actions, tokens); return }
     Box(Modifier.fillMaxSize().background(tokens.background).tapEmptyToClose(actions::onHome)) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(horizontal = 20.dp)) {
-            SearchField(state, actions, tokens, autoFocus = access == AppAccess.SEARCH, modifier = Modifier.padding(top = 12.dp))
+            SearchField(state, actions, tokens, autoFocus = access == AppAccess.SEARCH || state.focusSearch, modifier = Modifier.padding(top = 12.dp))
             WebSearchRow(state, actions, tokens, Modifier.padding(top = 4.dp))
+            if (access != AppAccess.SPIRAL && access != AppAccess.WHEEL) RecentStrip(state, actions, tokens)
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when {
                     state.query.isNotBlank() -> ResultList(state, actions, tokens)
@@ -94,7 +95,10 @@ internal fun Hint(text: String, tokens: ThemeTokens) =
 @Composable
 internal fun SearchField(state: HomeUiState, actions: HomeActions, tokens: ThemeTokens, autoFocus: Boolean, modifier: Modifier = Modifier) {
     val focus = remember { FocusRequester() }
-    if (autoFocus) LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    if (autoFocus) LaunchedEffect(Unit) { runCatching { focus.requestFocus() }; keyboard?.show() }
+    // Never leave the keyboard up behind a closed drawer.
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { keyboard?.hide() } }
     Row(
         modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(tokens.panel)
             .border(1.dp, tokens.panelBorder, RoundedCornerShape(26.dp)).heightIn(min = 52.dp).padding(horizontal = 18.dp),
@@ -105,6 +109,8 @@ internal fun SearchField(state: HomeUiState, actions: HomeActions, tokens: Theme
             if (state.query.isEmpty()) Text(state.searchHint, color = tokens.muted, fontFamily = tokens.bodyFont, fontSize = 16.sp)
             BasicTextField(
                 state.query, actions::onQuery, singleLine = true,
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { actions.onSubmitSearch() }),
                 textStyle = TextStyle(color = tokens.ink, fontSize = 16.sp, fontFamily = tokens.bodyFont), cursorBrush = SolidColor(tokens.accent),
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
             )

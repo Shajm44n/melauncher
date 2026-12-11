@@ -43,7 +43,7 @@ class SpaceSearchTest(private val theme: ThemeId) {
     private class Recorder : HomeActions by NoActions {
         var drawerOpened = 0
         val webSearches = mutableListOf<String>()
-        override fun onOpenDrawer() { drawerOpened++ }
+        override fun onOpenSearch() { drawerOpened++ }
         override fun onWebSearch(query: String) { webSearches += query }
     }
 

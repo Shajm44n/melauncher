@@ -80,7 +80,7 @@ object NightTheme : HomeTheme {
         val (hh, mm) = timeText(now).split(":").let { it[0].padStart(2, '0') to it[1] }
         Column(Modifier.fillMaxSize().swipeUp(actions::onOpenDrawer).safeDrawingPadding().padding(horizontal = 28.dp)) {
             SpaceName(state.space.name, tokens.copy(ink = tokens.muted), actions::onOpenPicker, onLongClick = { actions.onEditSpace(state.space.id) }, modifier = Modifier.padding(top = 8.dp))
-            if (state.searchOnTop) SearchBar(state.searchHint, actions::onOpenDrawer, Modifier.padding(top = 12.dp))
+            if (state.searchOnTop) SearchBar(state.searchHint, actions::onOpenSearch, Modifier.padding(top = 12.dp))
             Text(
                 "$hh\n$mm", color = tokens.ink, fontFamily = tokens.displayFont, fontWeight = FontWeight.ExtraLight,
                 fontSize = 168.sp, lineHeight = 146.sp, letterSpacing = (-6).sp, modifier = Modifier.padding(top = 24.dp),
@@ -103,7 +103,7 @@ object NightTheme : HomeTheme {
                         .clickable(role = Role.Button) { actions.onAppTap(phone) }.heightIn(min = 48.dp).padding(horizontal = 24.dp, vertical = 14.dp),
                 )
             }
-            if (state.searchOnBottom) SearchBar(state.searchHint, actions::onOpenDrawer, Modifier.padding(top = 4.dp, bottom = 12.dp))
+            if (state.searchOnBottom) SearchBar(state.searchHint, actions::onOpenSearch, Modifier.padding(top = 4.dp, bottom = 12.dp))
             else Spacer(Modifier.height(12.dp))
         }
     }

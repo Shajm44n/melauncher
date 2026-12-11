@@ -53,6 +53,9 @@ class AppContainer(context: Context) {
 
     val icons = IconLoader.forDevice(app, ::roleOf)
 
+    /** The apps opened last, for the top of the app list. */
+    val recents = io.shah.spaceslauncher.data.RecentsStore(app)
+
     val wallpaper = WallpaperApplier(app)
     val quiet = QuietNotifications(app)
     // Lazy: [scope] is declared below. Wallpaper writes run there, latest switch wins.

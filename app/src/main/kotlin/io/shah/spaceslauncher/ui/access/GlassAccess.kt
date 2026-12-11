@@ -69,8 +69,9 @@ internal fun GlassAccess(state: HomeUiState, actions: HomeActions, tokens: Theme
                     contentAlignment = Alignment.Center,
                 ) { Icon(Icons.Outlined.Close, "Close", tint = Color.White) }
             }
-            Box(Modifier.glass(RoundedCornerShape(26.dp))) { SearchField(state, actions, glassTokens, autoFocus = false) }
+            Box(Modifier.glass(RoundedCornerShape(26.dp))) { SearchField(state, actions, glassTokens, autoFocus = state.focusSearch) }
             WebSearchRow(state, actions, glassTokens, Modifier.padding(top = 4.dp))
+            RecentStrip(state, actions, glassTokens)
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when {
                     state.query.isNotBlank() -> Box(Modifier.padding(top = 12.dp).glass(RoundedCornerShape(28.dp)).padding(8.dp)) { ResultList(state, actions, glassTokens) }

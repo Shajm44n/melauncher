@@ -97,7 +97,7 @@ object BlackTheme : HomeTheme {
         val now = rememberNow()
         Column(Modifier.fillMaxSize().swipeUp(actions::onOpenDrawer).safeDrawingPadding().padding(horizontal = 26.dp)) {
             SpaceName(state.space.name.lowercase(), t, actions::onOpenPicker, onLongClick = { actions.onEditSpace(state.space.id) }, modifier = Modifier.padding(top = 8.dp))
-            if (state.searchOnTop) SearchLine(state.searchHint, t, actions::onOpenDrawer, Modifier.padding(top = 16.dp))
+            if (state.searchOnTop) SearchLine(state.searchHint, t, actions::onOpenSearch, Modifier.padding(top = 16.dp))
             val focus = state.focus
             if (focus != null) {
                 FocusSession(focus, state.space.quiet.enabled, t, actions)
@@ -114,7 +114,7 @@ object BlackTheme : HomeTheme {
             state.homePinned.forEach { app -> Word(app.label.lowercase() + badgeSuffix(LocalBadges.current, app.ref.pkg), t.ink, 34.sp) { actions.onAppTap(app) } }
             Spacer(Modifier.height(28.dp))
             Dock(state.dock, t, actions::onAppTap)
-            if (state.searchOnBottom) SearchLine(state.searchHint, t, actions::onOpenDrawer, Modifier.padding(top = 12.dp))
+            if (state.searchOnBottom) SearchLine(state.searchHint, t, actions::onOpenSearch, Modifier.padding(top = 12.dp))
             Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End) {
                 Text(
                     "all apps →", color = t.muted, fontSize = 15.sp,

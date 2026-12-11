@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -59,8 +60,9 @@ internal fun DrawerAccess(state: HomeUiState, actions: HomeActions, tokens: Them
                     },
                     contentAlignment = Alignment.Center,
                 ) { Box(Modifier.width(40.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(tokens.muted.copy(alpha = 0.5f))) }
-                SearchField(state, actions, tokens, autoFocus = false)
+                SearchField(state, actions, tokens, autoFocus = state.focusSearch)
                 WebSearchRow(state, actions, tokens, Modifier.padding(top = 4.dp))
+                RecentStrip(state, actions, tokens)
                 when {
                     state.query.isNotBlank() -> ResultList(state, actions, tokens)
                     state.allApps.isEmpty() -> Hint("No apps here yet. Add some in this Space's settings.", tokens)
@@ -68,7 +70,13 @@ internal fun DrawerAccess(state: HomeUiState, actions: HomeActions, tokens: Them
                         GridCells.Fixed(4), Modifier.fillMaxWidth().padding(top = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(18.dp),
                     ) {
-                        items(state.allApps, key = { it.ref.toString() }) { app ->
+                        val groups = state.allApps.groupBy(::letterOf).toSortedMap(compareBy { if (it == "#") "~" else it })
+                        groups.forEach { (letter, apps) ->
+                        item(key = "h-$letter", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                            Text(letter, color = tokens.accent, fontFamily = tokens.displayFont, fontSize = 15.sp,
+                                modifier = Modifier.testTag("letter-$letter").padding(start = 6.dp, top = 4.dp))
+                        }
+                        items(apps, key = { it.ref.toString() }) { app ->
                             Column(
                                 Modifier.clip(RoundedCornerShape(16.dp)).clickable { actions.onAppTap(app) }.padding(4.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -77,6 +85,7 @@ internal fun DrawerAccess(state: HomeUiState, actions: HomeActions, tokens: Them
                                 Text(app.label, color = tokens.ink, fontFamily = tokens.bodyFont, fontSize = 13.sp, maxLines = 1,
                                     overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
                             }
+                        }
                         }
                     }
                 }
