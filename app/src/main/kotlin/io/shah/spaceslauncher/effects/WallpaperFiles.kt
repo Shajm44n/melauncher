@@ -62,6 +62,8 @@ object WallpaperFiles {
             val scale = coverScale(info.size.width, info.size.height, m.widthPixels, m.heightPixels)
             decoder.setTargetSize((info.size.width * scale).toInt().coerceAtLeast(1), (info.size.height * scale).toInt().coerceAtLeast(1))
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            // Low-memory phones: let the decoder pick a lighter pixel format.
+            if (io.shah.spaceslauncher.LowRam.isLite(context)) decoder.memorySizePolicy = ImageDecoder.MEMORY_POLICY_LOW_RAM
         }
     }.getOrNull()
 }

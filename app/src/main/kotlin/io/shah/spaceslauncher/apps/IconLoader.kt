@@ -80,8 +80,12 @@ class IconLoader(
     private val roleOf: (InstalledApp) -> Role?,
     /** An icon pack's drawable for an app, or null if the pack doesn't cover it. */
     private val packIcon: (pack: String, InstalledApp) -> Drawable? = { _, _ -> null },
+    cacheBytes: Int = 8 * 1024 * 1024,
 ) {
-    private val cache = LruCache<String, AppIcon>(200)
+    // Bounded by memory, not count: a few big icons must not crowd out the rest or grow the heap.
+    private val cache = object : LruCache<String, AppIcon>(cacheBytes) {
+        override fun sizeOf(key: String, value: AppIcon): Int = (value as? AppIcon.Image)?.let { it.bitmap.width * it.bitmap.height * 4 } ?: 1
+    }
 
     /** With [pack], the pack's icon when it has one; otherwise the theme's icon as usual. */
     suspend fun load(app: InstalledApp, style: IconStyle, sizePx: Int, pack: String? = null): AppIcon {
@@ -138,6 +142,7 @@ class IconLoader(
                 },
                 roleOf = roleOf,
                 packIcon = { pack, app -> packs.drawable(pack, app.ref) },
+                cacheBytes = io.shah.spaceslauncher.LowRam.iconCacheBytes(io.shah.spaceslauncher.LowRam.isLite(context)),
             )
         }
     }

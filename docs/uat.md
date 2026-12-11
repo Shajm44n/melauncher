@@ -180,6 +180,17 @@ a Space) › **Open apps as**. Pick a style; the line below the chips says what 
 - The phone-wide default SIM, browser, SMS and dialer can only be changed by the user in system settings.
 - Samsung Modes and Routines have no public API; not connected yet.
 
+## Recent apps, search and memory (v0.2.7x)
+
+- Open the app list: the last 6 apps you opened show in a "Recent" strip above the A–Z list (List, Drawer, Glass, Search). Open an app from the strip; it moves to the front. A launch that fails isn't remembered.
+- Drawer: apps are grouped under A, B, C… headings (accented names such as Épices sit under E).
+- Tap the search bar on any home: the app list opens **with the keyboard up**. Swipe up: list opens without the keyboard.
+- Type a name and press the keyboard's Search key: an exact app name opens that app; no match searches the web; several words search the web. With web search off and no match, nothing happens.
+- Going home or closing the list hides the keyboard.
+- Low-memory phones (Android's low-RAM flag, or a heap class under 192 MB): moving backgrounds are off, photos decode lighter, the icon cache is 4 MB (8 MB otherwise).
+- Check memory yourself: `adb shell dumpsys meminfo io.shah.spaceslauncher` (PSS total). Not measured in the build container.
+- The direct APK is now shrunk (R8) and not debuggable: about 6 MB instead of 71 MB. Not run on a device from the container, so check that Spaces, widgets and photos still work.
+
 ## Not yet fixed (small)
 
 Missed-notification counts can count an updated notification twice · Undo after "Focus done" restarts Focus ·

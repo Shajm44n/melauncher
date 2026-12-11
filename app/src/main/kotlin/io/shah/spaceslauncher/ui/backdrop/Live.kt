@@ -36,7 +36,7 @@ private const val FRAME_NS = 33_000_000L
 @Composable
 fun liveAllowed(on: Boolean): Boolean {
     val context = LocalContext.current
-    return on && remember(context) {
+    return on && !io.shah.spaceslauncher.LowRam.isLite(context) && remember(context) {
         android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
     }
 }

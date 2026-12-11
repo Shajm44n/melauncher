@@ -34,12 +34,23 @@ android {
         // Accessibility or notification-listener services, so this build leaves both out (see src/direct/).
         create("direct") {
             initWith(getByName("debug"))
+            // Shrunk like a store build: smaller APK, less to load into memory. Signed with the debug key so it installs from a file.
+            isDebuggable = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.getByName("debug")
             applicationIdSuffix = ""
             matchingFallbacks += "debug"
             buildConfigField("boolean", "SENSITIVE_SERVICES", "false")
         }
         getByName("debug") { buildConfigField("boolean", "SENSITIVE_SERVICES", "true") }
-        getByName("release") { buildConfigField("boolean", "SENSITIVE_SERVICES", "true") }
+        getByName("release") {
+            buildConfigField("boolean", "SENSITIVE_SERVICES", "true")
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
     }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions {
